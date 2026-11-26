@@ -8,6 +8,7 @@
 //! eighths (a wall is 8). A shut arch (one that blocks a step) is drawn with its opening
 //! crossed and filled, as a shut door is. A pile is a low heap of a fixed size. Bevy-free.
 
+use crate::cracks;
 use crate::fill::Tri;
 use crate::geometry::{SegKind, Segment};
 use crate::ground::Ground;
@@ -123,6 +124,11 @@ pub fn shapes(
             out.wreck(&body);
         } else {
             out.look(&body, o.look.shape, o.blocks);
+            // A damaged thing is whole and cracked, by how far gone it is.
+            let whole = o.durability.map_or(0, |d| d.1);
+            let cracked = cracks::stage(o.damage, whole);
+            out.kind = SegKind::Crack;
+            out.cracks(&body, o.look.shape, cracked, cracks::seed_of(&o.object));
         }
     }
     for p in piles {
@@ -164,7 +170,72 @@ struct Frustum {
     top: f32,
 }
 
+/// Where a look can carry a crack: which of its sides (those across its width, those along
+/// its depth), between which heights, and how far its sides lean in by the top of that span.
+struct Skin {
+    across: bool,
+    along: bool,
+    span: (f32, f32),
+    top: f32,
+}
+
+impl Skin {
+    fn of(shape: Shape) -> Skin {
+        let all = |span, top| Skin {
+            across: true,
+            along: true,
+            span,
+            top,
+        };
+        match shape {
+            Shape::Box | Shape::Post | Shape::Slab => all((0.0, 1.0), 1.0),
+            // The legs' outer sides: the opening is in the others.
+            Shape::Arch => Skin {
+                along: false,
+                ..all((0.0, 1.0), 1.0)
+            },
+            // The board's two faces, above the post.
+            Shape::Sign => Skin {
+                across: false,
+                ..all((BOARD, 1.0), 1.0)
+            },
+            Shape::Heap => all((0.0, 1.0), HEAP_TOP),
+            // The body, under the head.
+            Shape::Figure => all((0.0, SHOULDER), BODY_TOP),
+        }
+    }
+}
+
 impl Out {
+    /// `count` cracks down the thing's sides (`cracks::run`), each on a side its own number
+    /// picks, lying on the look's surface.
+    fn cracks(&mut self, body: &Body, shape: Shape, count: u8, seed: u32) {
+        let skin = Skin::of(shape);
+        // The sides a crack may be on: at an end of the width, or of the depth.
+        let mut sides: Vec<(bool, f32)> = Vec::new();
+        if skin.across {
+            sides.extend([(true, -1.0), (true, 1.0)]);
+        }
+        if skin.along {
+            sides.extend([(false, -1.0), (false, 1.0)]);
+        }
+        for k in 0..u32::from(count) {
+            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+            #[allow(clippy::cast_precision_loss)]
+            let pick = (cracks::chance(seed, 0x51DE ^ k) * sides.len() as f32) as usize;
+            let (end_of_width, sign) = sides[pick.min(sides.len() - 1)];
+            let point = |(across, up): (f32, f32)| {
+                let lean = 1.0 + (skin.top - 1.0) * up;
+                let (on, off) = (sign * lean, (across * 2.0 - 1.0) * lean);
+                let (u, v) = if end_of_width { (on, off) } else { (off, on) };
+                body.at(u, v, skin.span.0 + (skin.span.1 - skin.span.0) * up)
+            };
+            for pair in cracks::run(seed, k).windows(2) {
+                self.line(point(pair[0]), point(pair[1]));
+            }
+        }
+    }
+
     /// A broken thing, whatever it was: a low heap in its footprint, crossed over its top.
     fn wreck(&mut self, body: &Body) {
         self.frustum(

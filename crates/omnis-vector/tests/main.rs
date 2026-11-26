@@ -15,6 +15,7 @@ mod combat;
 mod combat_menu;
 mod common;
 mod contrast;
+mod cracks;
 mod create_party;
 mod debug;
 mod editor;

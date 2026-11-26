@@ -198,6 +198,11 @@ Golden replays are rebaselined in steps 1, 3 and 4 (fight arithmetic), noted in 
   or a hired team's once the place is safe (own plan, next). The plan's line "lists broken things on the
   town's region's maps ... repaired at once" is void.
 
+- **Step 12** (2026-11-26; `tasks/plans/damaged-marks.md`): the damaged mark is cracks, one to three by
+  how much is lost, on objects and on shut doors, with hit points on the target rows. The views gained
+  the figures for it (`SeenObject.durability`/`damage`, `query::door_damage`, `TargetView.hit_points`).
+  No minimap mark; an open door shows none. Hired repair teams, raised at step 11, are backlogged.
+
 ## Not in this plan
 A fight grid, member positions, cover, flanking, retreating or kiting monsters, thrown weapons and
 ammunition, choosing the stack an opening strike lands on, attacking things during a fight,

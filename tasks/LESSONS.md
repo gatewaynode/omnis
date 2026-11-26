@@ -979,3 +979,15 @@ part of the save format. No test loaded a save holding the removed forms, and th
 - "Removed" in a plan for a type that is serialized is a save-format change: say so in the plan, and
   check `.omnis/*.ron` for the form before deleting it (`grep` found it at once).
 - The same holds for adding a field without a default, and for changing a field's shape.
+
+## 2026-11-26 — A rule I broke twice becomes a check in the tool
+
+Mine again: a day after writing "run the suite green before a mutation run", I chained the suite and the
+mutants in one command and read only the tail. A new unit test was failing (its own expectation was
+wrong), so all fifteen mutants were "caught" for nothing.
+
+- When I break my own written rule a second time, the rule moves into the tool: the mutation runner now
+  runs the command on the unchanged tree first and stops if it fails. If the scratchpad is empty and the
+  runner is written again, it is written with that check.
+- A new test is run alone and seen to pass before anything is built on it; "the suite" in one crate is
+  both its unit tests and its integration tests.

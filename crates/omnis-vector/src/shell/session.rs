@@ -758,6 +758,9 @@ pub fn reshapes(event: &Event) -> bool {
         | Event::ObjectRemoved { .. }
         | Event::ObjectBroken { .. }
         | Event::DoorBroken { .. }
+        // A damaged thing is drawn cracked, at the blow (step 12).
+        | Event::ObjectDamaged { .. }
+        | Event::DoorDamaged { .. }
         | Event::DoorFrame { .. }
         | Event::DoorCleared { .. }
         | Event::ObjectRepaired { .. }

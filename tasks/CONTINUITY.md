@@ -1,5 +1,17 @@
 # Continuity notes
 
+**2026-11-26, later.** The owner tried the smith correction and the save fix: "that repair mechanic is
+servicable. Tested passed." Hired repair teams are **backlogged** at the owner's word (TODO, beside the
+horizons). **Step 12 is built** (`tasks/plans/damaged-marks.md`; the owner: cracks drawn on the thing, growing
+with damage, hit points on the target rows, no minimap mark): `9e87342b` engine (`SeenObject.durability`/
+`damage`, `query::door_damage`, `TargetView.hit_points`; additive, no save or pack change), then the client
+(`cracks.rs`, cracks in `shapes.rs` and `doorway.rs`, `SegKind::Crack`, redraw on the damaged events,
+"12/18 HP" on the rows). **Not yet tried by the owner: the cracks, and mending. Not seen on screen by me.**
+**Next: step 13 (documents, the acceptance sheet), planned first; it closes combat in feet.** A miss is told
+as `ObjectDamaged`/`DoorDamaged` with `amount` 0 (so a test waits for `amount > 0`). The mutation runner
+`<scratchpad>/mut.py` now runs the suite first and stops on a red baseline (I ran mutants on a red baseline
+a second time today).
+
 **2026-11-26.** The owner tried the smith's repairs: they work, and "the repair anything at any distance
 was not my intent". Corrected (`tasks/plans/smith-corrected.md`; TODO 11c), two commits on
 `W-2_look_and_engine`, not pushed: `b375aa4b` engine (the smith's `Repair` command, `repair::Job` and its

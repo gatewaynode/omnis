@@ -130,6 +130,7 @@ pub fn channels(kind: SegKind) -> (Weight, Pattern) {
     match kind {
         SegKind::Wall
         | SegKind::Door
+        | SegKind::Crack
         | SegKind::Block
         | SegKind::Barrier
         | SegKind::Cliff
@@ -170,6 +171,8 @@ pub fn role(segment: &Segment) -> ColourRole {
         SegKind::Floor | SegKind::Ceiling | SegKind::Ramp => named(ColourRole::Ground),
         SegKind::Door | SegKind::Portal | SegKind::Stair | SegKind::Ladder => ColourRole::Passage,
         SegKind::Object | SegKind::Pile | SegKind::Activity => ColourRole::Thing,
+        // A crack is its thing's colour: an object's, unless a door's names the passage's.
+        SegKind::Crack => named(ColourRole::Thing),
         SegKind::Being => ColourRole::Hostile,
         SegKind::Hole => ColourRole::Danger,
     }

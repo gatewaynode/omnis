@@ -219,6 +219,14 @@ pub fn repair_note(quote: &omnis_sim::repair::RepairQuote) -> String {
     }
 }
 
+/// A damaged thing's hit points for its row, left of whole: "12/18 HP". Nothing for a whole
+/// thing, or for a target that has none to lose.
+#[must_use]
+pub fn hit_points_note(hit_points: Option<(u16, u16)>) -> Option<String> {
+    let (left, whole) = hit_points?;
+    (left < whole).then(|| format!("{left}/{whole} HP"))
+}
+
 fn note(text: impl Into<String>) -> Span {
     Span {
         text: text.into(),
@@ -290,6 +298,7 @@ pub fn content(data: &Data, game: Game, aim: &Aim, id: ScreenId) -> Screen {
         if row.sight == Sight::Obscured {
             marks.push("out of sight".to_owned());
         }
+        marks.extend(hit_points_note(row.hit_points));
         // A repair's row says what the work takes, whoever does it.
         if aim.option == Chosen::Repair
             && let Ok(quote) = game.world.repair_quote(data, &row.target)

@@ -20,6 +20,8 @@ pub enum SegKind {
     Wall,
     /// A door's frame, with a cross while it is closed.
     Door,
+    /// A crack on a damaged thing or door (combat in feet step 12): its own colour, plain.
+    Crack,
     /// Solid terrain (a pillar, trees).
     Block,
     /// The floor grid.
@@ -156,6 +158,14 @@ pub fn extract(
             door && world.door_broken(map_id, level, col, row, side),
             door && world.door_collapsed(map_id, level, col, row, side),
         );
+        // How damaged the door is, of what the map's doors are made to take.
+        let whole = map.def.door_make.numbers().map_or(0, |n| n.1);
+        let lost = if door {
+            world.door_damage(map_id, level, col, row, side)
+        } else {
+            0
+        };
+        let cracked = crate::cracks::stage(lost, whole);
         // The doorway's own number: its debris lies the same way each time it is drawn.
         let seed = (u32::from(col) << 17) ^ (u32::from(row) << 1) ^ u32::from(horizontal);
         let place = Place {
@@ -165,6 +175,7 @@ pub fn extract(
             top,
             role,
             seed,
+            cracked,
         };
         edge(&mut out, kind, leaf, &place);
     }
@@ -765,6 +776,7 @@ mod tests {
             top: 1.0,
             role: None,
             seed: 0,
+            cracked: 0,
         };
         let drawn = |kind, leaf| {
             let mut out = Vec::new();

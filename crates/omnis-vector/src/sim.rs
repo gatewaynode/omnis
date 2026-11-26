@@ -9,8 +9,9 @@ use omnis_sim::api::{
     Level, MapId, ModeKind, NewGameError, ObjectsView, Op, OpError, PartyView, PileView, Position,
     Rejection, ReloadRefused, Reply, RestView, SaveCheck, SeenObject, ServiceView, Settings,
     Status, World, apply, automap, beings_on_level, cast_view, combat_view, creation_view,
-    dispatch, door_broken, door_collapsed, door_open, here, object_blocks, objects_on_level,
-    objects_view, party_view, reload, rest_view, service_view, status, step_lands, viewport,
+    dispatch, door_broken, door_collapsed, door_damage, door_open, here, object_blocks,
+    objects_on_level, objects_view, party_view, reload, rest_view, service_view, status,
+    step_lands, viewport,
 };
 use omnis_sim::omnis_data::Data;
 use std::collections::BTreeMap;
@@ -182,6 +183,12 @@ impl SimWorld {
         door_collapsed(&self.0, map, level, x, y, facing)
     }
 
+    /// Hit points a door has lost in the world (`api::door_damage`).
+    #[must_use]
+    pub fn door_damage(&self, map: MapId, level: Level, x: u16, y: u16, facing: Facing) -> u16 {
+        door_damage(&self.0, map, level, x, y, facing)
+    }
+
     /// What a repair of `target` by tools would take (`query::repair_quote`).
     ///
     /// # Errors
@@ -270,6 +277,10 @@ impl crate::scene::Occupancy for SimWorld {
 
     fn door_collapsed(&self, map: MapId, level: Level, x: u16, y: u16, facing: Facing) -> bool {
         SimWorld::door_collapsed(self, map, level, x, y, facing)
+    }
+
+    fn door_damage(&self, map: MapId, level: Level, x: u16, y: u16, facing: Facing) -> u16 {
+        SimWorld::door_damage(self, map, level, x, y, facing)
     }
 
     fn objects_on(

@@ -43,6 +43,8 @@ pub(crate) struct Place {
     pub top: f32,
     pub role: Named,
     pub seed: u32,
+    /// How damaged the door is (`cracks::stage`): a shut leaf is drawn with as many cracks.
+    pub cracked: u8,
 }
 
 /// The mound's height at its peak, as a share of the door's head.
@@ -57,15 +59,28 @@ const LIFT: f32 = 0.004;
 impl Place {
     /// A share of one in `[0, 1)` for this doorway's `n`th choice: the same every time.
     fn chance(&self, n: u32) -> f32 {
-        let mut x = self.seed.wrapping_mul(0x9E37_79B9) ^ n.wrapping_mul(0x85EB_CA6B);
-        x ^= x >> 15;
-        x = x.wrapping_mul(0x2C1B_3C6D);
-        x ^= x >> 12;
-        x = x.wrapping_mul(0x297A_2D39);
-        x ^= x >> 15;
-        #[allow(clippy::cast_precision_loss)]
-        let share = (x >> 8) as f32 / (1u32 << 24) as f32;
-        share
+        crate::cracks::chance(self.seed, n)
+    }
+
+    /// `count` cracks across the shut leaf, each the doorway's own (`cracks::run`), in the
+    /// passage's colour.
+    fn cracks(&self, out: &mut Vec<Segment>, count: u8) {
+        let [l, r] = DOOR;
+        for k in 0..u32::from(count) {
+            let run = crate::cracks::run(self.seed, k);
+            let point = |(across, up): (f32, f32)| {
+                let t = l + (r - l) * across;
+                self.at(t, self.up(t, up), 0.0)
+            };
+            for pair in run.windows(2) {
+                out.push(Segment {
+                    a: point(pair[0]),
+                    b: point(pair[1]),
+                    kind: SegKind::Crack,
+                    role: Some(omnis_sim::omnis_data::ColourRole::Passage),
+                });
+            }
+        }
     }
 
     /// The ground's height `t` along the edge.
@@ -247,7 +262,9 @@ impl Place {
         self.litter(out, 4, 0.1, 40);
     }
 
-    /// The doorway's lines for a door that stands as `leaf`.
+    /// The doorway's lines for a door that stands as `leaf`, damaged to the degree
+    /// `self.cracked`: a shut leaf shows it. An open door's leaf is not drawn, so it shows
+    /// nothing until it is shut; a broken or buried one is past cracks.
     pub(crate) fn draw(&self, out: &mut Vec<Segment>, leaf: Leaf) {
         let [l, r] = DOOR;
         let head = self.head();
@@ -263,6 +280,7 @@ impl Place {
                 if leaf == Leaf::Shut {
                     self.line(out, lf, rh);
                     self.line(out, rf, lh);
+                    self.cracks(out, self.cracked);
                 }
             }
         }
@@ -281,6 +299,42 @@ mod tests {
             top: 1.0,
             role: None,
             seed,
+            cracked: 0,
+        }
+    }
+
+    /// Only a shut leaf shows its cracks, three pieces each, inside the opening; an open,
+    /// a broken and a buried doorway are drawn as if whole.
+    #[test]
+    fn only_a_shut_leaf_is_cracked() {
+        use crate::cracks::PIECES;
+        for seed in 0..50 {
+            for cracked in 0..=3u8 {
+                let damaged = Place {
+                    cracked,
+                    ..place(seed)
+                };
+                for leaf in [Leaf::Shut, Leaf::Open, Leaf::Broken, Leaf::Buried] {
+                    let mut out = Vec::new();
+                    damaged.draw(&mut out, leaf);
+                    let (cracks, rest): (Vec<_>, Vec<_>) =
+                        out.into_iter().partition(|s| s.kind == SegKind::Crack);
+                    assert_eq!(rest, drawn(seed, leaf), "{leaf:?}: the doorway itself");
+                    let expected = if leaf == Leaf::Shut {
+                        usize::from(cracked) * PIECES
+                    } else {
+                        0
+                    };
+                    assert_eq!(cracks.len(), expected, "{leaf:?} at {cracked}");
+                    let [l, r] = DOOR;
+                    for p in cracks.iter().flat_map(|s| [s.a, s.b]) {
+                        // The place runs from x 3 to 4, its head under the wall's top.
+                        assert!((3.0 + l..=3.0 + r).contains(&p[0]), "{p:?}");
+                        assert!((0.0..=damaged.head()).contains(&p[1]), "{p:?}");
+                        assert!((p[2] - 5.0).abs() < 1e-6, "in the wall's plane");
+                    }
+                }
+            }
         }
     }
 

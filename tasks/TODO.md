@@ -996,18 +996,20 @@ map, mana is in the PRD and in the packs, and the performance floor is read agai
             no broken items" (`screen/service.rs`: `REPAIRS`, `nothing`); the outcome line under the
             screen's title on every screen (`shell/screen_draw.rs::build`). Tests in
             `omnis-vector/tests/service.rs`; 5 mutants caught. Built, not yet tried by the owner.
-  - [ ] **Hired repair teams** (owner, 2026-11-26; own plan, in plan mode, right after 11c and before 12):
-        the party recruits hirelings and pays a team to go and repair what is broken in a place made
-        safe: every placed encounter cleared and the source of its random encounters cleared (the
-        owner's answer: a map names one placed encounter as the source of its random table; with it
-        cleared the random rolls stop). Offered at the inn, tavern or bar, or as a dialogue option of
-        an NPC who can repair or build. To ask in that plan: price, time taken, where offered first.
-        `repair::Worn` and `by: None` on the repaired events are kept for it; step 11's `Job`
-        (`aaed0f1a`) is the starting point for naming a thing on another map.
   - [ ] **Carried items that wear** (owner, 2026-11-26; later, own plan): weapons, armor and shields the
         party carries can be damaged and broken, and the smith repairs them: the smith's only repair.
         Until then the smith's "Repairs" column shows its placeholder.
-  - [ ] 12. Client: damaged and broken marks, Attack and Repair entries, the service row.
+  - [x] 12. Client: damaged and broken marks, Attack and Repair entries, the service row.
+        The damaged mark (owner, 2026-11-26; `tasks/plans/damaged-marks.md`; the owner's answers:
+        cracks drawn on the thing, more as it loses hit points, hit points on the target rows, the
+        minimap unchanged). 12a engine (`9e87342b`): `SeenObject.durability`/`damage`,
+        `query::door_damage`, `TargetView.hit_points`. 12b client: `cracks.rs` (`stage`: any loss,
+        at or below half, at or below a quarter; `run`: a crack's path, the thing's own), cracks on
+        every look (`shapes.rs::Out::cracks`, `Skin`) and on a shut door's leaf
+        (`doorway.rs::Place::cracks`), `SegKind::Crack` (the thing's colour, plain), the view drawn
+        anew on `ObjectDamaged` and `DoorDamaged`, "12/18 HP" on the Attack and Repair rows
+        (`targeting::hit_points_note`). 15 mutants caught. Not built: the single nick for a tiny
+        thing (it gets the same cracks, small). Built, not yet tried by the owner.
         Pulled forward at the owner's word (2026-11-15, "a visual representation of a destroyed
         object"): a broken object is drawn as a wreck (`shapes::WRECK`, a quarter of its height,
         a heap crossed over its top). A damaged mark, doors, Repair and the service row remain.
@@ -1142,6 +1144,15 @@ the documentation alone.
   `signature` in `pack.ron`, content hashes to blake3-256 in the same change, every pack resealed once, trust on
   first use with the project's key pinned for `base`, unsigned packs and unverified saves load with a warning; the
   save signature as a sidecar alongside, no crate. Verification in the loader and the hosts, never the simulation.
+- [ ] **Hired repair teams** (owner, 2026-11-26; backlogged the same day: "those types of hirelings should wait
+  until we start to build out the world more"; own plan, in plan mode, when the owner schedules it):
+      the party recruits hirelings and pays a team to go and repair what is broken in a place made
+      safe: every placed encounter cleared and the source of its random encounters cleared (the
+      owner's answer: a map names one placed encounter as the source of its random table; with it
+      cleared the random rolls stop). Offered at the inn, tavern or bar, or as a dialogue option of
+      an NPC who can repair or build. To ask in that plan: price, time taken, where offered first.
+      `repair::Worn` and `by: None` on the repaired events are kept for it; step 11's `Job`
+      (`aaed0f1a`) is the starting point for naming a thing on another map.
 - [ ] GFDL backgrounds (Farmer, Squire, Metal Worker, Adventurer, Cook in
   `docs/background/opensource_backgrounds_and_skills.md`) as a separate `packs/backgrounds-gfdl` pack with its own
   license text and the GFDL copy; the base pack stays CC-BY-4.0 (owner, 2026-09-19).
