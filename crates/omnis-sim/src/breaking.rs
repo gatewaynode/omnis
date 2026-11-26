@@ -5,6 +5,7 @@
 //! durability is struck the same way (step 9); broken, it stands open for good.
 
 use crate::combat::Roller;
+use crate::combat::cast::Target;
 use crate::command::Rejection;
 use crate::event::{Event, ItemPlace};
 use crate::names::id_of;
@@ -41,6 +42,30 @@ pub(crate) fn make(kind: &ObjectKind) -> Option<Make> {
         hit_points: d.hit_points(a.size)?,
         threshold: d.threshold,
     })
+}
+
+/// The hit points left and whole of the object or door `target` names on the party's map and
+/// level, when it can be damaged: what a list of targets says of it. A broken thing has none
+/// left (it broke when its damage reached the whole). `None` for anything else, and for a
+/// thing the map does not hold.
+pub(crate) fn hit_points(world: &World, data: &Data, target: &Target) -> Option<(u16, u16)> {
+    let pos = world.position;
+    let state = world.maps.get(&pos.map);
+    let (whole, lost) = match target {
+        Target::Object { object } => {
+            let placement = map::placed(world, data, object)?;
+            let whole = make(data.objects.get(&placement.kind)?)?.hit_points;
+            let saved = state.and_then(|s| s.objects.get(object));
+            (whole, saved.map_or(0, |s| s.damage))
+        }
+        Target::Door { x, y, facing } => {
+            let whole = data.maps.get(&pos.map)?.def.door_make.numbers()?.1;
+            let wear = state.map(|s| s.door_wear(pos.level, *x, *y, *facing));
+            (whole, wear.unwrap_or_default().damage)
+        }
+        _ => return None,
+    };
+    Some((whole.saturating_sub(lost), whole))
 }
 
 /// What a blow at a thing lands on.

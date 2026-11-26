@@ -611,7 +611,8 @@ and matters only in a fight), `{"Item": {"item": id}}`, `{"Feature": {"feature":
 `"Exchange"`, `"Repair"` (on the road: the damaged and broken objects and doors in touch, each
 refused as `Repair` by that member would be). One `TargetView` per possible target: `target` (`Target`, as the command takes
 it), `distance` (tiles from the party as a king moves; 0 for a member and in a fight),
-`sight` (`Clear` or `Obscured`), `refusal` (`Rejection` or null).
+`sight` (`Clear` or `Obscured`), `refusal` (`Rejection` or null), `hit_points` (`[left, whole]` for an object
+or a door that can be damaged, a broken one with 0 left; left out for everything else).
 
 Which targets are listed follows the option's `targeting` in pack data (`Own`, `Touch`,
 `Tiles(n)`, `Sight`, `Link`): a spell or item of the actor's own, or one that lands on the
@@ -725,7 +726,9 @@ party meets or fights it. One whose figure reaches a seen tile is listed.
 `pos` (`[east, south]` offset from the cell's centre in eighths, −4..=4), `facing` (its look's
 width runs across it), `state`, `look` (`shape`: `Box`, `Post`, `Slab`, `Arch`, `Sign`, `Heap`;
 `Figure` for a being; `width`, `depth`, `height` in eighths, in the state it is in), `blocks` (whether it blocks a step in
-that state, so a client can draw a shut gate shut), `broken` (left out when false). An object whose footprint spills
+that state, so a client can draw a shut gate shut), `broken` (left out when false), `durability`
+(`[armor class, whole hit points]` when its kind can be damaged; left out otherwise) and `damage` (hit points lost,
+left out at 0): a client draws a damaged thing so. An object whose footprint spills
 onto a seen tile is listed once; a hidden one only once found; a removed one never.
 `PileView`: `x`, `y`, `pos`, `items` (`[ItemCount]`, in the order laid down).
 
@@ -1276,7 +1279,7 @@ As of protocol 2:
   left as written, and no op takes the arguments to fill them. A text key reports no supplying
   pack, and a `rules.set` hot swap is not marked in a rule's `origin`. `refers_to` reads every loaded
   definition once per call.
-- **Tier 1 reads without an op**: `flags`, `flag_scope`, `journal_len`, `archive_len`, `history`, `told`, `split_report`, `split`, `join`, `step_lands`, `site_ahead`, `door_open`, `objects_on_level`. `here` is reachable only
+- **Tier 1 reads without an op**: `flags`, `flag_scope`, `journal_len`, `archive_len`, `history`, `told`, `split_report`, `split`, `join`, `step_lands`, `site_ahead`, `door_open`, `door_broken`, `door_collapsed`, `door_damage`, `objects_on_level`. `here` is reachable only
   inside `game.status`, which also serializes the world for its fingerprint.
 - **No push.** Clients poll (`events.tail`); events from a command go to whoever sent it. After
   `save.read` the log holds the saved events a full log tells (`told`), not `Visible`,
@@ -1308,7 +1311,11 @@ As of protocol 2:
 
 Additive (§13), so `PROTOCOL` stays 2:
 
-- 2026-11-26 (latest, the smith corrected; the owner: "the repair anything at any distance was not my
+- 2026-11-26 (latest, a mark for damaged things; combat in feet step 12, `tasks/plans/damaged-marks.md`):
+  `SeenObject` gains `durability` and `damage` (as `ObjectView` has them), `TargetView` gains `hit_points`
+  (`[left, whole]`), Tier 1 gains `query::door_damage` (a door's lost hit points by its edge). No command,
+  event, rejection, pack or save changed.
+- 2026-11-26 (the smith corrected; the owner: "the repair anything at any distance was not my
   intent"): `ServiceCommand::Repair { job }` and event `RepairBought` are **retired**: they stay in the
   types (88 events) and read from saves made with them, the command is refused as `NotOffered`, no view
   offers it and nothing tells the event. They were removed outright for an hour and saves made the day

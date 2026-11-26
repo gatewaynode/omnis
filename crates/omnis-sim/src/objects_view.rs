@@ -130,6 +130,12 @@ pub struct SeenObject {
     /// Broken: a client draws it so.
     #[serde(default, skip_serializing_if = "core::ops::Not::not")]
     pub broken: bool,
+    /// Its armor class and whole hit points, when its kind can be damaged (as `ObjectView`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub durability: Option<(u8, u16)>,
+    /// Hit points it has lost: a client draws a damaged thing so (step 12).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub damage: u16,
 }
 
 /// A pile in sight.
@@ -294,6 +300,8 @@ pub fn placed_on_level(
                 look: *look,
                 blocks,
                 broken: false,
+                durability: crate::breaking::make(kind).map(|m| (m.armor_class, m.hit_points)),
+                damage: 0,
             })
         })
         .collect();
@@ -321,6 +329,7 @@ fn drawn(world: &World, map: MapId, data: &Data, p: &ResolvedPlacement) -> Optio
     let kind = data.objects.get(&p.kind)?;
     let now = state_in(state, p);
     let (look, blocks, _) = crate::objects::standing(kind, state, p);
+    let saved = state.and_then(|s| s.objects.get(&p.id));
     Some(SeenObject {
         object: p.id.clone(),
         object_kind: id_of(&data.registry.objects, p.kind),
@@ -331,9 +340,9 @@ fn drawn(world: &World, map: MapId, data: &Data, p: &ResolvedPlacement) -> Optio
         state: String::from(now),
         look: *look,
         blocks,
-        broken: state
-            .and_then(|s| s.objects.get(&p.id))
-            .is_some_and(|s| s.broken),
+        broken: saved.is_some_and(|s| s.broken),
+        durability: crate::breaking::make(kind).map(|m| (m.armor_class, m.hit_points)),
+        damage: saved.map_or(0, |s| s.damage),
     })
 }
 

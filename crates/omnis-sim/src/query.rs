@@ -366,6 +366,15 @@ pub fn door_broken(
     state.is_some_and(|state| state.door_wear(level, x, y, facing).broken)
 }
 
+/// Hit points that door has lost (step 12): a client draws a damaged door so. Its whole hit
+/// points are its map's (`DoorMake::numbers`, [`ViewportModel::door`]). 0 for a whole door, an
+/// edge without one, or a map not loaded.
+#[must_use]
+pub fn door_damage(world: &World, map: MapId, level: Level, x: u16, y: u16, facing: Facing) -> u16 {
+    let state = world.maps.get(&map);
+    state.map_or(0, |state| state.door_wear(level, x, y, facing).damage)
+}
+
 /// Whether that door's doorway fell in and is rubble still: not open, and nothing to open.
 #[must_use]
 pub fn door_collapsed(

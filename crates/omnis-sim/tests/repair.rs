@@ -739,3 +739,94 @@ fn the_retired_smith_s_repair_still_reads_from_a_save_and_is_never_done() {
         .filter(|o| to_compact(&o.command).unwrap().contains("Repair"));
     assert_eq!(repairs.count(), 0, "never offered");
 }
+
+/// How damaged a thing is reaches the views a client draws and lists from (step 12): the
+/// object as it is seen, the door by its edge, and the rows of the Attack and Repair lists as
+/// hit points left of whole. A whole thing says none lost; one that cannot be damaged says
+/// nothing; a repair puts it back.
+#[test]
+fn the_views_say_how_damaged_a_thing_is() {
+    let data = yard_data(0);
+    let mut world = at(&data, 2, 1, Facing::West);
+    let fighter = world.party.members[FIGHTER].id;
+    let seen = |world: &World, id: &str| {
+        let (objects, _) =
+            omnis_sim::api::objects_on_level(world, &data, yard(&data), Level::GROUND);
+        let one = objects.into_iter().find(|o| o.object == id);
+        let one = one.unwrap_or_else(|| panic!("{id} is seen"));
+        (one.damage, one.durability, one.broken)
+    };
+    let row = |world: &World, chosen: &Chosen, target: &Target| {
+        let rows = targets(world, &data, fighter, chosen).unwrap();
+        rows.into_iter()
+            .find(|r| r.target == *target)
+            .map(|r| r.hit_points)
+    };
+    let whole = seen(&world, "crate_1").1.expect("a crate can be damaged").1;
+    assert_eq!(seen(&world, "crate_1"), (0, Some((15, whole)), false));
+    assert_eq!(
+        row(&world, &Chosen::Attack, &thing("crate_1")),
+        Some(Some((whole, whole)))
+    );
+    hurt(&mut world, &data, "crate_1", false);
+    let lost = state(&world, &data, "crate_1").0;
+    assert!(lost > 0 && lost < whole);
+    assert_eq!(seen(&world, "crate_1"), (lost, Some((15, whole)), false));
+    let left = Some(Some((whole - lost, whole)));
+    assert_eq!(row(&world, &Chosen::Attack, &thing("crate_1")), left);
+    assert_eq!(row(&world, &Chosen::Repair, &thing("crate_1")), left);
+    // Broken: nothing left, and no longer a thing to strike.
+    hurt(&mut world, &data, "crate_1", true);
+    assert!(seen(&world, "crate_1").2);
+    assert_eq!(
+        row(&world, &Chosen::Repair, &thing("crate_1")),
+        Some(Some((0, whole)))
+    );
+    assert_eq!(row(&world, &Chosen::Attack, &thing("crate_1")), None);
+    // Repaired: whole again.
+    give(&mut world, &data, FIGHTER, TOOLS, 1);
+    give(&mut world, &data, FIGHTER, KIT, 2);
+    let (world, _) = outcome(&world, &data, &thing("crate_1"), true);
+    assert_eq!(seen(&world, "crate_1"), (0, Some((15, whole)), false));
+    // The statue cannot be damaged: no numbers at all.
+    assert_eq!(seen(&world, "statue_1"), (0, None, false));
+    // A door, by its edge; the other doors are untouched.
+    let mut world = at(&data, 6, 3, Facing::South);
+    let (x, y, facing) = TORCH;
+    let lost_at = |world: &World, x, y, facing| {
+        query::door_damage(world, yard(&data), Level::GROUND, x, y, facing)
+    };
+    assert_eq!(lost_at(&world, x, y, facing), 0);
+    let rows = targets(&world, &data, fighter, &Chosen::Attack).unwrap();
+    let doors = rows
+        .iter()
+        .filter(|r| matches!(r.target, Target::Door { .. }));
+    let whole = doors
+        .clone()
+        .next()
+        .expect("a door")
+        .hit_points
+        .expect("durable")
+        .1;
+    assert!(doors.clone().all(|r| r.hit_points == Some((whole, whole))));
+    hurt_door(&mut world, &data, false);
+    let lost = wear(&world, &data).0;
+    assert!(lost > 0);
+    assert_eq!(lost_at(&world, x, y, facing), lost);
+    assert_eq!(lost_at(&world, x, y, facing.opposite()), 0, "another edge");
+    assert_eq!(
+        row(&world, &Chosen::Attack, &door(TORCH)),
+        Some(Some((whole - lost, whole)))
+    );
+    let rows = targets(&world, &data, fighter, &Chosen::Attack).unwrap();
+    let others = rows.iter().filter(|r| r.target != door(TORCH));
+    let others = others.filter(|r| matches!(r.target, Target::Door { .. }));
+    assert!(others.clone().all(|r| r.hit_points == Some((whole, whole))));
+    // A member is no thing: no hit points on its row.
+    let heal = Chosen::Item {
+        item: "base:item:potion_of_healing".into(),
+    };
+    give(&mut world, &data, FIGHTER, "base:item:potion_of_healing", 1);
+    let rows = targets(&world, &data, fighter, &heal).unwrap();
+    assert!(!rows.is_empty() && rows.iter().all(|r| r.hit_points.is_none()));
+}

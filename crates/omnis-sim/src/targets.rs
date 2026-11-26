@@ -77,6 +77,10 @@ pub struct TargetView {
     pub sight: Sight,
     /// Why the rules would refuse the option on this target now, if they would.
     pub refusal: Option<Rejection>,
+    /// For an object or a door that can be damaged: its hit points left and whole (step 12).
+    /// Unwritten for everything else.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hit_points: Option<(u16, u16)>,
 }
 
 /// The range rule: whether `target` is within what `targeting` reaches for the member in slot
@@ -445,6 +449,7 @@ pub fn targets(
         .into_iter()
         .map(|(target, distance, sight)| TargetView {
             refusal: judge(&target),
+            hit_points: crate::breaking::hit_points(world, data, &target),
             target,
             distance,
             sight,
