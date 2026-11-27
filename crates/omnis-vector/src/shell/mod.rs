@@ -6,6 +6,7 @@ pub mod capture;
 pub mod cinema;
 pub mod combat;
 pub mod controls;
+pub mod cursor;
 pub mod document;
 pub mod editor;
 pub mod editor_keys;
@@ -93,6 +94,6 @@ impl Plugin for ShellPlugin {
             Update,
             VectorSet::Draw.run_if(resource_exists::<session::Session>),
         )
-        .add_plugins(icons::IconsPlugin);
+        .add_plugins((icons::IconsPlugin, cursor::plugin));
     }
 }

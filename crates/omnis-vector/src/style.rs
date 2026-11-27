@@ -120,6 +120,13 @@ impl Role {
     }
 }
 
+/// The inner ring of the pointer's indicator, sRGB: neon blue (owner, 2026-11-27). Its meaning
+/// is carried by the rings' shape and their turning, not by the colour.
+pub const POINTER_INNER: [f32; 3] = [0.2, 0.75, 1.0];
+
+/// The outer ring of the pointer's indicator, sRGB: neon yellow.
+pub const POINTER_OUTER: [f32; 3] = [1.0, 0.95, 0.2];
+
 /// The interface's colours, sRGB: each role's and a control's three backgrounds. The default is
 /// the green the interface has always had; a palette whose interface ink is another colour
 /// gives a theme in that ink (owner, 2026-11-13).

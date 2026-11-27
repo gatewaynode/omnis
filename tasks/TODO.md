@@ -1183,8 +1183,16 @@ the documentation alone.
         camera's height in `render::follow` and to the aim's eye; none under reduced motion; a Jump
         button. Two rows in Settings. 17 mutants caught. Caps Lock's reporting on macOS is from
         memory of the windowing layer, not proved: the owner's try decides.
-  - [ ] 3. The cursor: circle and dot; two rings (blue inner clockwise, yellow outer counter-clockwise)
-        wherever a left click does something; at the centre under mouse look.
+  - [x] 3. The cursor (2026-11-27): `src/cursor.rs` (`shape`, `place`, `turn`, the three pictures) and
+        `shell/cursor.rs` (`Pointer`, one node above everything that takes no press). The system's
+        pointer is hidden always; the hand over a pile is gone. Circle and dot in the theme's interface
+        colour; the indicator over a live control, a thing in reach or a fight's target: inner ring of
+        two arcs clockwise, outer of three counter-clockwise, still under reduced motion; at the middle
+        of the view under mouse look. Departures from the plan, both small: the rings' colours are two
+        new constants in `style.rs` (`POINTER_INNER`, `POINTER_OUTER`) because the `Magic` ink is a
+        glow value that clamps to white and `Caution` is amber, not neon yellow; the pictures are
+        drawn white and tinted, redrawn when the scale changes. 22 mutants caught. Not seen on screen
+        by me: the headless capture has no pointer.
   - [ ] 4. Pointing at things in reach (`aim::Aim`: pile, object, door, group); a click and R act on it;
         `Purpose::Select` a stub for far things.
   - [ ] 5. Settings: Display, Gameplay, Keys (rebind by a key press, clash refused, Defaults).

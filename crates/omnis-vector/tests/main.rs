@@ -17,6 +17,7 @@ mod common;
 mod contrast;
 mod cracks;
 mod create_party;
+mod cursor;
 mod debug;
 mod editor;
 mod editor_column;

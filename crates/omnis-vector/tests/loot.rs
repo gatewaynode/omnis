@@ -7,7 +7,7 @@
 use crate::common;
 
 use bevy::prelude::*;
-use bevy::window::{CursorIcon, PrimaryWindow, SystemCursorIcon};
+use bevy::window::PrimaryWindow;
 use common::app::{click, config, press_ui, shell, tap, top};
 use common::{ctx, objects_data, place, town_session};
 use omnis_sim::event::ItemPlace;
@@ -15,11 +15,13 @@ use omnis_sim::omnis_core::{CharacterId, Facing};
 use omnis_sim::omnis_data::{Data, Verb};
 use omnis_sim::{Command, ItemCommand};
 use omnis_vector::aim::{self, Eye};
+use omnis_vector::cursor::Shape;
 use omnis_vector::ground::{Ground, eye};
 use omnis_vector::screen::loot::{self, LootAct};
 use omnis_vector::screen::{self, ControlId, Effect, Forms, Kind, Payload, Screen, ScreenId};
 use omnis_vector::shapes::{Body, PILE_LOOK};
 use omnis_vector::shell::aim::Aimed;
+use omnis_vector::shell::cursor::Pointer;
 use omnis_vector::shell::movement::Intent;
 use omnis_vector::shell::screen::{Pressable, Screens};
 use omnis_vector::shell::screen_text::screen_text;
@@ -626,10 +628,9 @@ fn heap_on_screen(app: &App) -> (f32, f32) {
     )
 }
 
-pub(crate) fn cursor(app: &mut App) -> Option<CursorIcon> {
-    let world = app.world_mut();
-    let mut q = world.query_filtered::<Option<&CursorIcon>, With<PrimaryWindow>>();
-    q.single(world).ok().flatten().cloned()
+/// The shape of the drawn pointer (`shell/cursor.rs`): the indicator over what a click acts on.
+pub(crate) fn cursor(app: &mut App) -> Shape {
+    app.world().resource::<Pointer>().shape
 }
 
 pub(crate) fn hover(app: &mut App, point: (f32, f32)) {
@@ -660,10 +661,7 @@ fn a_click_on_the_heap_opens_the_window_and_a_click_beside_it_is_the_view_s() {
     // Over the sky: nothing to click, and the click takes the mouse look as before.
     hover(&mut app, (800.0, 100.0));
     assert!(!aimed(&app));
-    assert_ne!(
-        cursor(&mut app),
-        Some(CursorIcon::System(SystemCursorIcon::Pointer))
-    );
+    assert_eq!(cursor(&mut app), Shape::Plain);
     click(&mut app, (800.0, 100.0));
     assert!(looking(&app), "a click in the view takes the mouse look");
     assert_eq!(top(&app), None);
@@ -675,13 +673,10 @@ fn a_click_on_the_heap_opens_the_window_and_a_click_beside_it_is_the_view_s() {
     click(&mut app, (800.0, 100.0));
     assert!(!looking(&app), "a click gives the pointer back for good");
 
-    // Over the heap: the hand, and the click is the pile's.
+    // Over the heap: the indicator, and the click is the pile's.
     hover(&mut app, heap);
     assert!(aimed(&app));
-    assert_eq!(
-        cursor(&mut app),
-        Some(CursorIcon::System(SystemCursorIcon::Pointer))
-    );
+    assert_eq!(cursor(&mut app), Shape::Indicator);
     // The frame the button goes down: the window is up and the mouse look never began.
     let window = {
         let world = app.world_mut();
@@ -710,10 +705,7 @@ fn a_click_on_the_heap_opens_the_window_and_a_click_beside_it_is_the_view_s() {
         !aimed(&app),
         "a screen is up: nothing in the view is clicked"
     );
-    assert_eq!(
-        cursor(&mut app),
-        Some(CursorIcon::System(SystemCursorIcon::Default))
-    );
+    assert_eq!(cursor(&mut app), Shape::Plain);
 
     // Turned away with the pointer where the heap was: nothing there.
     tap(&mut app, KeyCode::Escape);

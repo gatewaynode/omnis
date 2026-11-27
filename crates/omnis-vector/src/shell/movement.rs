@@ -213,7 +213,7 @@ fn grab_cursor(
         } else {
             CursorGrabMode::None
         };
-        cursor.visible = !next;
+        // The system's pointer is hidden always; ours is drawn (`shell/cursor.rs`).
     }
 }
 

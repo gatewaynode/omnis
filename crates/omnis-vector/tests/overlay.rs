@@ -133,6 +133,8 @@ fn the_screen_layer_draws_over_every_other_root() {
         With<Node>,
         Without<ChildOf>,
         Without<ScreenLayer>,
+        // The drawn pointer alone is above the screens: it points at them.
+        Without<omnis_vector::shell::cursor::PointerNode>,
     )>();
     let others: Vec<(Entity, i32)> = roots
         .iter(world)
@@ -145,6 +147,9 @@ fn the_screen_layer_draws_over_every_other_root() {
     for (entity, z) in others {
         assert!(z < above, "{entity} draws at {z}, the screens at {above}");
     }
+    let mut pointer =
+        world.query_filtered::<&GlobalZIndex, With<omnis_vector::shell::cursor::PointerNode>>();
+    assert!(pointer.single(world).expect("the pointer").0 > above);
 }
 
 /// Each panel's scrollbar and whether it shows, the panel's size set as a layout would.

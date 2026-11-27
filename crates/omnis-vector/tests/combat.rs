@@ -265,6 +265,13 @@ fn the_pointer_frames_a_target_and_a_click_attacks_it() {
     let pip = spot(&app, Pick::Member(id(&session(&app).world, 3)));
     point_at(&mut app, pip);
     assert_eq!(screen(&app).hover, None);
+    app.update();
+    let pointer = |app: &App| {
+        app.world()
+            .resource::<omnis_vector::shell::cursor::Pointer>()
+            .shape
+    };
+    assert_eq!(pointer(&app), omnis_vector::cursor::Shape::Plain);
     click(&mut app, pip);
     assert_eq!(session(&app).binder.log.len(), accepted);
     // Resting on the rats frames them; clicking them attacks.
@@ -272,6 +279,9 @@ fn the_pointer_frames_a_target_and_a_click_attacks_it() {
     assert_eq!(screen(&app).hover, Some(Pick::Stack(0)));
     let marks = &screen(&app).arena.as_ref().expect("laid out").marks;
     assert_eq!(marks.hover, Some(Pick::Stack(0)));
+    // The drawn pointer says so too: a click here acts.
+    app.update();
+    assert_eq!(pointer(&app), omnis_vector::cursor::Shape::Indicator);
     click(&mut app, rats);
     let s = session(&app);
     assert!(s.binder.log.len() > accepted, "the attack was accepted");

@@ -1,5 +1,5 @@
 //! The pointer on a pile (owner, 2026-11-12): while the party explores with no screen up, a
-//! pile within its reach can be clicked where it is drawn. The pointer over one is a hand, and
+//! pile within its reach can be clicked where it is drawn. The pointer over one is the indicator, and
 //! a left click there opens the loot window on the ground instead of taking the mouse look;
 //! with the mouse look on, the middle of the view is the pointer. The geometry is `crate::aim`.
 //! What opens the window besides the click is `shell/loot.rs`.
@@ -16,7 +16,7 @@ use crate::ground::{Ground, eye};
 use crate::screen::{ControlId, ScreenId};
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
-use bevy::window::{CursorIcon, PrimaryWindow, SystemCursorIcon};
+use bevy::window::PrimaryWindow;
 use omnis_sim::ItemPlace;
 use omnis_sim::omnis_core::{Level, MapId};
 
@@ -114,14 +114,14 @@ impl Seen<'_, '_> {
     }
 }
 
-/// The pointer's shape follows what it is on, and a left click on a pile opens the loot window.
+/// What the pointer is on, which the drawn pointer shows (`shell/cursor.rs`), and a left click on
+/// a pile opens the loot window.
 pub(super) fn aim(
     seen: Seen,
     mouse: Res<ButtonInput<MouseButton>>,
     mut screens: Option<ResMut<Screens>>,
     mut floor: Local<Floor>,
     mut aimed: ResMut<Aimed>,
-    mut commands: Commands,
 ) {
     let views = seen.session.as_deref().map(|s| &s.views);
     let top = screens.as_deref().and_then(|s| s.nav.top(views));
@@ -132,13 +132,6 @@ pub(super) fn aim(
     let hit = on.is_some();
     if on != aimed.0 {
         aimed.0 = on;
-        if let Ok((window, _)) = seen.windows.single() {
-            commands.entity(window).insert(CursorIcon::System(if hit {
-                SystemCursorIcon::Pointer
-            } else {
-                SystemCursorIcon::Default
-            }));
-        }
     }
     if let (true, true, Some(screens)) = (
         hit,

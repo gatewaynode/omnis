@@ -7,12 +7,13 @@ use crate::common;
 use crate::loot::{cursor, hover, yard, yard_app};
 
 use bevy::prelude::*;
-use bevy::window::{CursorIcon, PrimaryWindow, SystemCursorIcon};
+use bevy::window::PrimaryWindow;
 use common::app::press_ui;
 use common::app::{click, config, shell, top};
 use common::objects_data;
 use omnis_sim::omnis_core::Facing;
 use omnis_vector::aim::{self, Eye};
+use omnis_vector::cursor::Shape;
 use omnis_vector::ground::{Ground, eye};
 use omnis_vector::screen::ControlId;
 use omnis_vector::screen::ScreenId;
@@ -172,10 +173,7 @@ fn a_click_on_the_floor_opens_the_window_and_one_beyond_the_cell_is_the_view_s()
 
     hover(&mut app, floor);
     assert_eq!(app.world().resource::<Aimed>().0, Some((2, 2)));
-    assert_eq!(
-        cursor(&mut app),
-        Some(CursorIcon::System(SystemCursorIcon::Pointer))
-    );
+    assert_eq!(cursor(&mut app), Shape::Indicator);
     click(&mut app, floor);
     assert_eq!(top(&app), Some(ScreenId::Loot));
     assert!(!looking(&app), "the click was the pile's");
