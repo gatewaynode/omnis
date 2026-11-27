@@ -87,11 +87,17 @@ the road a member can strike a group, an object or a door in sight (a struck gro
 repair what is damaged or broken, and clear the rubble of a doorway that fell in. A damaged thing is
 drawn cracked on the side it was struck from, and a broken one as a wreck.
 
-Every action has a button; the keys are shortcuts. While exploring, W and S or the up and down
-arrows walk, A and D sidestep, the left and right arrows turn, Q and E turn a quarter, and a left
-click in the view turns mouse look on or off (it comes back by itself after a screen or a fight). R does the obvious thing
-on the square (opens the door, picks up) or lists what can be done, a right click opens that list, C opens
-the camp, and Esc the pause: Resume, Save, Load, Save log,
+Every action has a button; the keys are shortcuts, and every one of them can be changed in the
+settings (Esc, Settings, Keys). As they start: W and S or the up and down arrows walk, A and D
+sidestep, the left and right arrows turn, Q and E turn a quarter, Left Shift runs while held and
+Caps Lock keeps the run on, and Space hops the view. Running only makes the steps come faster: each
+still costs its minutes. The game draws its own pointer, a small circle with a dot, which becomes
+two turning rings wherever a left click does something: a button, or a pile, a crate, a door or a
+group in the party's square or the one it faces. A click there, or R, does that thing; R with
+nothing pointed at does the obvious thing on the square or lists what can be done, and a right
+click opens that list. A left click on nothing turns mouse look on or off (it comes back by itself
+after a screen or a fight); with it on the pointer stands at the middle of the view. C opens the
+camp, and Esc the pause: Resume, Save, Load, Save log,
 Settings, Debug (in a game with developer tools; also the backtick key), Quit to title and Quit.
 A member's sheet, inventory, spells and Attack open from the party column, and the marching order
 from its Order... button. In a fight, the buttons pick

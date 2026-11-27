@@ -1,23 +1,25 @@
 # Continuity notes
 
-**2026-11-27, evening.** Combat in feet is closed and every part confirmed by the owner. **Current work:
-`tasks/plans/standard-controls.md`** (approved; TODO "Standard mouse and keyboard controls"), six commits,
-client only. Read the plan first: it holds the owner's answers and the "said plainly" list. **Steps 1 and 2 are committed** (`90c214c7`: `bindings.rs`, `shell/keys.rs`, `Prefs.keys`; `cf45e6c5`: run,
-run lock, jump, `Prefs.run_speed`/`caps_run_lock`, Run and Jump buttons on the pad's top row). **Reported to the
-owner as built, please try; not yet tried. Step 3 (the cursor, `shell/cursor.rs`) is next**: OS pointer hidden
-always; a circle and dot; over anything a left click acts on, an inner ring of two arcs (the `Magic` blue,
-clockwise) and an outer of three (`Caution` yellow, counter-clockwise), drawn once with `raster.rs` and
-`omnis-icon::path::arc` and turned from real time; at the centre under mouse look; no turning under reduced
-motion. Then 4 (`aim::Aim`: pile, object, door, group in reach; a click and R act), 5 (Settings sections and
-rebinding; write `keys` to the file; relabel the buttons when the table changes), 6 (documents, sheet).
-Traps met: the shell has its own `controls::Control` (import the table's as `Bind`); a mutation filter of the
-whole client suite is `cargo test -p omnis-vector --locked --features test-fixtures`; chain clippy before the
-gate with `&&` and read clippy's log when the gate's log is missing; tests open the Actions list with
-`common::app::right_click`. Gate 1579 passed, 17 ignored.
-Step 1 was: `src/bindings.rs` (`Control`, `Key`, `Bindings`), then `shell/movement.rs::read_input`
-and `grab_cursor` (Space no longer releases the look), `shell/loot.rs::action_keys` (R = default action else
-Actions; C = camp; Shift+Space gone), `shell/screen.rs::route`, `shell/controls.rs::Action::label` (hints from
-the table). Tests of the old keys in `tests/{actions,shell,overlay}.rs` are rewritten, not deleted.
+**2026-11-27, night.** **Standard controls (`tasks/plans/standard-controls.md`) is built whole, six
+steps, client only, and reported to the owner as built, please try.** Steps 1 and 2 (`90c214c7`, `cf45e6c5`)
+are accepted by the owner. **Awaiting the owner's try: step 3** (`2196eb32`, the pointer: `cursor.rs`,
+`shell/cursor.rs`), **step 4** (`d12748c3`, pointing at things in reach: `aim::Aim`, `thing_under`,
+`actions::act_on`, `pointable`) and **step 5** (`985361e0`, the settings' two panels and the keys:
+`screen/settings.rs::take_key`, `Forms.rebind` in the new `screen/forms.rs`, `Bindings::words` and
+`from_words`, `controls::relabel`), then step 6's documents (presentation-PRD X24,
+presentation-ARCHITECTURE §10.7, README, `tasks/acceptance/controls.md`). Gate 1614 passed, 17 ignored.
+Nothing of steps 3 to 5 was seen on screen by me; Caps Lock on macOS is unproven. The acceptance sheet's
+"What to judge" lists what the owner might not expect (a click on a thing acts and does not take the look;
+the pointer lags a frame; things underfoot cannot be pointed at; an unbind was added to the plan). On the
+owner's word: a correction is fixed directly with a red test and a lesson; an acceptance ticks the parent
+item in TODO. Far things are a stub (`aim::Purpose::Select`): attack, spyglass and spells as action then
+subject is the owner's direction, not planned yet.
+Traps met: the shell has its own `controls::Control` (import the table's as `Bind`); `Session::note` reads
+the views afresh every frame, so a test cannot edit `session.views` and expect it to hold; a hover outside
+the window aims at nothing and proves nothing; run clippy alone and `rm -f` the gate's log before the gate;
+the mutation filter for the whole client suite is `cargo test -p omnis-vector --locked --features
+test-fixtures`; `cargo fmt` reflows text, so re-read before a second scripted edit. Due and not started:
+Bevy 0.20.1 and six held crates.
 
 **2026-11-27, later.** The owner tried the cracks on the struck side: "Working as described. Very nice."
 Then: "update the documentation to match current state", done as **step 13, which closes combat in feet**

@@ -1218,7 +1218,18 @@ the documentation alone.
         without that key (the plan had no way to unbind). Found by the tests: the HUD's buttons
         kept their old hints after Apply; `controls::relabel` rewrites them when the settings
         change. `Forms` moved to `screen/forms.rs` for `screen/mod.rs`'s size. 22 mutants caught.
-  - [ ] 6. Documents, acceptance sheet `tasks/acceptance/controls.md`. Report.
+  - [x] 6. Documents (2026-11-27): presentation-PRD X24, presentation-ARCHITECTURE §10.7 (and §6.4,
+        §8.7, §10.5 brought up to date), README's keys paragraph, the HUD's look hint, code-map,
+        `tasks/acceptance/controls.md`, continuity.
+  **Review (2026-11-27; awaiting the owner's try of steps 3 to 5)**: six commits, client only; gate
+  1563 -> 1614 passed. What held: one table read by everything made the rebinding a screen and a
+  file form, with no reader changed in step 5. What the tests found that I had not: a click on a
+  thing dropped the mouse look (step 4), and the HUD's hints did not follow an applied rebind (step
+  5). What the mutation checks found: a test that hovered outside the window and so proved nothing,
+  and a rule with no fixture that exercised it. Mistakes of mine, both about reading results: an
+  old gate log read as this run's after a chained clippy failed (now: clippy alone, the old log
+  removed first). Not proven: anything on screen (the pointer's look and lag, the settings'
+  layout), and Caps Lock on macOS.
 - [ ] **Ammunition counted** (owner, 2026-11-27: backlog; Part I's decision 4): arrows and bolts are spent
   by a shot, the SRD's rule (half recovered after a fight). Fits with carried items that wear.
 - [ ] **An editor field for a map's `tile_feet` and `door_make`** (owner, 2026-11-27: backlog; Part I's
