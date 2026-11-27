@@ -280,7 +280,7 @@ fn take_everything_sends_one_command_an_item_and_a_fallen_receiver_dims_the_butt
     );
 }
 
-fn open_chest(data: &Data, world: &mut SimWorld) {
+pub(crate) fn open_chest(data: &Data, world: &mut SimWorld) {
     for _ in 0..50 {
         let _ = world.apply(
             data,

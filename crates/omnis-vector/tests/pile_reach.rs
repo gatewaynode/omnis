@@ -172,7 +172,10 @@ fn a_click_on_the_floor_opens_the_window_and_one_beyond_the_cell_is_the_view_s()
     let looking = |app: &App| app.world().resource::<Intent>().looking;
 
     hover(&mut app, floor);
-    assert_eq!(app.world().resource::<Aimed>().0, Some((2, 2)));
+    assert_eq!(
+        app.world().resource::<Aimed>().0,
+        Some(aim::Aim::Pile((2, 2)))
+    );
     assert_eq!(cursor(&mut app), Shape::Indicator);
     click(&mut app, floor);
     assert_eq!(top(&app), Some(ScreenId::Loot));
@@ -264,7 +267,10 @@ fn the_floor_s_outline_is_drawn_under_the_pointer_and_gone_when_it_leaves_or_a_s
     assert_eq!(outline(&mut app), None, "nothing aimed: no mesh");
 
     hover(&mut app, floor);
-    assert_eq!(app.world().resource::<Aimed>().0, Some((2, 2)));
+    assert_eq!(
+        app.world().resource::<Aimed>().0,
+        Some(aim::Aim::Pile((2, 2)))
+    );
     let corners = outline(&mut app).expect("the outline");
     // Four lines round the pile's cell, an eighth inside it, on the yard's flat ground.
     let h = corners[0][1];

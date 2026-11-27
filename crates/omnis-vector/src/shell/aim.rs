@@ -11,19 +11,21 @@ use super::render::FOV;
 use super::screen::{Pressable, Screens};
 use super::session::Session;
 use super::{VectorSet, ViewState};
-use crate::aim::{Eye, pile_under};
+use crate::aim::{Aim, Eye, Purpose, Reach, door_body, thing_under};
 use crate::ground::{Ground, eye};
+use crate::screen::actions::{act_on, faced_door, pointable};
 use crate::screen::{ControlId, ScreenId};
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
-use omnis_sim::ItemPlace;
+use omnis_sim::api::SeenObject;
 use omnis_sim::omnis_core::{Level, MapId};
 
-/// The cell of the pile in the party's reach that the pointer is on, if any: a click there is
-/// the pile's, not the view's, and the cell's floor is outlined (`render::ViewAim`).
-#[derive(Resource, Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub struct Aimed(pub Option<(u16, u16)>);
+/// The thing in the party's reach that the pointer is on, if any: a click there is the
+/// thing's, not the view's, the drawn pointer is the indicator (`shell/cursor.rs`) and the
+/// floor of its cell is outlined (`render::ViewAim`).
+#[derive(Resource, Debug, Default, Clone, PartialEq, Eq)]
+pub struct Aimed(pub Option<Aim>);
 
 /// The cell of the thing of the map whose row of the target step the pointer is on (owner,
 /// 2026-11-14): the 3D view outlines its floor as it does a pile's, so a door or an object in a
@@ -61,7 +63,7 @@ pub(super) struct Floor(Option<((MapId, Level), Ground)>);
 #[derive(bevy::ecs::system::SystemParam)]
 pub(super) struct Seen<'w, 's> {
     windows: Query<'w, 's, (Entity, &'static Window), With<PrimaryWindow>>,
-    session: Option<Res<'w, Session>>,
+    session: Option<ResMut<'w, Session>>,
     view: Res<'w, View>,
     intent: Res<'w, Intent>,
     state: Option<Res<'w, State<ViewState>>>,
@@ -70,8 +72,8 @@ pub(super) struct Seen<'w, 's> {
 }
 
 impl Seen<'_, '_> {
-    /// The cell of the pile in reach that the pointer is on, with no screen on `top`.
-    fn on_pile(&self, top: Option<ScreenId>, floor: &mut Floor) -> Option<(u16, u16)> {
+    /// The thing in reach that the pointer is on, with no screen on `top`.
+    fn on_thing(&self, top: Option<ScreenId>, floor: &mut Floor) -> Option<Aim> {
         let session = self.session.as_deref()?;
         let fighting = self
             .state
@@ -82,26 +84,40 @@ impl Seen<'_, '_> {
         }
         let data = &session.data;
         let pos = session.world.exploring_at(data)?;
-        let piles = session.world.piles_in_reach(data);
-        let (Some(map), Ok((_, window)), false) = (
-            data.maps.get(&pos.map),
-            self.windows.single(),
-            piles.is_empty(),
-        ) else {
-            return None;
-        };
-        let size = (window.width(), window.height());
-        let point = if self.intent.looking {
-            Some((size.0 / 2.0, size.1 / 2.0))
-        } else {
-            window.cursor_position().map(|p| (p.x, p.y))
-        };
-        let point = point?;
+        let (map, (_, window)) = (data.maps.get(&pos.map)?, self.windows.single().ok()?);
         let key = (pos.map, pos.level);
         if floor.0.as_ref().is_none_or(|(k, _)| *k != key) {
             floor.0 = Some((key, Ground::from_map(map, pos.level)));
         }
         let (_, ground) = floor.0.as_ref()?;
+        // What is in reach, as the engine lists it: the piles, the objects that offer something
+        // (as they are drawn), the groups, and the faced door unless it is broken.
+        let piles = session.world.piles_in_reach(data);
+        let objects: Vec<SeenObject> = if session.views.objects.objects.is_empty() {
+            Vec::new()
+        } else {
+            let (seen, _) = session.world.objects_on(data, pos.map, pos.level);
+            pointable(&session.views.objects, seen)
+        };
+        // A broken door is nothing to open or shut, as the Actions list has it.
+        let door = (faced_door(&session.world, data).is_some())
+            .then(|| door_body(map, ground, pos.level, (pos.x, pos.y), pos.facing))
+            .flatten();
+        let reach = Reach {
+            piles: &piles,
+            objects: &objects,
+            beings: &session.views.objects.beings,
+            door,
+        };
+        if reach.is_empty() {
+            return None;
+        }
+        let size = (window.width(), window.height());
+        let point = if self.intent.looking {
+            (size.0 / 2.0, size.1 / 2.0)
+        } else {
+            window.cursor_position().map(|p| (p.x, p.y))?
+        };
         let pose = session.pose;
         let eye = Eye {
             // With a jump's lift, so the pointer stays on what the picture shows.
@@ -110,14 +126,16 @@ impl Seen<'_, '_> {
             pitch: self.view.pitch,
             fov: FOV,
         };
-        pile_under(point, size, &eye, &piles, ground).map(|i| (piles[i].x, piles[i].y))
+        thing_under(point, size, &eye, &reach, ground, Purpose::Act)
     }
 }
 
-/// What the pointer is on, which the drawn pointer shows (`shell/cursor.rs`), and a left click on
-/// a pile opens the loot window.
+/// What the pointer is on, which the drawn pointer shows (`shell/cursor.rs`), and a left click
+/// on a thing in reach does what Interact would do to it (`actions::act_on`): a pile opens the
+/// loot window, a door opens or shuts, an object is used or its verbs open, a group is
+/// approached.
 pub(super) fn aim(
-    seen: Seen,
+    mut seen: Seen,
     mouse: Res<ButtonInput<MouseButton>>,
     mut screens: Option<ResMut<Screens>>,
     mut floor: Local<Floor>,
@@ -127,18 +145,19 @@ pub(super) fn aim(
     let top = screens.as_deref().and_then(|s| s.nav.top(views));
     let on = screens
         .is_some()
-        .then(|| seen.on_pile(top, &mut floor))
+        .then(|| seen.on_thing(top, &mut floor))
         .flatten();
-    let hit = on.is_some();
     if on != aimed.0 {
-        aimed.0 = on;
+        aimed.0.clone_from(&on);
     }
-    if let (true, true, Some(screens)) = (
-        hit,
+    if let (Some(aim), true, Some(screens), Some(session)) = (
+        on,
         mouse.just_pressed(MouseButton::Left),
         screens.as_deref_mut(),
+        seen.session.as_deref_mut(),
     ) {
-        super::loot::open(screens, views, ItemPlace::Ground);
+        let does = act_on(&aim, &session.views.objects);
+        super::loot::run(does, session, screens);
     }
 }
 

@@ -465,7 +465,9 @@ fn shift_space_opens_the_verbs_while_the_mouse_looks_and_gives_the_pointer_back(
     use bevy::window::{CursorGrabMode, CursorOptions, PrimaryWindow};
     use omnis_vector::shell::movement::Intent;
     let mut app = yard_app(3, 1, Facing::South);
-    click(&mut app, (800.0, 450.0));
+    // The sky: the middle of the view is on the gate, where a click is the gate's
+    // (`tests/aim.rs`).
+    click(&mut app, (800.0, 40.0));
     assert!(
         app.world().resource::<Intent>().looking,
         "a click in the view looks"

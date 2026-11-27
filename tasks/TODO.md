@@ -1193,8 +1193,19 @@ the documentation alone.
         glow value that clamps to white and `Caution` is amber, not neon yellow; the pictures are
         drawn white and tinted, redrawn when the scale changes. 22 mutants caught. Not seen on screen
         by me: the headless capture has no pointer.
-  - [ ] 4. Pointing at things in reach (`aim::Aim`: pile, object, door, group); a click and R act on it;
-        `Purpose::Select` a stub for far things.
+  - [x] 4. Pointing at things in reach (2026-11-27): `aim::Aim` (pile, object, door, group),
+        `aim::thing_under` over a `Reach` (the nearest body under the point, then a pile's floor, then
+        the faced door's opening), `actions::act_on` (what its row of the Actions list would do) and
+        `actions::pointable`; `shell/aim.rs::Aimed` carries the `Aim`, a left click or R acts on it,
+        the outline marks its cell. `Purpose::Select` is a stub that finds nothing (far things:
+        action -> subject, the owner's direction). Departures from the plan, said: a click on a thing
+        while the mouse looks keeps the look on (it used to be dropped when no screen followed); a
+        pile's floor is asked before the door, since it lies in reach only through the opening; the
+        door follows `actions::faced_door`, so a broken door is nothing; only an object that offers
+        something (a use, or contents) is pointed at. Known limit: a thing so close that a corner of
+        its body is behind the eye has no rectangle and cannot be pointed at, as with a pile
+        underfoot. 25 mutants caught (four survived the first run and got tests: the wall beside
+        the door was asked above the window; the offers rule had no thing that offers nothing).
   - [ ] 5. Settings: Display, Gameplay, Keys (rebind by a key press, clash refused, Defaults).
   - [ ] 6. Documents, acceptance sheet `tasks/acceptance/controls.md`. Report.
 - [ ] **Ammunition counted** (owner, 2026-11-27: backlog; Part I's decision 4): arrows and bolts are spent

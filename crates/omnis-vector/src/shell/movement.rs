@@ -115,9 +115,9 @@ pub struct LookInput {
 }
 
 /// Whether the mouse looks after this frame, and whether it is to come back. A left click in
-/// the view toggles it, and is the one way to turn it off for good. The release keys and a
-/// click on a pile lend the pointer: when a screen follows, or a screen, the fight or the editor
-/// covers the view by itself, the look comes back once the view is bare. Turning it off leaves
+/// the view toggles it, and is the one way to turn it off for good. The release keys lend the
+/// pointer: when a screen follows, or a screen, the fight or the editor covers the view by
+/// itself, the look comes back once the view is bare. A click on a thing in reach leaves it on. Turning it off leaves
 /// the yaw where it is.
 #[must_use]
 pub fn look(looking: bool, resume: Resume, input: LookInput) -> (bool, Resume) {
@@ -133,14 +133,12 @@ pub fn look(looking: bool, resume: Resume, input: LookInput) -> (bool, Resume) {
     }
     if input.left_click {
         if looking {
-            // The pointer is hidden, so a click turns looking off wherever it is; one on a pile
-            // opens its window, and only lends the pointer.
-            let lent = if input.over_button {
-                Resume::Pending
-            } else {
-                Resume::No
-            };
-            return (false, lent);
+            // The system's pointer is hidden, so a click turns looking off wherever it rests.
+            // One on a thing in reach is the thing's and the look goes on: when a screen
+            // follows (a pile's window, the verbs) the panel borrows the pointer next frame and
+            // gives it back, and when none does (a door opened, a crate examined) nothing was
+            // interrupted.
+            return (input.over_button, Resume::No);
         }
         // A click on a button never turns it on.
         return (!input.over_button, Resume::No);
@@ -513,11 +511,10 @@ mod tests {
         assert_eq!(look(false, Resume::Pending, PANEL), (false, Resume::Yes));
         // No screen came: the key was a plain release.
         assert_eq!(look(false, Resume::Pending, BARE), (false, Resume::No));
-        // A click on a pile while looking opens its window: lent, not let go.
-        assert_eq!(
-            look(true, Resume::No, click(true)),
-            (false, Resume::Pending)
-        );
+        // A click on a thing in reach while looking is the thing's: the look goes on, and a
+        // screen it opens borrows the pointer the frame after as any screen does.
+        assert_eq!(look(true, Resume::No, click(true)), (true, Resume::No));
+        assert_eq!(look(true, Resume::No, PANEL), (false, Resume::Yes));
         // The look back and a key in one frame: lent again.
         assert_eq!(look(false, Resume::Yes, RELEASE), (false, Resume::Pending));
         // And a click in that frame turns it off for good.

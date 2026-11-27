@@ -237,7 +237,7 @@ fn crests(
     );
 }
 
-/// The outline of the floor the pointer is on a pile of, or of the target whose row it is on,
+/// The outline of the floor of the thing in reach the pointer is on, or of the target whose row it is on,
 /// drawn again when either or the scene changes and taken away when the pointer is on none.
 fn aim_mark(
     mut commands: Commands,
@@ -256,6 +256,8 @@ fn aim_mark(
     }
     let strokes = aimed
         .0
+        .as_ref()
+        .and_then(crate::aim::Aim::cell)
         .or(marked.and_then(|m| m.0))
         .map(|cell| lines::aim_mark(&lines.scene.ground, cell))
         .unwrap_or_default();

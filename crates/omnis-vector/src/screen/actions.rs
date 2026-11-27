@@ -46,7 +46,8 @@ pub struct Offer {
 
 /// Whether the faced edge of the party's cell holds a door, as the simulation's `Interact`
 /// looks for it, and whether that door is open.
-fn faced_door(world: &SimWorld, data: &Data) -> Option<bool> {
+#[must_use]
+pub fn faced_door(world: &SimWorld, data: &Data) -> Option<bool> {
     let p = world.position(data)?;
     let map = data.maps.get(&p.map)?;
     if !map.cell(p.level, p.x, p.y)?.doors.has(p.facing) {
@@ -192,6 +193,61 @@ pub const fn runs_by_default(does: &Does) -> bool {
 pub fn default_action(world: &SimWorld, data: &Data) -> Option<Does> {
     let offers = available(world, data).into_iter();
     offers.map(|o| o.does).find(runs_by_default)
+}
+
+/// What a left click, or Interact, does to the thing the pointer is on (owner, 2026-11-27): a
+/// pile, or an open container that holds something, opens the loot window; an object with one
+/// way to use it that the engine would not refuse does that, and with several, or a refusal to
+/// show, opens the verbs; the faced door opens or shuts; a group is approached. `None` when the
+/// thing is no longer in reach or offers nothing.
+#[must_use]
+pub fn act_on(aim: &crate::aim::Aim, objects: &omnis_sim::api::ObjectsView) -> Option<Does> {
+    use crate::aim::Aim;
+    match aim {
+        Aim::Pile(_) => Some(Does::Loot(ItemPlace::Ground)),
+        Aim::Door => Some(Does::Command(Command::Door)),
+        Aim::Group { being, .. } => {
+            let stands = objects.beings.iter().any(|b| b.being == *being);
+            stands.then(|| {
+                Does::Command(Command::Approach {
+                    being: being.clone(),
+                })
+            })
+        }
+        Aim::Object { object, .. } => {
+            let view = objects.objects.iter().find(|o| o.object == *object)?;
+            if view.contents.as_ref().is_some_and(|c| !c.is_empty()) {
+                return Some(Does::Loot(ItemPlace::Object(object.clone())));
+            }
+            match view.verbs.as_slice() {
+                [] => None,
+                [one] if one.refusal.is_none() => Some(Does::Command(Command::Act {
+                    object: object.clone(),
+                    verb: one.verb,
+                    option: one.option,
+                })),
+                _ => Some(Does::Choose),
+            }
+        }
+    }
+}
+
+/// Whether a thing in reach can be pointed at: it would do something ([`act_on`]).
+#[must_use]
+pub fn offers(object: &omnis_sim::api::ObjectView) -> bool {
+    !object.verbs.is_empty() || object.contents.as_ref().is_some_and(|c| !c.is_empty())
+}
+
+/// Of the objects drawn on the level, the ones that can be pointed at: in reach, as `view`
+/// lists them, and offering something.
+#[must_use]
+pub fn pointable(
+    view: &omnis_sim::api::ObjectsView,
+    seen: Vec<omnis_sim::api::SeenObject>,
+) -> Vec<omnis_sim::api::SeenObject> {
+    seen.into_iter()
+        .filter(|o| (view.objects.iter()).any(|v| v.object == o.object && offers(v)))
+        .collect()
 }
 
 /// The screen: the square, its actions, and Close last.

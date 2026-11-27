@@ -349,6 +349,7 @@ struct Used<'w, 's> {
     keys: Res<'w, ButtonInput<KeyCode>>,
     mouse: Res<'w, ButtonInput<MouseButton>>,
     slid: ResMut<'w, Slid>,
+    aimed: Option<Res<'w, super::aim::Aimed>>,
 }
 
 /// Esc, the square's action keys, a pressed control, a choice's arrow, typed text or a key,
@@ -403,7 +404,8 @@ fn route(
     }
     if let Some(session) = session.as_deref_mut() {
         let table = host.current.0.keys;
-        super::loot::action_keys(&used.keys, &used.mouse, &table, session, screens);
+        let aimed = used.aimed.as_deref().and_then(|a| a.0.as_ref());
+        super::loot::action_keys(&used.keys, &used.mouse, &table, aimed, session, screens);
     }
     {
         let game = session.as_deref().map(|s| &s.views);

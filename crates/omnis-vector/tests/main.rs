@@ -4,6 +4,7 @@
 
 mod actions;
 mod agreement;
+mod aim;
 mod arena;
 mod beings;
 mod binding;

@@ -12,7 +12,7 @@ use super::theme::{Edge, Ink};
 use super::{VectorSet, ViewState};
 use crate::bindings::{Bindings, Control as Bind};
 use crate::screen::ScreenId;
-use crate::screen::actions::{Does, default_action};
+use crate::screen::actions::{Does, act_on, default_action};
 use crate::screen::loot::Loot;
 use crate::sim::Views;
 use crate::style::Role;
@@ -163,6 +163,7 @@ pub(super) fn action_keys(
     keys: &ButtonInput<KeyCode>,
     mouse: &ButtonInput<MouseButton>,
     table: &Bindings,
+    aimed: Option<&crate::aim::Aim>,
     session: &mut Session,
     screens: &mut Screens,
 ) {
@@ -187,20 +188,31 @@ pub(super) fn action_keys(
         return;
     }
     if interact {
-        match default_action(&session.world, &session.data) {
-            Some(Does::Command(command)) => {
-                session.order(command);
-                nav.settle(Some(&session.views), true);
-            }
-            Some(Does::Choose) => nav.open(ScreenId::Verbs, Some(&session.views)),
-            Some(Does::Loot(from)) => open(screens, Some(&session.views), from),
-            // The default is never an attack or a repair: those are asked for by name.
-            Some(Does::Attack | Does::Repair) | None => {
-                nav.open(ScreenId::Actions, Some(&session.views));
-            }
-        }
+        // The thing the pointer is on, when it is on one; else the square's obvious action.
+        let does = aimed
+            .and_then(|aim| act_on(aim, &session.views.objects))
+            .or_else(|| default_action(&session.world, &session.data));
+        run(does, session, screens);
     } else {
         nav.toggle(ScreenId::Actions, Some(&session.views));
+    }
+}
+
+/// Carry out what Interact or a click on a thing does; with nothing to do, the square's actions
+/// open.
+pub(super) fn run(does: Option<Does>, session: &mut Session, screens: &mut Screens) {
+    let nav = &mut screens.nav;
+    match does {
+        Some(Does::Command(command)) => {
+            session.order(command);
+            nav.settle(Some(&session.views), true);
+        }
+        Some(Does::Choose) => nav.open(ScreenId::Verbs, Some(&session.views)),
+        Some(Does::Loot(from)) => open(screens, Some(&session.views), from),
+        // Never an attack or a repair unasked: those are asked for by name.
+        Some(Does::Attack | Does::Repair) | None => {
+            nav.open(ScreenId::Actions, Some(&session.views));
+        }
     }
 }
 
