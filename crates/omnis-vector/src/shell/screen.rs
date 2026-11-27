@@ -3,8 +3,8 @@
 //! rebuilding the nodes only when the screen's shape changes and rewriting the words in place
 //! otherwise, and routes presses, choice arrows, typed text and keys to `screen::apply`, carrying
 //! out the `Effect`: commands through the session, the host's own work (new game, save, load,
-//! the log), and moving between screens. Esc goes through `Nav::escape`; Space, a right click and
-//! Shift open the square's actions. While no game runs, the game's HUD and buttons are hidden.
+//! the log), and moving between screens. Esc goes through `Nav::escape`; a right click and the
+//! Interact key open the square's actions (`loot::action_keys`, by the settings' table of keys). While no game runs, the game's HUD and buttons are hidden.
 //! Headless-safe.
 
 use super::capture::CaptureSize;
@@ -388,7 +388,11 @@ fn route(
                 }
                 Escape::Closed | Escape::Paused | Escape::Nothing => {}
             }
-        } else if used.keys.just_pressed(KeyCode::Backquote) {
+        } else if super::keys::just_pressed(
+            &used.keys,
+            &host.current.0.keys,
+            crate::bindings::Control::Debug,
+        ) {
             // The debug panel, as the retired client's backtick: opened where it is allowed.
             screens.nav.toggle(ScreenId::Debug, game);
         }
@@ -398,7 +402,8 @@ fn route(
         return;
     }
     if let Some(session) = session.as_deref_mut() {
-        super::loot::action_keys(&used.keys, &used.mouse, session, screens);
+        let table = host.current.0.keys;
+        super::loot::action_keys(&used.keys, &used.mouse, &table, session, screens);
     }
     {
         let game = session.as_deref().map(|s| &s.views);

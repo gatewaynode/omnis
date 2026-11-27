@@ -8,7 +8,9 @@ use crate::common::app::Pointing;
 use bevy::input::ButtonState;
 use bevy::prelude::*;
 use bevy::ui_widgets::ValueChange;
-use common::app::{app, app_at_title, app_in_game, key, keyboard, keyboard_on, met_with, set};
+use common::app::{
+    app, app_at_title, app_in_game, key, keyboard, keyboard_on, met_with, right_click, set,
+};
 use common::fight::met;
 use omnis_sim::omnis_core::rng::fnv1a64;
 use omnis_sim::omnis_core::{Direction, Facing};
@@ -534,7 +536,7 @@ fn the_screen_text_lists_the_open_screens_controls_with_their_keys() {
         session.refresh();
     }
     app.update();
-    tap(&mut app, KeyCode::Space);
+    right_click(&mut app);
     let text = screen_text(app.world());
     for line in [
         "\"Here: (3, 5) facing south\"",
@@ -561,7 +563,7 @@ fn new_words_are_written_in_place() {
         session.refresh();
     }
     app.update();
-    tap(&mut app, KeyCode::Space);
+    right_click(&mut app);
     let button = |app: &mut App| {
         let world = app.world_mut();
         let mut q = world.query::<(Entity, &Pressable)>();

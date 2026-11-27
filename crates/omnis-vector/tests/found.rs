@@ -6,7 +6,7 @@ use crate::common;
 use crate::loot::yard_app;
 
 use bevy::prelude::*;
-use common::app::{press_ui, tap, top};
+use common::app::{press_ui, right_click, tap, top};
 use omnis_sim::omnis_core::Facing;
 use omnis_sim::omnis_data::Verb;
 use omnis_sim::{Command, ItemCommand};
@@ -118,7 +118,7 @@ fn only_a_find_opens_the_window_not_a_drop_or_a_pick_up() {
 fn a_find_made_from_the_actions_menu_opens_the_window_in_its_place() {
     let mut app = yard_app(0, 2, Facing::East);
     // The stone has one verb, so the actions menu takes it directly and closes.
-    tap(&mut app, KeyCode::Space);
+    right_click(&mut app);
     assert_eq!(top(&app), Some(ScreenId::Actions));
     let text = screen_text(app.world());
     assert!(text.contains("\"1  Use\""), "{text}");
@@ -334,7 +334,7 @@ fn an_opened_container_opens_the_window_on_it_and_actions_lead_back() {
         .iter()
         .position(|a| a == "Take from Chest...")
         .unwrap_or_else(|| panic!("{offered:?}"));
-    tap(&mut app, KeyCode::Space);
+    right_click(&mut app);
     assert_eq!(top(&app), Some(ScreenId::Actions));
     press_ui(
         &mut app,

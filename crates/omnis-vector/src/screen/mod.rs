@@ -58,7 +58,7 @@ pub enum ScreenId {
     CreateParty,
     /// The game paused: save, load, leave.
     Pause,
-    /// The square's actions (Space).
+    /// The square's actions (a right click, or Interact where nothing is the default).
     Actions,
     /// Inside a town service.
     Service,

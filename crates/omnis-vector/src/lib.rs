@@ -15,6 +15,7 @@
 pub mod aim;
 pub mod arena;
 pub mod bind;
+pub mod bindings;
 pub mod cinema;
 pub mod collide;
 pub mod combat_menu;

@@ -1,7 +1,7 @@
 //! What opens the loot window besides a click on a pile (`shell/aim.rs`): a find, laid on the
 //! ground by the engine (owner, 2026-11-13: it is not left behind for want of looking); the
 //! "Pick up..." button that stands over the view's bottom while anything on the ground is in
-//! reach, the party's own cell included, where a pile is below the view; and Shift+Space, the
+//! reach, the party's own cell included, where a pile is below the view; and Interact (R), the
 //! default action. All of them go through [`open`].
 
 use super::controls::{Control, Unpressable, button, pressable};
@@ -10,6 +10,7 @@ use super::screen::Screens;
 use super::session::Session;
 use super::theme::{Edge, Ink};
 use super::{VectorSet, ViewState};
+use crate::bindings::{Bindings, Control as Bind};
 use crate::screen::ScreenId;
 use crate::screen::actions::{Does, default_action};
 use crate::screen::loot::Loot;
@@ -153,36 +154,39 @@ fn pick_up(
     }
 }
 
-/// Space or a right click opens or closes the square's actions while exploring; with Shift it
-/// runs the default action, or opens them when there is none. R opens or closes the camp. L opens
-/// the full log.
+/// The keys of the square while exploring, each by the settings' table (`bindings`; the
+/// defaults in brackets). Interact (R) runs the default action, or opens the square's actions
+/// when none runs by default (owner, 2026-11-27: "do the obvious thing, else list"). A right
+/// click, or the Actions list's key when the player gives it one, opens or closes the list.
+/// Camp (C) opens or closes the camp. Log (L) opens the full log.
 pub(super) fn action_keys(
     keys: &ButtonInput<KeyCode>,
     mouse: &ButtonInput<MouseButton>,
+    table: &Bindings,
     session: &mut Session,
     screens: &mut Screens,
 ) {
     let nav = &mut screens.nav;
-    let action = keys.just_pressed(KeyCode::Space) || mouse.just_pressed(MouseButton::Right);
+    let on = |control| super::keys::just_pressed(keys, table, control);
+    let interact = on(Bind::Interact);
+    let action = interact || on(Bind::Actions) || mouse.just_pressed(MouseButton::Right);
     let free = matches!(
         nav.top(Some(&session.views)),
         None | Some(ScreenId::Actions)
     );
-    // R opens the camp, or closes it, as its button does.
-    if keys.just_pressed(KeyCode::KeyR)
-        && matches!(nav.top(Some(&session.views)), None | Some(ScreenId::Camp))
-    {
+    // The camp's key opens the camp, or closes it, as its button does.
+    if on(Bind::Camp) && matches!(nav.top(Some(&session.views)), None | Some(ScreenId::Camp)) {
         nav.toggle(ScreenId::Camp, Some(&session.views));
     }
-    // L opens the full log where no screen is up; it never closes it, for the filter takes
+    // The log's key opens the full log where no screen is up; it never closes it, for the filter takes
     // typing (Esc, Close or the button do).
-    if keys.just_pressed(KeyCode::KeyL) && nav.top(Some(&session.views)).is_none() {
+    if on(Bind::Log) && nav.top(Some(&session.views)).is_none() {
         nav.open(ScreenId::Log, Some(&session.views));
     }
     if !action || !free || !session.views.exploring() || session.views.combat.is_some() {
         return;
     }
-    if keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]) {
+    if interact {
         match default_action(&session.world, &session.data) {
             Some(Does::Command(command)) => {
                 session.order(command);

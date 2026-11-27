@@ -1,6 +1,7 @@
 //! The square's actions (presentation-ARCHITECTURE §6, §10.1): what the party can do on its
-//! square, facing the way it faces. Space opens the screen; Shift+Space runs the default action,
-//! the first one available, or opens the screen when there is none. An action is listed only
+//! square, facing the way it faces. A right click opens the screen; Interact (R; it was
+//! Shift+Space until 2026-11-27) runs the default action, the first one available, or opens the
+//! screen when there is none. An action is listed only
 //! when the simulation, tried on a copy of the world, would do something with it, so the
 //! mechanics decide what appears; this module only names them. The square's actions are
 //! `Interact` (a door on the faced edge of the party's cell) and `Climb` up or down a ladder
@@ -175,7 +176,7 @@ pub fn available(world: &SimWorld, data: &Data) -> Vec<Offer> {
     offers
 }
 
-/// Whether Shift+Space may run an action without its being chosen: never a search, a repair,
+/// Whether Interact may run an action without its being chosen: never a search, a repair,
 /// an attack or the clearing of rubble (they spend ten minutes to hours, or start a fight, so
 /// they are asked for by name).
 #[must_use]
@@ -186,7 +187,7 @@ pub const fn runs_by_default(does: &Does) -> bool {
     )
 }
 
-/// What Shift+Space does, if anything: the first available action that runs by default.
+/// What Interact does, if anything: the first available action that runs by default.
 #[must_use]
 pub fn default_action(world: &SimWorld, data: &Data) -> Option<Does> {
     let offers = available(world, data).into_iter();

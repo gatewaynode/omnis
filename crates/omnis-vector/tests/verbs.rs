@@ -7,9 +7,8 @@
 
 use crate::common;
 
-use bevy::input::ButtonState;
 use bevy::prelude::*;
-use common::app::{click, config, key, press_ui, shell, tap, top};
+use common::app::{click, config, press_ui, right_click, shell, tap, top};
 use common::{ctx, objects_data, place, town_session};
 use omnis_sim::objects::Refusal;
 use omnis_sim::omnis_core::Facing;
@@ -315,7 +314,7 @@ fn torch_state(app: &App) -> Option<String> {
 fn in_the_window_use_opens_the_verbs_and_a_verb_acts_with_its_line() {
     let mut app = yard_app(6, 3, Facing::South);
     // The door first, from the actions.
-    tap(&mut app, KeyCode::Space);
+    right_click(&mut app);
     assert_eq!(top(&app), Some(ScreenId::Actions));
     press_ui(&mut app, Pressable(ControlId::Action(0)));
     assert!(
@@ -327,7 +326,7 @@ fn in_the_window_use_opens_the_verbs_and_a_verb_acts_with_its_line() {
             .any(|o| o.object == "torch_1")
     );
     // Use now opens the verbs over the actions.
-    tap(&mut app, KeyCode::Space);
+    right_click(&mut app);
     press_ui(&mut app, Pressable(ControlId::Action(0)));
     assert_eq!(top(&app), Some(ScreenId::Verbs));
     let text = screen_text(app.world());
@@ -356,9 +355,7 @@ fn in_the_window_use_opens_the_verbs_and_a_verb_acts_with_its_line() {
 #[test]
 fn a_dim_verb_shows_its_reason_in_the_window_and_takes_no_click() {
     let mut app = yard_app(3, 1, Facing::South);
-    key(&mut app, KeyCode::ShiftLeft, ButtonState::Pressed);
-    tap(&mut app, KeyCode::Space);
-    key(&mut app, KeyCode::ShiftLeft, ButtonState::Released);
+    tap(&mut app, KeyCode::KeyR);
     app.update();
     assert_eq!(
         top(&app),
@@ -384,7 +381,7 @@ fn a_dim_verb_shows_its_reason_in_the_window_and_takes_no_click() {
 fn a_verb_s_words_are_its_line_and_moving_closes_the_screen() {
     let mut app = yard_app(1, 2, Facing::North);
     // The crate's one verb runs from the actions' Use, and its words are the line.
-    tap(&mut app, KeyCode::Space);
+    right_click(&mut app);
     press_ui(&mut app, Pressable(ControlId::Action(0)));
     let s = session(&app);
     assert!(
@@ -396,7 +393,7 @@ fn a_verb_s_words_are_its_line_and_moving_closes_the_screen() {
     );
     // Opened at the gate, the verbs close when the party steps away.
     let mut app = yard_app(3, 1, Facing::South);
-    tap(&mut app, KeyCode::Space);
+    right_click(&mut app);
     press_ui(&mut app, Pressable(ControlId::Action(0)));
     assert_eq!(top(&app), Some(ScreenId::Verbs));
     // E turns the party right: the square has changed, so the verbs close.
@@ -473,9 +470,7 @@ fn shift_space_opens_the_verbs_while_the_mouse_looks_and_gives_the_pointer_back(
         app.world().resource::<Intent>().looking,
         "a click in the view looks"
     );
-    key(&mut app, KeyCode::ShiftLeft, ButtonState::Pressed);
-    tap(&mut app, KeyCode::Space);
-    key(&mut app, KeyCode::ShiftLeft, ButtonState::Released);
+    tap(&mut app, KeyCode::KeyR);
     app.update();
     assert_eq!(top(&app), Some(ScreenId::Verbs));
     assert!(

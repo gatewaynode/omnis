@@ -1169,8 +1169,12 @@ the documentation alone.
   thing, else the Actions list); keys rebindable; the indicator over things in reach and a click acts, far
   things stubs only; Camp on C; a reticle at the centre under mouse look, with the indicator; right click
   still opens the Actions list). Client only.
-  - [ ] 1. One table of keys (`src/bindings.rs`), every exploring key read through it, hints from it; the
-        new defaults (R interact, C camp, Space jump, Left Shift run, CapsLock run lock; Shift+Space gone).
+  - [x] 1. One table of keys (2026-11-27): `src/bindings.rs` (`Control`, `Key`, `Bindings`), `shell/keys.rs`
+        (the one place a key becomes a `KeyCode`), `Prefs.keys`; movement, the square's keys, the debug
+        toggle and the buttons' hints read it. R interact, C camp, Space opens nothing and no longer
+        frees the pointer, Shift+Space gone, Actions has no key (right click, its button). Jump, Run
+        and RunLock are in the table and do nothing until step 2; the file and the settings rows are
+        step 5. 15 mutants, all caught after one test was added (a rebound movement key).
   - [ ] 2. Run (pose speed only; `run_speed` 150/200/300/400, `caps_run_lock`) and jump (the eye only);
         Run and Jump buttons.
   - [ ] 3. The cursor: circle and dot; two rings (blue inner clockwise, yellow outer counter-clockwise)

@@ -4,6 +4,7 @@ use super::screen::Showing;
 use super::session::Session;
 use super::settings::Current;
 use super::{VectorSet, ViewState};
+use crate::bindings::Control;
 use crate::look::{clamp_pitch, level};
 use crate::pose::{Motion, Pose, integrate};
 use bevy::input::mouse::AccumulatedMouseMotion;
@@ -82,7 +83,7 @@ pub struct LookInput {
     /// The pointer is over a button or a pile in reach (a click there is theirs, not the
     /// view's).
     pub over_button: bool,
-    /// Space, a right click or Esc.
+    /// A right click or Esc.
     pub release: bool,
     /// The centre panel is up and needs the pointer.
     pub panel: bool,
@@ -139,7 +140,7 @@ impl Plugin for MovementPlugin {
 }
 
 /// A left click in the view turns mouse look on and another turns it off, leaving the view
-/// where it looks. Space, a right click (the action keys) and Esc take the pointer back, and so
+/// where it looks. A right click (the square's actions) and Esc take the pointer back, and so
 /// do the panel opening, the fight screen and the editor; the look returns when the view is bare
 /// again (`movement::look`). A game loaded, started or left, and the editor, forget it.
 #[allow(clippy::too_many_arguments)]
@@ -172,8 +173,8 @@ fn grab_cursor(
             // A click on a pile in reach is the pile's, as one on a button is the button's.
             over_button: super::controls::over_control(&controls)
                 || aimed.is_some_and(|a| a.0.is_some()),
-            release: keys.any_just_pressed([KeyCode::Escape, KeyCode::Space])
-                || mouse.just_pressed(MouseButton::Right),
+            // Space is the jump since 2026-11-27 and no longer gives the pointer back.
+            release: keys.just_pressed(KeyCode::Escape) || mouse.just_pressed(MouseButton::Right),
             panel: showing.is_some_and(|s| s.0)
                 || view.is_some_and(|v| *v.get() == ViewState::Fight)
                 || editing.is_some(),
@@ -191,41 +192,37 @@ fn grab_cursor(
     }
 }
 
-fn axis(keys: &ButtonInput<KeyCode>, plus: &[KeyCode], minus: &[KeyCode]) -> f32 {
-    let held = |list: &[KeyCode]| list.iter().any(|k| keys.pressed(*k));
-    f32::from(u8::from(held(plus))) - f32::from(u8::from(held(minus)))
-}
-
-/// Keys and mouse to `Intent`. Buttons add to it in the HUD's systems, which run first.
+/// Keys and mouse to `Intent`, each key by the table of the settings (`bindings`). Buttons add
+/// to it in the HUD's systems, which run first.
 fn read_input(
     keys: Res<ButtonInput<KeyCode>>,
+    current: Option<Res<Current>>,
     mouse: Option<Res<AccumulatedMouseMotion>>,
     mut intent: ResMut<Intent>,
 ) {
-    let forward = axis(
-        &keys,
-        &[KeyCode::KeyW, KeyCode::ArrowUp],
-        &[KeyCode::KeyS, KeyCode::ArrowDown],
-    );
-    let strafe = axis(&keys, &[KeyCode::KeyD], &[KeyCode::KeyA]);
+    let table = current.map(|c| c.0.keys).unwrap_or_default();
+    let axis = |plus, minus| super::keys::axis(&keys, &table, plus, minus);
+    let pressed = |control| super::keys::just_pressed(&keys, &table, control);
+    let forward = axis(Control::Forward, Control::Back);
+    let strafe = axis(Control::StrafeRight, Control::StrafeLeft);
     if forward != 0.0 || strafe != 0.0 {
         intent.motion = Motion { forward, strafe };
     }
-    let turn = axis(&keys, &[KeyCode::ArrowLeft], &[KeyCode::ArrowRight]);
+    let turn = axis(Control::TurnLeft, Control::TurnRight);
     if turn != 0.0 {
         intent.turn = turn;
     }
-    if keys.just_pressed(KeyCode::KeyQ) {
+    if pressed(Control::QuarterLeft) {
         intent.pending_turn += FRAC_PI_2;
     }
-    if keys.just_pressed(KeyCode::KeyE) {
+    if pressed(Control::QuarterRight) {
         intent.pending_turn -= FRAC_PI_2;
     }
-    let tilt = axis(&keys, &[KeyCode::PageUp], &[KeyCode::PageDown]);
+    let tilt = axis(Control::LookUp, Control::LookDown);
     if tilt != 0.0 {
         intent.tilt = tilt;
     }
-    if keys.just_pressed(KeyCode::Home) {
+    if pressed(Control::Level) {
         intent.level = true;
     }
     if intent.looking

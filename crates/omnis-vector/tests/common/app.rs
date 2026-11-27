@@ -319,6 +319,20 @@ pub fn tap(app: &mut App, code: KeyCode) {
     app.update();
 }
 
+/// A right click as the window would send it, a frame each way: the square's actions open or
+/// close (the Actions list has no key of its own since 2026-11-27).
+pub fn right_click(app: &mut App) {
+    use bevy::input::mouse::MouseButtonInput;
+    for state in [ButtonState::Pressed, ButtonState::Released] {
+        app.world_mut().write_message(MouseButtonInput {
+            button: MouseButton::Right,
+            state,
+            window: Entity::PLACEHOLDER,
+        });
+        app.update();
+    }
+}
+
 /// The mouse wheel turned by `y` (notches with `MouseScrollUnit::Line`, pixels with `Pixel`;
 /// up is positive), then a frame.
 pub fn wheel(app: &mut App, y: f32, unit: MouseScrollUnit) {

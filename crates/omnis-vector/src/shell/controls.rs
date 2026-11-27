@@ -7,6 +7,7 @@ use super::movement::Intent;
 use super::screen::Screens;
 use super::session::Session;
 use super::theme::{Edge, Ink, Theme, edge, fill, ink};
+use crate::bindings::{Bindings, Control as Bind};
 use crate::screen::ScreenId;
 use crate::style::Role;
 use bevy::picking::events::{PointerCancel, PointerDragEnd, PointerPress, PointerRelease};
@@ -45,21 +46,31 @@ pub enum Action {
 }
 
 impl Action {
-    /// The button's label, naming its key.
+    /// The button's words and the control whose key it names; the menu's key is fixed.
     #[must_use]
-    pub const fn label(self) -> &'static str {
+    pub const fn names(self) -> (&'static str, Option<Bind>) {
         match self {
-            Action::Forward => "Forward  W",
-            Action::Back => "Back  S",
-            Action::StrafeLeft => "Left  A",
-            Action::StrafeRight => "Right  D",
-            Action::TurnLeft => "Turn left  Q",
-            Action::TurnRight => "Turn right  E",
-            Action::Level => "Level  Home",
-            Action::Camp => "Camp  R",
-            Action::Actions => "Actions  Space",
-            Action::Log => "Log  L",
-            Action::Menu => "Menu  Esc",
+            Action::Forward => ("Forward", Some(Bind::Forward)),
+            Action::Back => ("Back", Some(Bind::Back)),
+            Action::StrafeLeft => ("Left", Some(Bind::StrafeLeft)),
+            Action::StrafeRight => ("Right", Some(Bind::StrafeRight)),
+            Action::TurnLeft => ("Turn left", Some(Bind::QuarterLeft)),
+            Action::TurnRight => ("Turn right", Some(Bind::QuarterRight)),
+            Action::Level => ("Level", Some(Bind::Level)),
+            Action::Camp => ("Camp", Some(Bind::Camp)),
+            Action::Actions => ("Actions", Some(Bind::Actions)),
+            Action::Log => ("Log", Some(Bind::Log)),
+            Action::Menu => ("Menu  Esc", None),
+        }
+    }
+
+    /// The button's label, naming its key as `keys` has it: "Camp  C", and the words alone for
+    /// a control with no key.
+    #[must_use]
+    pub fn label(self, keys: &Bindings) -> String {
+        match self.names() {
+            (words, Some(control)) => keys.hinted(words, control),
+            (words, None) => words.to_owned(),
         }
     }
 
@@ -265,13 +276,14 @@ pub enum Corner {
     Right,
 }
 
-fn spawn(mut commands: Commands) {
-    group(&mut commands, Corner::Left, &PAD);
-    group(&mut commands, Corner::Right, &SIDE);
+fn spawn(mut commands: Commands, current: Option<Res<super::settings::Current>>) {
+    let keys = current.map(|c| c.0.keys).unwrap_or_default();
+    group(&mut commands, Corner::Left, &PAD, &keys);
+    group(&mut commands, Corner::Right, &SIDE, &keys);
 }
 
 /// A block of button rows anchored 16 pixels from a bottom corner.
-fn group(commands: &mut Commands, corner: Corner, rows: &[&[Action]]) {
+fn group(commands: &mut Commands, corner: Corner, rows: &[&[Action]], keys: &Bindings) {
     let (left, right, align) = match corner {
         Corner::Left => (Val::Px(16.0), Val::Auto, AlignItems::FlexStart),
         // Shorter rows sit flush right, over the menu.
@@ -300,7 +312,7 @@ fn group(commands: &mut Commands, corner: Corner, rows: &[&[Action]]) {
                     })
                     .with_children(|r| {
                         for &action in row {
-                            button(r, action.label(), action, true);
+                            button(r, &action.label(keys), action, true);
                         }
                     });
             }

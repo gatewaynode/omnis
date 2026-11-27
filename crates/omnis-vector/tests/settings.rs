@@ -70,6 +70,7 @@ fn the_settings_written_read_back() {
         font: Face::Alegreya,
         scale: 150,
         level_on_step: LevelOnStep::Never,
+        ..Prefs::default()
     };
     prefs::write(Path::new("."), &s.0, p).expect("written");
     assert_eq!(read(&s), (p, None));

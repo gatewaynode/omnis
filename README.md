@@ -89,8 +89,9 @@ drawn cracked on the side it was struck from, and a broken one as a wreck.
 
 Every action has a button; the keys are shortcuts. While exploring, W and S or the up and down
 arrows walk, A and D sidestep, the left and right arrows turn, Q and E turn a quarter, and a left
-click in the view turns mouse look on or off (it comes back by itself after a screen or a fight). Space or a right click opens the square's actions
-(Shift+Space runs the default one), R opens the camp, and Esc the pause: Resume, Save, Load, Save log,
+click in the view turns mouse look on or off (it comes back by itself after a screen or a fight). R does the obvious thing
+on the square (opens the door, picks up) or lists what can be done, a right click opens that list, C opens
+the camp, and Esc the pause: Resume, Save, Load, Save log,
 Settings, Debug (in a game with developer tools; also the backtick key), Quit to title and Quit.
 A member's sheet, inventory, spells and Attack open from the party column, and the marching order
 from its Order... button. In a fight, the buttons pick

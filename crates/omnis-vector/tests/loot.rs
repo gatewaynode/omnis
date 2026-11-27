@@ -479,19 +479,9 @@ fn ground_of(app: &App) -> Vec<(String, u16)> {
 }
 
 #[test]
-fn shift_space_opens_the_window_take_everything_empties_the_pile_and_it_closes() {
+fn interact_opens_the_window_take_everything_empties_the_pile_and_it_closes() {
     let mut app = yard_app(1, 2, Facing::East);
-    common::app::key(
-        &mut app,
-        KeyCode::ShiftLeft,
-        bevy::input::ButtonState::Pressed,
-    );
-    tap(&mut app, KeyCode::Space);
-    common::app::key(
-        &mut app,
-        KeyCode::ShiftLeft,
-        bevy::input::ButtonState::Released,
-    );
+    tap(&mut app, KeyCode::KeyR);
     assert_eq!(top(&app), Some(ScreenId::Loot), "the pile is the default");
     // What the window was left on does not outlive it: the next opening is the ground's, with
     // no one chosen.
@@ -506,17 +496,7 @@ fn shift_space_opens_the_window_take_everything_empties_the_pile_and_it_closes()
         app.world().resource::<Screens>().forms.loot,
         loot::Loot::default()
     );
-    common::app::key(
-        &mut app,
-        KeyCode::ShiftLeft,
-        bevy::input::ButtonState::Pressed,
-    );
-    tap(&mut app, KeyCode::Space);
-    common::app::key(
-        &mut app,
-        KeyCode::ShiftLeft,
-        bevy::input::ButtonState::Released,
-    );
+    tap(&mut app, KeyCode::KeyR);
     assert_eq!(top(&app), Some(ScreenId::Loot));
     let text = screen_text(app.world());
     for word in ["On the ground", "Take all", "Take everything", "Taken by"] {
@@ -545,12 +525,9 @@ fn shift_space_opens_the_window_take_everything_empties_the_pile_and_it_closes()
     );
 }
 
-/// Shift+Space with the pile ahead: the loot window.
+/// Interact (R) with the pile ahead: the loot window.
 fn open_window(app: &mut App) {
-    let shift = |app: &mut App, state| common::app::key(app, KeyCode::ShiftLeft, state);
-    shift(app, bevy::input::ButtonState::Pressed);
-    tap(app, KeyCode::Space);
-    shift(app, bevy::input::ButtonState::Released);
+    tap(app, KeyCode::KeyR);
     assert_eq!(top(app), Some(ScreenId::Loot));
 }
 

@@ -226,7 +226,7 @@ fn the_interface_reads_back(app: &mut App, peer: &mut Peer) {
     let reply = peer.send(app, r#"{"id": 10, "op": "screen.text"}"#);
     assert_eq!(reply["id"], json!(10), "{reply}");
     let text = reply["result"]["text"].as_str().unwrap();
-    for label in ["Forward  W", "Actions  Space", "Menu  Esc"] {
+    for label in ["Forward  W", "Actions", "Camp  C", "Menu  Esc"] {
         assert!(
             text.lines()
                 .any(|l| l.contains("[button]") && l.contains(label)),

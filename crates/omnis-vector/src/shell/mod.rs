@@ -15,6 +15,7 @@ pub mod fonts;
 pub mod host;
 pub mod hud;
 pub mod icons;
+pub mod keys;
 pub mod lines;
 pub mod loot;
 pub mod minimap;

@@ -6,7 +6,7 @@ use crate::common;
 use bevy::prelude::*;
 use bevy::ui_widgets::{Scrollbar, ScrollbarThumb};
 use bevy::window::{CursorGrabMode, CursorOptions, PrimaryWindow};
-use common::app::{app_with, click, tap, top};
+use common::app::{app_with, click, right_click, tap, top};
 use omnis_vector::screen::ScreenId;
 use omnis_vector::shell::movement::Intent;
 use omnis_vector::shell::screen::{ScreenLayer, Scrolls};
@@ -29,7 +29,7 @@ fn opening_the_camp_while_the_mouse_looks_gives_the_pointer_back() {
     );
     assert_eq!(grab(&mut app), CursorGrabMode::Locked);
 
-    tap(&mut app, KeyCode::KeyR);
+    tap(&mut app, KeyCode::KeyC);
     app.update();
     assert_eq!(top(&app), Some(ScreenId::Camp));
     assert!(
@@ -39,7 +39,7 @@ fn opening_the_camp_while_the_mouse_looks_gives_the_pointer_back() {
     assert_eq!(grab(&mut app), CursorGrabMode::None);
 
     // Closed again, the look is back with no click (the owner, 2026-11-24).
-    tap(&mut app, KeyCode::KeyR);
+    tap(&mut app, KeyCode::KeyC);
     app.update();
     assert_eq!(top(&app), None);
     assert!(looking(&app), "the look comes back when the camp closes");
@@ -62,12 +62,13 @@ fn looking_app() -> App {
 
 #[test]
 fn the_pause_and_the_actions_lend_the_pointer_and_give_the_look_back() {
-    for (key, screen) in [
-        (KeyCode::Escape, ScreenId::Pause),
-        (KeyCode::Space, ScreenId::Actions),
+    let esc: fn(&mut App) = |app| tap(app, KeyCode::Escape);
+    for (opens, screen) in [
+        (esc, ScreenId::Pause),
+        (right_click as fn(&mut App), ScreenId::Actions),
     ] {
         let mut app = looking_app();
-        tap(&mut app, key);
+        opens(&mut app);
         app.update();
         assert_eq!(top(&app), Some(screen));
         assert!(!looking(&app), "{screen:?} has the pointer");
@@ -85,10 +86,10 @@ fn a_look_turned_off_by_a_click_stays_off_after_a_screen() {
     let mut app = looking_app();
     click(&mut app, (800.0, 450.0));
     assert!(!looking(&app), "a second click turns it off");
-    tap(&mut app, KeyCode::KeyR);
+    tap(&mut app, KeyCode::KeyC);
     app.update();
     assert_eq!(top(&app), Some(ScreenId::Camp));
-    tap(&mut app, KeyCode::KeyR);
+    tap(&mut app, KeyCode::KeyC);
     app.update();
     app.update();
     assert_eq!(top(&app), None);
@@ -185,7 +186,7 @@ fn a_panel_shows_a_scrollbar_only_while_its_rows_run_past_its_foot() {
     let mut app = app_with(".omnis/vector-session.ron".into(), 1);
     app.update();
     app.update();
-    tap(&mut app, KeyCode::KeyR);
+    tap(&mut app, KeyCode::KeyC);
     assert_eq!(top(&app), Some(ScreenId::Camp));
     assert!(
         bars(&mut app, 400.0, 380.0)
@@ -205,4 +206,15 @@ fn a_panel_shows_a_scrollbar_only_while_its_rows_run_past_its_foot() {
             .all(|v| *v == Visibility::Hidden),
         "it fits again"
     );
+}
+
+/// Space is the jump since 2026-11-27: it opens nothing and leaves the pointer with the look.
+#[test]
+fn space_opens_nothing_and_does_not_take_the_pointer_from_the_look() {
+    let mut app = looking_app();
+    tap(&mut app, KeyCode::Space);
+    app.update();
+    assert_eq!(top(&app), None, "Space opens no screen");
+    assert!(looking(&app), "the look keeps the pointer");
+    assert_eq!(grab(&mut app), CursorGrabMode::Locked);
 }

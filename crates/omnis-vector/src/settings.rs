@@ -117,6 +117,8 @@ pub struct Prefs {
     pub scale: u16,
     /// When a step returns the view to level.
     pub level_on_step: LevelOnStep,
+    /// Which keys do what while exploring.
+    pub keys: crate::bindings::Bindings,
 }
 
 impl Default for Prefs {
@@ -128,6 +130,7 @@ impl Default for Prefs {
             font: Face::BuiltIn,
             scale: 100,
             level_on_step: LevelOnStep::Unlocked,
+            keys: crate::bindings::Bindings::default(),
         }
     }
 }
@@ -213,6 +216,7 @@ impl From<File> for Prefs {
                 .into_iter()
                 .find(|l| l.word() == f.level_on_step)
                 .unwrap_or(d.level_on_step),
+            keys: d.keys,
         }
     }
 }
@@ -300,6 +304,7 @@ mod tests {
                 font: Face::Inter,
                 scale: 150,
                 level_on_step: LevelOnStep::Never,
+                keys: crate::bindings::Bindings::default(),
             }
         );
     }

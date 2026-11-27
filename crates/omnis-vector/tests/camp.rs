@@ -278,9 +278,9 @@ fn the_camp_button_is_live_exploring_and_opens_the_camp_beside_the_column() {
 
     tap(&mut app, KeyCode::Escape);
     assert_eq!(top(&app), None, "Esc closes it");
-    tap(&mut app, KeyCode::KeyR);
+    tap(&mut app, KeyCode::KeyC);
     assert_eq!(top(&app), Some(ScreenId::Camp), "R opens it");
-    tap(&mut app, KeyCode::KeyR);
+    tap(&mut app, KeyCode::KeyC);
     assert_eq!(top(&app), None, "and closes it");
 }
 
@@ -306,7 +306,7 @@ fn the_camp_button_is_dim_in_a_service_and_in_a_fight() {
         "inside the smith"
     );
     assert!(!camp_live(&mut app), "the room is the rest indoors");
-    tap(&mut app, KeyCode::KeyR);
+    tap(&mut app, KeyCode::KeyC);
     assert_eq!(top(&app), Some(ScreenId::Service), "R does nothing here");
 
     let mut app = met_with(1);
