@@ -5,8 +5,9 @@ Then: "update the documentation to match current state", done as **step 13, whic
 (the acceptance sheet `tasks/acceptance/combat-in-feet-part-2.md`; README, PRD 7.3/7.4/8.1/8.2/8.3,
 presentation-PRD, presentation-ARCHITECTURE, `knowledge/{verification,horizons,agreements}.md`, BUGS B9 to
 B12). **Next, the owner's words: "I want to look into a relatively large change in user interface"**: wait for
-what it is, then plan mode; ask what the screen is for before how it looks. Still not said to be tried:
-mending, the Push correction. Due and not started: Bevy 0.20.1 and six held crates (thirty days old today).
+what it is, then plan mode; ask what the screen is for before how it looks. The owner then: mending and the Push correction
+"tested and working"; Part I's decisions: 1 to 3 as built, 4 (ammunition) and 6 (editor fields) backlogged, 5
+(balance) waits on the owner. Nothing in combat in feet is untried. Due and not started: Bevy 0.20.1 and six held crates (thirty days old today).
 Gate count 1563 passed, 17 ignored.
 
 **2026-11-27.** The owner tried the cracks: doors read well, objects showed each degree "on a random side,

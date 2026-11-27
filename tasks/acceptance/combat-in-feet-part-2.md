@@ -29,7 +29,7 @@ world: an object whose kind has a `durability`, and any door of a map whose `doo
    the doorway open. *Confirmed 2026-11-25.*
 5. **Push.** The Push spell, and thunderwave, throw back those who fail the save; a stack splits
    when only some fail. *Push tried 2026-11-24; the correction after it (a damage floor, the thrown
-   told before the kill) is not yet confirmed by you.*
+   told before the kill) was confirmed 2026-11-27.*
 6. **The marching order.** Order... in the party column, on the road. *Tried 2026-11-24.*
 7. **The look comes back.** After any screen or a fight, mouse look is as you left it.
    *Tried 2026-11-24.*
@@ -39,7 +39,7 @@ world: an object whose kind has a `durability`, and any door of a map whose `doo
    repair kit. A failed check loses the time and the supplies. A repaired door is hung shut; a
    repaired object stands as first placed. *Confirmed 2026-11-25 (the crate), 2026-11-26.*
 9. **Mending.** A wizard who knows mending casts it on a small damaged or broken thing in touch:
-   whole again, no check. **Not yet confirmed by you.**
+   whole again, no check. *Confirmed 2026-11-27.*
 10. **The smith.** It sells the tools, the supplies and the repair kit, and repairs nothing out in
     the world. Its "Repairs" column is always there and says "The party carries no broken items".
     The line that says what a purchase did sits under the title. *Confirmed 2026-11-26.*
@@ -65,10 +65,10 @@ world: an object whose kind has a `durability`, and any door of a map whose `doo
 
 ## Decisions for you
 
-1. **Mending**: item 9 is the one part of the plan you have not said you tried.
-2. **The Push correction**: item 5.
-3. The six decisions at the end of Part I stand open.
-4. Backlogged at your word or mine, in `tasks/TODO.md` and `tasks/knowledge/horizons.md`: hired
+1. Mending and the Push correction: confirmed 2026-11-27. Nothing in the plan is untried.
+2. The six decisions at the end of Part I: answered 2026-11-27 (1 to 3 as built, 4 and 6 backlogged, 5
+   waits for the balance pass).
+3. Backlogged at your word or mine, in `tasks/TODO.md` and `tasks/knowledge/horizons.md`: hired
    repair teams; carried items that wear (and the smith's repair of them); damage placed by a map
    and blows by monsters and traps; per-door make and odds; an editor field for `tile_feet` and
    `door_make`.

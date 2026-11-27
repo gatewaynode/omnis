@@ -69,6 +69,10 @@ of them. Your own world works too: any group that stands in view.
 5. **Difficulty**: no balance pass was made. Say what feels wrong after a few fights.
 6. **`tile_feet` and `door_make` have no editor field**; they are written in the map's file.
 
+**Answered by the owner, 2026-11-27:** 1, 2 and 3 stay as built. 4 (ammunition counted) and 6 (an editor
+field for `tile_feet` and `door_make`) are backlogged (`tasks/TODO.md`). 5 waits: "We are getting near to 5,
+so the difficulty balance pass and engine tweaks can wait."
+
 ## Answers to the QA notes (2026-11-14)
 
 - **Note 1, no way to shoot Pip's shortbow.** It was under Space, "Attack...", which is not where you

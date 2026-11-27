@@ -1031,8 +1031,8 @@ map, mana is in the PRD and in the packs, and the performance floor is read agai
         (doors, the damaged marks); presentation-ARCHITECTURE (the column's Attack, the smith's
         third list); `knowledge/verification.md` (every pinned number), `horizons.md` (what was
         left out), `agreements.md` (four rules); BUGS B9 to B12. An audit by a subagent listed the
-        stale statements; none in the README was false, only missing. Open with the owner: mending
-        and the Push correction are not yet said to be tried.
+        stale statements; none in the README was false, only missing. The owner, the same day: mending
+        and the Push correction "tested and working"; Part I's decisions answered (below).
 - [ ] **Marching order, the look that comes back, Push, and doorways that fall in** (owner, 2026-11-24, from
   the hand test of step 9 and the push: "no ordering/marching order configuration", "the mouse look does not
   re-enable at modal window close", a spell "Push", "destruction of the door could compromise the frame and
@@ -1163,6 +1163,14 @@ the documentation alone.
   `signature` in `pack.ron`, content hashes to blake3-256 in the same change, every pack resealed once, trust on
   first use with the project's key pinned for `base`, unsigned packs and unverified saves load with a warning; the
   save signature as a sidecar alongside, no crate. Verification in the loader and the hosts, never the simulation.
+- [ ] **Ammunition counted** (owner, 2026-11-27: backlog; Part I's decision 4): arrows and bolts are spent
+  by a shot, the SRD's rule (half recovered after a fight). Fits with carried items that wear.
+- [ ] **An editor field for a map's `tile_feet` and `door_make`** (owner, 2026-11-27: backlog; Part I's
+  decision 6): both are written by hand in the map's file today.
+- [ ] **The difficulty balance pass for fights in feet** (owner, 2026-11-27: "We are getting near to 5, so
+  the difficulty balance pass and engine tweaks can wait"): not started; the owner says when. Part I's
+  decisions 1 to 3 (Advance free within the pace, a bow shoots, an engaged stack stops the line) stay as
+  built.
 - [ ] **Damage that is placed, and blows by others** (owner, 2026-11-27, as what hidden damage is for: "a
   bridge weakened from the monsters side that the party is going to cross in an ambush scenario, jail
   cell door that appears normal to the guards"): a map places a thing already damaged on a side; monsters
