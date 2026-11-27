@@ -1009,7 +1009,17 @@ map, mana is in the PRD and in the packs, and the performance floor is read agai
         (`doorway.rs::Place::cracks`), `SegKind::Crack` (the thing's colour, plain), the view drawn
         anew on `ObjectDamaged` and `DoorDamaged`, "12/18 HP" on the Attack and Repair rows
         (`targeting::hit_points_note`). 15 mutants caught. Not built: the single nick for a tiny
-        thing (it gets the same cracks, small). Built, not yet tried by the owner.
+        thing (it gets the same cracks, small). Tried by the owner 2026-11-27: doors read well; on
+        objects each degree showed "on a random side, instead of the side I am facing".
+        **Corrected** (`tasks/plans/cracks-where-struck.md`; the owner's answers: each crack stays
+        where it was struck, the rows always say hit points). Engine (`58ad0586`): `scars.rs`
+        (`damage_degree`, `side`, `door_side`, `mark`), `ObjectState.scars`, `DoorWear.scars`,
+        `SeenObject.scars`, `query::door_scars`; a repair clears them. Client: a crack per scar
+        on that side of the thing (`Body::side`, `Skin::reach`), a door's cracks proud of the
+        leaf on the struck side (`doorway::PROUD`), `cracks::stage` gone. Review: 17 engine and
+        13 client mutants, all caught once the exact quarter was pinned. Said: a blow that
+        brings no new degree leaves no crack on its side; a thing damaged in an older save
+        shows none until its next degree. Built, not yet tried by the owner.
         Pulled forward at the owner's word (2026-11-15, "a visual representation of a destroyed
         object"): a broken object is drawn as a wreck (`shapes::WRECK`, a quarter of its height,
         a heap crossed over its top). A damaged mark, doors, Repair and the service row remain.
@@ -1144,6 +1154,10 @@ the documentation alone.
   `signature` in `pack.ron`, content hashes to blake3-256 in the same change, every pack resealed once, trust on
   first use with the project's key pinned for `base`, unsigned packs and unverified saves load with a warning; the
   save signature as a sidecar alongside, no crate. Verification in the loader and the hosts, never the simulation.
+- [ ] **Damage that is placed, and blows by others** (owner, 2026-11-27, as what hidden damage is for: "a
+  bridge weakened from the monsters side that the party is going to cross in an ambush scenario, jail
+  cell door that appears normal to the guards"): a map places a thing already damaged on a side; monsters
+  and traps strike things (`scars::side` takes the striker's tile already). Own plan when scheduled.
 - [ ] **Hired repair teams** (owner, 2026-11-26; backlogged the same day: "those types of hirelings should wait
   until we start to build out the world more"; own plan, in plan mode, when the owner schedules it):
       the party recruits hirelings and pays a team to go and repair what is broken in a place made

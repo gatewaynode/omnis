@@ -7,6 +7,7 @@
 //! placed by the edge's own numbers, so a doorway looks the same each time it is drawn.
 
 use crate::geometry::{DOOR, Named, SegKind, Segment, door_head};
+use omnis_sim::omnis_core::Facing;
 
 /// How a door stands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,9 +44,14 @@ pub(crate) struct Place {
     pub top: f32,
     pub role: Named,
     pub seed: u32,
-    /// How damaged the door is (`cracks::stage`): a shut leaf is drawn with as many cracks.
-    pub cracked: u8,
+    /// Where the door is cracked (`api::door_scars`): the side of its edge each crack is on.
+    /// A shut leaf is drawn with them, each seen from its own side only.
+    pub scars: [Option<Facing>; crate::cracks::MOST],
 }
+
+/// A crack lies this far off the leaf, in cells, on the side that was struck: the leaf's own
+/// fill hides it from the other.
+pub(crate) const PROUD: f32 = 0.012;
 
 /// The mound's height at its peak, as a share of the door's head.
 pub(crate) const MOUND: f32 = 0.66;
@@ -62,15 +68,19 @@ impl Place {
         crate::cracks::chance(self.seed, n)
     }
 
-    /// `count` cracks across the shut leaf, each the doorway's own (`cracks::run`), in the
-    /// passage's colour.
-    fn cracks(&self, out: &mut Vec<Segment>, count: u8) {
+    /// A crack down the shut leaf for each scar, each the doorway's own (`cracks::run`), in
+    /// the passage's colour, standing just proud of the leaf on the side it was struck from.
+    fn cracks(&self, out: &mut Vec<Segment>) {
         let [l, r] = DOOR;
-        for k in 0..u32::from(count) {
+        // `at` counts off the plane this way on the plan.
+        let out_of = (self.a[1] - self.b[1], self.b[0] - self.a[0]);
+        for (k, side) in (0u32..).zip(self.scars.iter().flatten()) {
+            let way = crate::cracks::way(*side);
+            let off = PROUD * (out_of.0 * way.0 + out_of.1 * way.1).signum();
             let run = crate::cracks::run(self.seed, k);
             let point = |(across, up): (f32, f32)| {
                 let t = l + (r - l) * across;
-                self.at(t, self.up(t, up), 0.0)
+                self.at(t, self.up(t, up), off)
             };
             for pair in run.windows(2) {
                 out.push(Segment {
@@ -262,8 +272,8 @@ impl Place {
         self.litter(out, 4, 0.1, 40);
     }
 
-    /// The doorway's lines for a door that stands as `leaf`, damaged to the degree
-    /// `self.cracked`: a shut leaf shows it. An open door's leaf is not drawn, so it shows
+    /// The doorway's lines for a door that stands as `leaf`, cracked where `self.scars`
+    /// say: a shut leaf shows them. An open door's leaf is not drawn, so it shows
     /// nothing until it is shut; a broken or buried one is past cracks.
     pub(crate) fn draw(&self, out: &mut Vec<Segment>, leaf: Leaf) {
         let [l, r] = DOOR;
@@ -280,7 +290,7 @@ impl Place {
                 if leaf == Leaf::Shut {
                     self.line(out, lf, rh);
                     self.line(out, rf, lh);
-                    self.cracks(out, self.cracked);
+                    self.cracks(out);
                 }
             }
         }
@@ -299,19 +309,28 @@ mod tests {
             top: 1.0,
             role: None,
             seed,
-            cracked: 0,
+            scars: [None; 3],
         }
     }
 
-    /// Only a shut leaf shows its cracks, three pieces each, inside the opening; an open,
-    /// a broken and a buried doorway are drawn as if whole.
+    /// Only a shut leaf shows its cracks, three pieces each, inside the opening and just
+    /// proud of the leaf on the side each was struck from; an open, a broken and a buried
+    /// doorway are drawn as if whole.
     #[test]
-    fn only_a_shut_leaf_is_cracked() {
+    fn only_a_shut_leaf_is_cracked_and_on_the_side_it_was_struck() {
         use crate::cracks::PIECES;
+        use Facing::{North, South};
+        let all = [
+            [None; 3],
+            [Some(North), None, None],
+            [Some(South), None, None],
+            [Some(North), Some(South), None],
+            [Some(South), Some(South), Some(North)],
+        ];
         for seed in 0..50 {
-            for cracked in 0..=3u8 {
+            for scars in all {
                 let damaged = Place {
-                    cracked,
+                    scars,
                     ..place(seed)
                 };
                 for leaf in [Leaf::Shut, Leaf::Open, Leaf::Broken, Leaf::Buried] {
@@ -320,20 +339,44 @@ mod tests {
                     let (cracks, rest): (Vec<_>, Vec<_>) =
                         out.into_iter().partition(|s| s.kind == SegKind::Crack);
                     assert_eq!(rest, drawn(seed, leaf), "{leaf:?}: the doorway itself");
-                    let expected = if leaf == Leaf::Shut {
-                        usize::from(cracked) * PIECES
-                    } else {
-                        0
-                    };
-                    assert_eq!(cracks.len(), expected, "{leaf:?} at {cracked}");
+                    if leaf != Leaf::Shut {
+                        assert!(cracks.is_empty(), "{leaf:?}");
+                        continue;
+                    }
+                    let sides = scars.iter().flatten();
+                    assert_eq!(cracks.len(), sides.clone().count() * PIECES);
                     let [l, r] = DOOR;
-                    for p in cracks.iter().flat_map(|s| [s.a, s.b]) {
-                        // The place runs from x 3 to 4, its head under the wall's top.
-                        assert!((3.0 + l..=3.0 + r).contains(&p[0]), "{p:?}");
-                        assert!((0.0..=damaged.head()).contains(&p[1]), "{p:?}");
-                        assert!((p[2] - 5.0).abs() < 1e-6, "in the wall's plane");
+                    for (crack, side) in cracks.chunks(PIECES).zip(sides) {
+                        for p in crack.iter().flat_map(|s| [s.a, s.b]) {
+                            // The place runs from x 3 to 4 at z 5, its head under the top.
+                            assert!((3.0 + l..=3.0 + r).contains(&p[0]), "{p:?}");
+                            assert!((0.0..=damaged.head()).contains(&p[1]), "{p:?}");
+                            // North of the edge is the lesser z.
+                            let off = if *side == North { -PROUD } else { PROUD };
+                            assert!((p[2] - 5.0 - off).abs() < 1e-6, "{side:?}: {p:?}");
+                        }
                     }
                 }
+            }
+        }
+    }
+
+    /// A door in a wall that runs north and south is cracked on its east or its west side.
+    #[test]
+    fn a_door_in_a_north_south_wall_is_cracked_east_or_west() {
+        for (side, off) in [(Facing::West, -PROUD), (Facing::East, PROUD)] {
+            let upright = Place {
+                a: [3.0, 5.0],
+                b: [3.0, 6.0],
+                scars: [Some(side), None, None],
+                ..place(7)
+            };
+            let mut out = Vec::new();
+            upright.draw(&mut out, Leaf::Shut);
+            let cracks = out.iter().filter(|s| s.kind == SegKind::Crack);
+            assert_eq!(cracks.clone().count(), crate::cracks::PIECES);
+            for p in cracks.flat_map(|s| [s.a, s.b]) {
+                assert!((p[0] - 3.0 - off).abs() < 1e-6, "{side:?}: {p:?}");
             }
         }
     }

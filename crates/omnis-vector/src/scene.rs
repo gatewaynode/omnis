@@ -33,10 +33,10 @@ pub trait Occupancy {
     fn door_collapsed(&self, _: MapId, _: Level, _: u16, _: u16, _: Facing) -> bool {
         false
     }
-    /// Hit points the door on this edge has lost: it is drawn cracked. A map as placed has
-    /// lost none.
-    fn door_damage(&self, _: MapId, _: Level, _: u16, _: u16, _: Facing) -> u16 {
-        0
+    /// Where the door on this edge is cracked: the side of the edge each crack is on
+    /// (`api::door_scars`). A map as placed has none.
+    fn door_scars(&self, _: MapId, _: Level, _: u16, _: u16, _: Facing) -> Vec<Facing> {
+        Vec::new()
     }
     /// Every object and pile on the level, as drawn.
     fn objects_on(&self, data: &Data, map: MapId, level: Level)

@@ -92,6 +92,20 @@ impl Body {
         }
     }
 
+    /// Which of the body's sides looks out toward `side` of the world: whether it is an end
+    /// of the width (else of the depth), and which end.
+    #[must_use]
+    pub fn side(&self, side: Facing) -> (bool, f32) {
+        let way = cracks::way(side);
+        let toward = |v: (f32, f32)| v.0 * way.0 + v.1 * way.1;
+        let across = toward(self.across);
+        if across.abs() > 0.5 {
+            (true, across.signum())
+        } else {
+            (false, toward(self.along).signum())
+        }
+    }
+
     /// The point `u` of the half width across, `v` of the half depth along and `h` of the
     /// height up.
     #[must_use]
@@ -124,11 +138,9 @@ pub fn shapes(
             out.wreck(&body);
         } else {
             out.look(&body, o.look.shape, o.blocks);
-            // A damaged thing is whole and cracked, by how far gone it is.
-            let whole = o.durability.map_or(0, |d| d.1);
-            let cracked = cracks::stage(o.damage, whole);
+            // A damaged thing is whole and cracked, on the sides it was struck from.
             out.kind = SegKind::Crack;
-            out.cracks(&body, o.look.shape, cracked, cracks::seed_of(&o.object));
+            out.cracks(&body, o.look.shape, &o.scars, cracks::seed_of(&o.object));
         }
     }
     for p in piles {
@@ -170,63 +182,60 @@ struct Frustum {
     top: f32,
 }
 
-/// Where a look can carry a crack: which of its sides (those across its width, those along
-/// its depth), between which heights, and how far its sides lean in by the top of that span.
+/// Where a look can carry a crack: between which heights, how far its sides lean in by the top
+/// of that span, and whether its front and back are open between two legs.
 struct Skin {
-    across: bool,
-    along: bool,
     span: (f32, f32),
     top: f32,
+    legs: bool,
 }
 
 impl Skin {
     fn of(shape: Shape) -> Skin {
         let all = |span, top| Skin {
-            across: true,
-            along: true,
             span,
             top,
+            legs: false,
         };
         match shape {
             Shape::Box | Shape::Post | Shape::Slab => all((0.0, 1.0), 1.0),
-            // The legs' outer sides: the opening is in the others.
+            // Its front and back are an opening: a crack there is on a leg.
             Shape::Arch => Skin {
-                along: false,
+                legs: true,
                 ..all((0.0, 1.0), 1.0)
             },
-            // The board's two faces, above the post.
-            Shape::Sign => Skin {
-                across: false,
-                ..all((BOARD, 1.0), 1.0)
-            },
+            // The board, above the post: its faces and its ends.
+            Shape::Sign => all((BOARD, 1.0), 1.0),
             Shape::Heap => all((0.0, 1.0), HEAP_TOP),
             // The body, under the head.
             Shape::Figure => all((0.0, SHOULDER), BODY_TOP),
         }
     }
+
+    /// How far along a side a crack may lie, as shares of the half extent: the whole side, or
+    /// one leg (which, by `pick`) of a front or back that is open between two.
+    fn reach(&self, end_of_width: bool, pick: f32) -> (f32, f32) {
+        let inner = 1.0 - LEG;
+        match (self.legs && !end_of_width, pick < 0.5) {
+            (false, _) => (-1.0, 1.0),
+            (true, true) => (-1.0, -inner),
+            (true, false) => (inner, 1.0),
+        }
+    }
 }
 
 impl Out {
-    /// `count` cracks down the thing's sides (`cracks::run`), each on a side its own number
-    /// picks, lying on the look's surface.
-    fn cracks(&mut self, body: &Body, shape: Shape, count: u8, seed: u32) {
+    /// A crack (`cracks::run`) on each side named in `scars`, the world's sides, in order:
+    /// where the blow that brought it landed. Each lies on the look's surface, and is the
+    /// thing's own by `seed`.
+    fn cracks(&mut self, body: &Body, shape: Shape, scars: &[Facing], seed: u32) {
         let skin = Skin::of(shape);
-        // The sides a crack may be on: at an end of the width, or of the depth.
-        let mut sides: Vec<(bool, f32)> = Vec::new();
-        if skin.across {
-            sides.extend([(true, -1.0), (true, 1.0)]);
-        }
-        if skin.along {
-            sides.extend([(false, -1.0), (false, 1.0)]);
-        }
-        for k in 0..u32::from(count) {
-            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-            #[allow(clippy::cast_precision_loss)]
-            let pick = (cracks::chance(seed, 0x51DE ^ k) * sides.len() as f32) as usize;
-            let (end_of_width, sign) = sides[pick.min(sides.len() - 1)];
+        for (k, side) in (0u32..).zip(scars.iter().take(cracks::MOST)) {
+            let (end_of_width, sign) = body.side(*side);
+            let (from, to) = skin.reach(end_of_width, cracks::chance(seed, 0x51DE ^ k));
             let point = |(across, up): (f32, f32)| {
                 let lean = 1.0 + (skin.top - 1.0) * up;
-                let (on, off) = (sign * lean, (across * 2.0 - 1.0) * lean);
+                let (on, off) = (sign * lean, (from + (to - from) * across) * lean);
                 let (u, v) = if end_of_width { (on, off) } else { (off, on) };
                 body.at(u, v, skin.span.0 + (skin.span.1 - skin.span.0) * up)
             };

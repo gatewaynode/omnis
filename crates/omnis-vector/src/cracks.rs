@@ -1,8 +1,12 @@
 //! The mark of a damaged thing (combat in feet step 12; the owner, 2026-11-26: "cracks drawn on
-//! it", growing with the damage): how far gone a thing is as a degree, and the run of a crack
-//! down a face. An object's faces (`shapes`) and a door's leaf (`doorway`) lay the same run on
-//! their own surfaces, by the thing's own number, so it is cracked the same way every time it
-//! is drawn and a worse degree keeps the cracks it had.
+//! it", growing with the damage; 2026-11-27: "the damage should always show up from the
+//! physical interaction direction"): the run of a crack down a face. The world remembers the
+//! side each degree of a thing's damage came through (`SeenObject.scars`, `api::door_scars`);
+//! an object's sides (`shapes`) and a door's leaf (`doorway`) lay one run on each side named,
+//! by the thing's own number, so it is cracked the same way every time it is drawn, a worse
+//! degree keeps the cracks it had, and a side never struck looks whole.
+
+use omnis_sim::omnis_core::Facing;
 
 /// Pieces in one crack.
 pub const PIECES: usize = 3;
@@ -15,20 +19,17 @@ const JOG: (f32, f32) = (0.06, 0.08);
 /// The cracks keep this share of the face's width clear at either side.
 const MARGIN: f32 = 0.12;
 
-/// How damaged a thing is that has lost `damage` of `whole` hit points: 0 whole, 1 any loss,
-/// 2 at or below half left, 3 at or below a quarter. A thing with no hit points is not marked.
+/// The most cracks a thing shows: the degrees of damage there are (`api::damage_degree`).
+pub const MOST: usize = 3;
+
+/// The way a side of a thing looks out, on the plan: east and south.
 #[must_use]
-pub const fn stage(damage: u16, whole: u16) -> u8 {
-    if damage == 0 || whole == 0 {
-        return 0;
-    }
-    let (left, whole) = (whole.saturating_sub(damage) as u32, whole as u32);
-    if left * 4 <= whole {
-        3
-    } else if left * 2 <= whole {
-        2
-    } else {
-        1
+pub(crate) const fn way(side: Facing) -> (f32, f32) {
+    match side {
+        Facing::North => (0.0, -1.0),
+        Facing::East => (1.0, 0.0),
+        Facing::South => (0.0, 1.0),
+        Facing::West => (-1.0, 0.0),
     }
 }
 

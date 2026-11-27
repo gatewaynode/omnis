@@ -1,5 +1,16 @@
 # Continuity notes
 
+**2026-11-27.** The owner tried the cracks: doors read well, objects showed each degree "on a random side,
+instead of the side I am facing ... the damage should always show up from the physical interaction
+direction". **Corrected** (`tasks/plans/cracks-where-struck.md`; answers: each crack stays where it was struck;
+the rows always say hit points): engine `58ad0586` (`scars.rs`: `damage_degree`, `side`, `door_side`, `mark`;
+`ObjectState.scars`, `DoorWear.scars`, both left out when empty, `SAVE_SCHEMA` still 9; `SeenObject.scars`,
+`query::door_scars`; repair clears), then the client (a crack per scar on that side; a door's cracks proud of
+the leaf on the struck side so its fill hides them from the other; `cracks::stage` gone). **Not yet tried by
+the owner: this correction, and mending. Not seen on screen by me unless said in the report.** Next: step 13
+(documents, the acceptance sheet), planned first. Backlog added: damage that is placed, and blows by others.
+A mutation filter must name the unit tests too (`cracks` skipped `doorway::tests`).
+
 **2026-11-26, later.** The owner tried the smith correction and the save fix: "that repair mechanic is
 servicable. Tested passed." Hired repair teams are **backlogged** at the owner's word (TODO, beside the
 horizons). **Step 12 is built** (`tasks/plans/damaged-marks.md`; the owner: cracks drawn on the thing, growing

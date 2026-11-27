@@ -107,3 +107,8 @@ out the world more"), with the "made safe" answer kept. `presentation-ARCHITECTU
 - A map whose doors cannot be damaged, and things with no durability, never crack.
 - The cracks' exact shape is mine to draw; if it reads poorly on screen it is a matter of a few numbers.
 - No save, pack, command or event changes: nothing here can break a save.
+
+## Amended 2026-11-27
+
+The owner tried it: the side of a crack must be the side struck. `tasks/plans/cracks-where-struck.md`
+replaces the seeded choice of side and moves the degree into the engine.
