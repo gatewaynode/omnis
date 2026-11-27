@@ -2,7 +2,18 @@
 
 **2026-11-27, evening.** Combat in feet is closed and every part confirmed by the owner. **Current work:
 `tasks/plans/standard-controls.md`** (approved; TODO "Standard mouse and keyboard controls"), six commits,
-client only. Read the plan first: it holds the owner's answers and the "said plainly" list. **Step 1 is committed (`90c214c7`): `bindings.rs`, `shell/keys.rs`, `Prefs.keys`; step 2 (run, jump) is next.**
+client only. Read the plan first: it holds the owner's answers and the "said plainly" list. **Steps 1 and 2 are committed** (`90c214c7`: `bindings.rs`, `shell/keys.rs`, `Prefs.keys`; `cf45e6c5`: run,
+run lock, jump, `Prefs.run_speed`/`caps_run_lock`, Run and Jump buttons on the pad's top row). **Reported to the
+owner as built, please try; not yet tried. Step 3 (the cursor, `shell/cursor.rs`) is next**: OS pointer hidden
+always; a circle and dot; over anything a left click acts on, an inner ring of two arcs (the `Magic` blue,
+clockwise) and an outer of three (`Caution` yellow, counter-clockwise), drawn once with `raster.rs` and
+`omnis-icon::path::arc` and turned from real time; at the centre under mouse look; no turning under reduced
+motion. Then 4 (`aim::Aim`: pile, object, door, group in reach; a click and R act), 5 (Settings sections and
+rebinding; write `keys` to the file; relabel the buttons when the table changes), 6 (documents, sheet).
+Traps met: the shell has its own `controls::Control` (import the table's as `Bind`); a mutation filter of the
+whole client suite is `cargo test -p omnis-vector --locked --features test-fixtures`; chain clippy before the
+gate with `&&` and read clippy's log when the gate's log is missing; tests open the Actions list with
+`common::app::right_click`. Gate 1579 passed, 17 ignored.
 Step 1 was: `src/bindings.rs` (`Control`, `Key`, `Bindings`), then `shell/movement.rs::read_input`
 and `grab_cursor` (Space no longer releases the look), `shell/loot.rs::action_keys` (R = default action else
 Actions; C = camp; Shift+Space gone), `shell/screen.rs::route`, `shell/controls.rs::Action::label` (hints from
