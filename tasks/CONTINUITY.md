@@ -1,5 +1,13 @@
 # Continuity notes
 
+**2026-11-27, evening.** Combat in feet is closed and every part confirmed by the owner. **Current work:
+`tasks/plans/standard-controls.md`** (approved; TODO "Standard mouse and keyboard controls"), six commits,
+client only. Read the plan first: it holds the owner's answers and the "said plainly" list. Step 1 is next
+unless ticked in TODO: `src/bindings.rs` (`Control`, `Key`, `Bindings`), then `shell/movement.rs::read_input`
+and `grab_cursor` (Space no longer releases the look), `shell/loot.rs::action_keys` (R = default action else
+Actions; C = camp; Shift+Space gone), `shell/screen.rs::route`, `shell/controls.rs::Action::label` (hints from
+the table). Tests of the old keys in `tests/{actions,shell,overlay}.rs` are rewritten, not deleted.
+
 **2026-11-27, later.** The owner tried the cracks on the struck side: "Working as described. Very nice."
 Then: "update the documentation to match current state", done as **step 13, which closes combat in feet**
 (the acceptance sheet `tasks/acceptance/combat-in-feet-part-2.md`; README, PRD 7.3/7.4/8.1/8.2/8.3,

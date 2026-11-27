@@ -1163,6 +1163,22 @@ the documentation alone.
   `signature` in `pack.ron`, content hashes to blake3-256 in the same change, every pack resealed once, trust on
   first use with the project's key pinned for `base`, unsigned packs and unverified saves load with a warning; the
   save signature as a sidecar alongside, no crate. Verification in the loader and the hosts, never the simulation.
+- [ ] **Standard mouse and keyboard controls, and a cursor of our own** (owner, 2026-11-27: "move the 3D
+  interface to something closer to a standard mouse and keyboard configuration"; `tasks/plans/standard-controls.md`,
+  approved in plan mode the same day. Owner's answers: Q and E stay quarter turns; R is interact (the obvious
+  thing, else the Actions list); keys rebindable; the indicator over things in reach and a click acts, far
+  things stubs only; Camp on C; a reticle at the centre under mouse look, with the indicator; right click
+  still opens the Actions list). Client only.
+  - [ ] 1. One table of keys (`src/bindings.rs`), every exploring key read through it, hints from it; the
+        new defaults (R interact, C camp, Space jump, Left Shift run, CapsLock run lock; Shift+Space gone).
+  - [ ] 2. Run (pose speed only; `run_speed` 150/200/300/400, `caps_run_lock`) and jump (the eye only);
+        Run and Jump buttons.
+  - [ ] 3. The cursor: circle and dot; two rings (blue inner clockwise, yellow outer counter-clockwise)
+        wherever a left click does something; at the centre under mouse look.
+  - [ ] 4. Pointing at things in reach (`aim::Aim`: pile, object, door, group); a click and R act on it;
+        `Purpose::Select` a stub for far things.
+  - [ ] 5. Settings: Display, Gameplay, Keys (rebind by a key press, clash refused, Defaults).
+  - [ ] 6. Documents, acceptance sheet `tasks/acceptance/controls.md`. Report.
 - [ ] **Ammunition counted** (owner, 2026-11-27: backlog; Part I's decision 4): arrows and bolts are spent
   by a shot, the SRD's rule (half recovered after a fight). Fits with carried items that wear.
 - [ ] **An editor field for a map's `tile_feet` and `door_make`** (owner, 2026-11-27: backlog; Part I's
