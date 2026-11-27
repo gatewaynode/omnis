@@ -17,9 +17,9 @@ shows the Socket scans alone, which is not a green build. The Windows job needs 
 (`.gitattributes`) and LF pretty RON (`ron_io::to_string`): the seals, the fingerprints and the frozen world
 folders are hashed as text.
 
-Test count at the gate: 712 passed, 12 ignored (2026-10-14, after M8.5 1c and the hills' crests; 708 after 1c; 697 after step 3; 678 after 1b; 715 and 13
+Test count at the gate: 1563 passed, 17 ignored (2026-11-27, after the cracks on the struck side; 1275 and 16 on 2026-11-12). Older: 712 passed, 12 ignored (2026-10-14, after M8.5 1c and the hills' crests; 708 after 1c; 697 after step 3; 678 after 1b; 715 and 13
 ignored after parity P3, before `omnis-app` retired; 583 before `omnis-vector` joined). The gate's log says it
-on one line: `tests passed 712 failed 0 ignored 12`. Write each gate run to a new file name: `verify.sh` stops at the
+on one line: `tests passed 1563 failed 0 ignored 17 errors 0`. Write each gate run to a new file name: `verify.sh` stops at the
 first failing step, so `cargo fmt --check && verify.sh > gate.txt` that fails at fmt leaves an older
 `gate.txt` in place, and reading it reports an old count as this run's (P2, 2026-10-10).
 
@@ -86,9 +86,9 @@ repository root (the root has no rules file).
 
 ## Pinned numbers
 - Base pack tuple in `omnis-data/tests/load_base_pack.rs`: `(races 4, classes 4, backgrounds 3,
-  items 24, conditions 16, spells 18, monsters 3, rule slots 36, services 7)` (slots 31 → 34 in M7c step 2: `turn.*`; 34 → 36 in M8 step 1: `time.settled`, `time.wild`)`; `chain_mail`'s
+  items 31, conditions 16, spells 21, monsters 3, rule slots 36, services 7)` (2026-11-27; base 0.1.13, hash 5181346836173430193; the editor's list says "71 rules"; an item added to base is also listed in `omnis-sim/src/save/names.rs::ITEMS_SINCE_NAMES`, 7 so far, or saves without name tables shift)` (slots 31 → 34 in M7c step 2: `turn.*`; 34 → 36 in M8 step 1: `time.settled`, `time.wild`)`; `chain_mail`'s
   shape and the bad-pack error wording are pinned in the same directory.
-- Golden replays `crates/omnis-sim/tests/replays/{walk,fight}.ron`: since base 0.1.4 (2026-11-14, combat in feet step 1: ranges, per_square, areas, six new items) walk `12064475686673302048` (`a76da0b7797fc220`), fight `17589319340579382968` (`f419d0bf802466b8`); the figures that follow are base 0.1.3's and older. Walk `11784926913437763901` (`a38c7896ab66093d`)
+- Golden replays `crates/omnis-sim/tests/replays/{walk,fight}.ron`: since base 0.1.13 (2026-11-26; rebaselined at every reseal of base with `cargo test -p omnis-sim --locked --test integration rebaseline -- --ignored`) walk `14576781960424983613`, fight `7288518782880882260`; the figures that follow are older. Base 0.1.4 (2026-11-14, combat in feet step 1: ranges, per_square, areas, six new items): walk `12064475686673302048` (`a76da0b7797fc220`), fight `17589319340579382968` (`f419d0bf802466b8`). Walk `11784926913437763901` (`a38c7896ab66093d`)
   under its own seed `WALK_SEED = 2` (the smallest that meets the random table on the way),
   fight `7348957558311545412` (`65fcbdf67c94ea44`) under the golden seed, since base 0.1.3 (2026-11-14, `targeting` written into every spell and usable item; before that walk `244eb411d2c9856c`, fight `961b2593313f176b` since 0.1.2), **against the frozen fixture
   `crates/omnis-sim/tests/packs/test`** (id `test`, 0.2.9, hash 14523718773761627429: `packs/test` as committed at
@@ -116,14 +116,14 @@ repository root (the root has no rules file).
   reads every key from the schema proof's command instances, a town service and both golden replays (with
   every view after each command); `the_vocabulary_catches_a_name_that_drifted` plants breaks and asserts
   each finding by message. Seconds to run: run it after any wire change, before the gate.
-- MCP: 25 tools (asserted in `omnis-mcp/src/tools.rs` and twice in `tests/bridge.rs`; the op list in
-  `omnis-cli`'s schema dump, 25, in `omnis-cli/tests/headless.rs`: a hand list, so a new op is added to
+- MCP: 49 tools (asserted in `omnis-mcp/src/tools.rs` and twice in `tests/bridge.rs`; the op list in
+  `omnis-cli`'s schema dump, 48, in `omnis-cli/tests/headless.rs`: a hand list, so a new op is added to
   `omnis-cli/src/schema.rs` by hand; the gate does not catch a missing one); the hand-written
-  `Command` schema has `oneOf` 12 (M8.5 1b: `Climb`), combat arms 6 (M7c: `Feature`; `EndTurn` in the string enum), `item_schema` 6, `service_schema` 12,
-  `rest_schema` 2, `dev_schema` 15 (2026-11-11: `Pass`).
-- The schema proof (`omnis-mcp/tests/schema_proof.rs`): 96 instances from the `next` chain of
-  exhaustive matches (M8.5 1b: `Climb`), 145 offered `oneOf` branches and `enum` values, all used; the drift test's
-  padded branch is `/oneOf/12`. A new `Command`
+  `Command` schema has `oneOf` 16 (2026-11-25: `Repair`), combat arms 6 (M7c: `Feature`; `EndTurn` in the string enum), `item_schema` 12, `service_schema` 13 (the smith's `Repair`, retired and still read),
+  `rest_schema` 2, `dev_schema` 16. Counts pinned in the engine (2026-11-27): 19 commands, 16 dev commands, 88 events, 83 rejections, `SAVE_SCHEMA` 9.
+- The schema proof (`omnis-mcp/tests/schema_proof.rs`): 159 instances from the `next` chain of
+  exhaustive matches, 223 offered `oneOf` branches and `enum` values, all used (2026-11-25); the drift test's
+  padded branch is `/oneOf/16`. A new `Command`
   variant needs a successor arm there and a schema branch; both numbers move with it.
 - The headless driver is a devtools world, so its fingerprints differ from a default replay of the
   same commands by design.
@@ -154,4 +154,5 @@ repository root (the root has no rules file).
   `.omnis/quick.ron`), `--settings` (default `.omnis/settings.ron`), `--screen`, `--windowed`,
   `--no-vsync`, `--frame-stats` (log the frame times, vsync off), `--monitor`, `--log`, `--screenshot`,
   `--walk`, `--size`; with devtools `--dev-socket`, `--no-dev-socket`.
-- CLI: `validate`, `schema dump`, `map text`, `play --script`, `replay`, `tileset bake`.
+- CLI: `validate`, `schema dump`, `map text`, `play --script`, `replay`, `tileset bake`, `pack seal`, `save check`, `world tidy`, `wander`.
+- Mutation checks: the runner runs the command on the unchanged tree first and stops on a red baseline; the command's filter must reach the unit tests of the files mutated as well as the integration tests (2026-11-27: `cracks` skipped `doorway::tests`).

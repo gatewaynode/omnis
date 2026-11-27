@@ -1,5 +1,14 @@
 # Continuity notes
 
+**2026-11-27, later.** The owner tried the cracks on the struck side: "Working as described. Very nice."
+Then: "update the documentation to match current state", done as **step 13, which closes combat in feet**
+(the acceptance sheet `tasks/acceptance/combat-in-feet-part-2.md`; README, PRD 7.3/7.4/8.1/8.2/8.3,
+presentation-PRD, presentation-ARCHITECTURE, `knowledge/{verification,horizons,agreements}.md`, BUGS B9 to
+B12). **Next, the owner's words: "I want to look into a relatively large change in user interface"**: wait for
+what it is, then plan mode; ask what the screen is for before how it looks. Still not said to be tried:
+mending, the Push correction. Due and not started: Bevy 0.20.1 and six held crates (thirty days old today).
+Gate count 1563 passed, 17 ignored.
+
 **2026-11-27.** The owner tried the cracks: doors read well, objects showed each degree "on a random side,
 instead of the side I am facing ... the damage should always show up from the physical interaction
 direction". **Corrected** (`tasks/plans/cracks-where-struck.md`; answers: each crack stays where it was struck;

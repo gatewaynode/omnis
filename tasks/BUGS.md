@@ -98,3 +98,28 @@ the fix) and the fixing commit. Newest last.
   code: fourteen frames of mouse up wrapped round to 0.44 rad).
 - **Fixed in**: the commit after `fef5fe1` that names B8.
 
+## B9 — Things struck through walls, and sight through a shut gate (owner's try, 2026-11-16)
+- **Report**: crates could be struck through a hedge, and a shut gate did not stop sight.
+- **Cause**: an object counted as seen when a line reached a corner of its cell, not the object; and the
+  fixture's gate did not block sight while shut.
+- **Fixed in**: `bc352796` (an object is seen when a line reaches the object) and `fbc36155` (the fixture).
+
+## B10 — A fresh portal on a map's edge faced off the map (owner's try, 2026-11-25)
+- **Report**: a link to a portal stamped on the top row "never finalized"; Save dimmed with "1 error".
+- **Cause**: a new portal took the author's facing, north on row 0, which the loader refuses.
+- **Fixed in**: `63e2e858` (a fresh portal faces onto the map; a bad landing names its remedy).
+
+## B11 — "We broke the save" (owner, 2026-11-26)
+- **Report**: the quick save would not load: "Unexpected variant named `Repair` in enum `ServiceCommand`".
+- **Cause**: `ServiceCommand::Repair` and `Event::RepairBought` were removed a day after they were added;
+  a character save holds its journal's commands and its log's events.
+- **Fixed in**: `e39a0216` (both retired, not removed). Test:
+  `omnis-sim/tests/repair.rs::the_retired_smith_s_repair_still_reads_from_a_save_and_is_never_done`.
+- **Rule**: `tasks/knowledge/agreements.md`, "What reached a save is retired".
+
+## B12 — Cracks on a side the party did not strike (owner's try, 2026-11-27)
+- **Report**: "it seems to show each new degree of damage on a random side, instead of the side I am facing."
+- **Cause**: as specified, wrongly: the engine kept no side, so the client chose one by a seed.
+- **Fixed in**: `58ad0586` and `7d3264ef` (`scars`; `tasks/plans/cracks-where-struck.md`). Tests:
+  `omnis-sim/tests/scars.rs`, `omnis-vector/tests/cracks.rs`. Confirmed by the owner 2026-11-27.
+

@@ -32,6 +32,8 @@ played by the owner before the next one started; the record of each is in
 | Protocol 2 | Definitions named by string id on the wire; members by identity |
 | Vector adoption | The 3D vector client `omnis-vector` replaces the 2D client at parity (P0 to P9) |
 | M8.5 | Elevation, levels and stairs, objects in data, occluding fills, the camera's pitch, the save model and saves by name across changed packs |
+| Targeting | One flow for choosing a target on the road and in a fight; the engine lists every possible target and why one is refused |
+| Combat in feet | Fights counted in feet (distance, reach, normal and long range, the Advance action), an opening strike from the road, objects and doors that take damage, break, and are repaired by tools, supplies or the mending cantrip, doorways that fall in and are cleared, a Push spell, the marching order |
 
 Next is the plan in `tasks/TODO.md`: the look in data, the world's structure (M9), the living world
 (M10, M11) and release (M12), toward the owner building the first locality.
@@ -70,7 +72,7 @@ just run                                     # the game, the same as the next li
 cargo run -p omnis-vector                    # the binary omnis: fullscreen, at the title; --windowed, --monitor N, --pack DIR
 cargo run -p omnis-vector -- --windowed --editor test:map:dungeon   # the editor (M5.4), that map open; --editor alone opens none
 cargo run -p omnis-vector -- --seed 7        # straight into a game with a fixed party of four; --save FILE names the quick save
-just qa                                      # a game on the test fixtures' yard, in a window; `just qa heights:map:hills`, `levels:map:tower`, `test:map:town`
+just qa                                      # a game on the test fixtures' yard, in a window; `just qa heights:map:hills`, `levels:map:tower`, `test:map:town`, `objects:map:forge` (a smith, a door and a crate to break and repair)
 cargo run -p omnis-vector -- --seed 7 --entry test:map:meadow   # start on that map, not the packs' entry
 cargo run -p omnis-vector -- --frame-stats   # log the frame times, vsync off
 cargo build -p omnis-vector --release --no-default-features   # the shipped build: no dev socket, no debug panel
@@ -80,14 +82,18 @@ cargo run -p omnis-vector -- --screenshot t.png --screen title       # any scree
 
 The client is described in `presentation-PRD.md` and `presentation-ARCHITECTURE.md`. It starts at a
 title (New game, Load quick save, Settings, Quit), makes a new game's party, walks a 3D view drawn
-in lines, opens doors, visits town services, fights on a 2D screen, rests, and saves and loads.
+in lines, opens doors, visits town services, fights on a 2D screen, rests, and saves and loads. From
+the road a member can strike a group, an object or a door in sight (a struck group begins the fight),
+repair what is damaged or broken, and clear the rubble of a doorway that fell in. A damaged thing is
+drawn cracked on the side it was struck from, and a broken one as a wreck.
 
 Every action has a button; the keys are shortcuts. While exploring, W and S or the up and down
 arrows walk, A and D sidestep, the left and right arrows turn, Q and E turn a quarter, and a left
-click in the view turns mouse look on or off. Space or a right click opens the square's actions
+click in the view turns mouse look on or off (it comes back by itself after a screen or a fight). Space or a right click opens the square's actions
 (Shift+Space runs the default one), R opens the camp, and Esc the pause: Resume, Save, Load, Save log,
 Settings, Debug (in a game with developer tools; also the backtick key), Quit to title and Quit.
-A member's sheet, inventory and spells open from the party column. In a fight, the buttons pick
+A member's sheet, inventory, spells and Attack open from the party column, and the marching order
+from its Order... button. In a fight, the buttons pick
 the action and a click on a figure the target; the number keys pick from a list. Saves are RON
 files; the quick save defaults to `.omnis/quick.ron`, the player's settings to
 `.omnis/settings.ron`; a start that fails leaves its reason in `.omnis/last-error.txt` as well as on stderr

@@ -1019,11 +1019,20 @@ map, mana is in the PRD and in the packs, and the performance floor is read agai
         leaf on the struck side (`doorway::PROUD`), `cracks::stage` gone. Review: 17 engine and
         13 client mutants, all caught once the exact quarter was pinned. Said: a blow that
         brings no new degree leaves no crack on its side; a thing damaged in an older save
-        shows none until its next degree. Built, not yet tried by the owner.
+        shows none until its next degree. Confirmed by the owner 2026-11-27: "Working as described."
         Pulled forward at the owner's word (2026-11-15, "a visual representation of a destroyed
         object"): a broken object is drawn as a wreck (`shapes::WRECK`, a quarter of its height,
         a heap crossed over its top). A damaged mark, doors, Repair and the service row remain.
-  - [ ] 13. Documents: acceptance sheet, code map, continuity. Report.
+  - [x] 13. Documents (2026-11-27, the owner: "update the documentation to match current state"):
+        `tasks/acceptance/combat-in-feet-part-2.md` (steps 8 to 12, each item with whether the owner
+        tried it); README (status, the client's summary, the keys); PRD section 7.3, 7.4, 8.1, 8.2
+        and 8.3 (the sentences written for rows without distance now defer to the Distances
+        amendment; the smith; damage by side), flagged as the owner's direction; presentation-PRD
+        (doors, the damaged marks); presentation-ARCHITECTURE (the column's Attack, the smith's
+        third list); `knowledge/verification.md` (every pinned number), `horizons.md` (what was
+        left out), `agreements.md` (four rules); BUGS B9 to B12. An audit by a subagent listed the
+        stale statements; none in the README was false, only missing. Open with the owner: mending
+        and the Push correction are not yet said to be tried.
 - [ ] **Marching order, the look that comes back, Push, and doorways that fall in** (owner, 2026-11-24, from
   the hand test of step 9 and the push: "no ordering/marching order configuration", "the mouse look does not
   re-enable at modal window close", a spell "Push", "destruction of the door could compromise the frame and

@@ -83,7 +83,7 @@ Left, waiting on a planned change:
 - **`webgl2` is enabled transitively** (found 2026-10-20). Bevy's `2d` and `ui` groups pull `default_platform`,
   which carries `webgl2` (`bevy_internal/webgl` → `bevy_render/webgl` → `wgpu/webgl`). Presumed inert on a native
   target; not verified. Checked with the Bevy 0.20 move (2026-11-12): still enabled the same way.
-- **Bevy 0.20.1** (published 2026-10-28) is thirty days old on 2026-11-27: move the pin and release the `bevy_*`
+- **Bevy 0.20.1** (published 2026-10-28) is thirty days old on 2026-11-27 (**due now**, as of the documents pass of that day; not started): move the pin and release the `bevy_*`
   crates held at 0.20.0 in `Cargo.lock`. Its ten commits touch nothing the client uses (ruzstd, serde features, a
   buffer size, reflection, fog volumes, bsn). Six crates are held back for age with it and can move then:
   `toml` 1.1.8, `toml_writer` 1.1.3, `toml_datetime` 1.1.2, `serde_spanned` 1.1.2, `lalrpop-util` 0.23.1,

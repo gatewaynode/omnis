@@ -63,3 +63,13 @@ records the practice that grew around it. A new agreement lands here the session
   a `Claude-Session:` line only when the reminder gives one, never an old session's URL.
 - `tasks/LESSONS.md` gains an entry after any correction; `tasks/CONTINUITY.md` is rewritten
   every time it is used and stays short: state, next step, pointers.
+- What reached a save is retired, never removed: a variant of `Command`, `Event`, `Change` or any
+  type a save writes stays in the type, is refused or never produced, and has a test that old text
+  reads back. Check `.omnis/*.ron` before deleting a form (owner's save broke, 2026-11-26).
+- An item added to base is listed in `omnis-sim/src/save/names.rs::ITEMS_SINCE_NAMES` in the same
+  change.
+- A consequence the owner might not expect is asked before building, not noted after; ask what
+  happens in the world before asking for numbers; when the client would have to invent where, when
+  or who, ask whether the engine should remember it (2026-11-26, 2026-11-27).
+- Mutation checks run only on a green baseline (the runner checks), with a filter that reaches the
+  unit tests of the mutated files.

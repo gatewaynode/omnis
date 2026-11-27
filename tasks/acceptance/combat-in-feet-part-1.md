@@ -87,6 +87,9 @@ of them. Your own world works too: any group that stands in view.
 
 ## The long hall, and a figure for every foe (2026-11-14, after your QA notes)
 
+(Since 2026-11-15 the hall is part of the yard, behind the gate in its east edge: `just qa`, not
+`objects:map:hall`. Part II is `combat-in-feet-part-2.md`.)
+
 **The hall.** `just qa objects:map:hall`. I added it as a second map of the QA pack, not as a room of
 the yard: many tests stand on the yard's cells as they are. Say if you want a door from the yard
 into it.

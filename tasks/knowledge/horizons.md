@@ -8,7 +8,7 @@ Everything deferred so far, with the milestone it waits for. A horizon is not a 
 
 ## M7 (town, services, rest, progression)
 Planned 2026-09-20 (the M7 block, now in `tasks/archive/TODO-2026-10-20.md`). Left out of M7 by its plan, each a horizon:
-swapping and hiring at the inn (D10 sidecar), donations, identify and repair (no such item state),
+swapping and hiring at the inn (D10 sidecar), donations, identify and repair of what the party carries (no such item state: carried items do not wear; repair of objects and doors out in the world is built, 2026-11-25),
 limited shop stock (bank interest is out: owner, 2026-10-05, "There will be no bank interest in this game"), rumors from the story engine (M11; M7's
 are a static list), cantrips gained by level, ability score improvement, subclasses, Extra Attack,
 3rd-level spells, rolled hit points as an option. M7b's plan (2026-10-03) adds: spell picks at
@@ -19,7 +19,7 @@ full spell effects where M7b's spells simplify them (named in each spell file). 
 **"remember my choice"** on the confirmation before entering or leaving a service (a checkbox,
 owner's stretch goal, after step 4b). Waiting since before:
 Rest (pools only empty until then; the debug menu refills them); the temple for the `dead`
-condition; shops (the acolyte's potion leaves the kit when shops exist); a blacksmith; `Relief`
+condition; shops and a blacksmith (both built since: the smith buys and sells, M7); `Relief`
 items; `doff_armor_minutes` as its own value. (String ids in saves, waiting here since M7b, were
 built as M8.5 7h: below, and ARCHITECTURE §4.1.1.)
 
@@ -85,9 +85,9 @@ costs, the budget curves (measured over seeds first, R12).
 **Monster casting after Bob (M7c, 2026-10-04)**: a caster's turn is a dice roll among its weapon
 and the spells its points pay for, until monster runbooks and a priority list replace it; its
 Shield is a built-in rule, as opportunity attacks are. Left for later: monster heals and buffs
-(validation refuses them), Thunderwave's push (rows have no distance), anything answering
+(validation refuses them), Thunderwave's push (built 2026-11-16 with distances in feet, and the Push spell 2026-11-24), anything answering
 `EnemyCasts` (raised at every monster cast; the trigger field makes it answerable and testable),
-the party's spells aimed past the front stacks by a policy (the harness never targets Bob behind
+the party's spells aimed past the engaged stacks by a policy (stacks stand at distances in feet since 2026-11-14) (the harness never targets Bob behind
 his rats), and Bob's points in the CLI (`combat.get` shows them per individual since step 6; no MCP or CLI test reaches a fight).
 **A trigger field on every action (owner, 2026-10-03, during M7c)**: each action in the data
 (spells, items, class features, the weapon attack) states the triggers it can answer as a reaction,
@@ -132,7 +132,7 @@ paper and ink as charges; fast-travel modifiers wait for sectors (Phase 2); Mini
 Refining are Omnis tools for the Prospector.
 
 ## Objects (M8.5 step 2a)
-Stored and doing nothing yet: an object's size, material, weight, light, noise, smell, value and tags. Not
+An object's size and material now set its armour class and hit points and the tool, supplies and minutes of its repair (combat in feet, steps 8 to 10). Stored and doing nothing yet: its weight, light, noise, smell, value and tags. Not
 built: Detect Magic's barriers (stone, metal, lead) and naming an aura's school; casting a ritual; the
 guild selling Detect Magic; more inputs for an object's rules slot than `party_level` and `party_size`;
 objects and piles on the automap (owner, 2026-10-14: not yet); a pile's position chosen by the party;
@@ -234,6 +234,16 @@ with what it waits for:
   an op that fills a text's `{placeholders}`; the reverse-reference walk cached (it reads every definition once
   per call); `migration::Kind` and the loader's kind words folded into `catalog::KINDS`;
 - a blocking Linux job: when someone plays on Linux (the owner's call; today it reports and never blocks).
+
+## Combat in feet, and things that break (2026-11-14 to 2026-11-27)
+Left out by the plan or found on the way, each a horizon (`tasks/TODO.md` holds the ones with an owner's word):
+hired repair teams (backlogged by the owner, 2026-11-26); carried items that wear, and with them the smith's
+repair and identify; damage placed by a map on a side of a thing, and blows at things by monsters and traps
+(the owner's weakened bridge and cell door, 2026-11-27); cover, flanking and member positions; ammunition
+counted; an editor field for a map's `tile_feet` and `door_make`; a front row whose size the party chooses;
+stacks that rejoin; a make and collapse odds per door, not per map; a single nick on a tiny thing in place of
+cracks; damage to terrain; a mark for a damaged door on the minimap; an open door's leaf drawn, so its cracks
+show; "blocks movement" implying "blocks sight"; aiming by the faced view.
 
 ## Later phases
 Planned in `tasks/TODO.md` (2026-10-21) as phases toward world building: the editor (M5, W1), the look and the
