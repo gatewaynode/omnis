@@ -66,6 +66,7 @@ fn thing(id: &str, shape: Shape, lost: u16) -> SeenObject {
         broken: false,
         durability: Some((15, 18)),
         damage: lost,
+        scars: Vec::new(),
     }
 }
 

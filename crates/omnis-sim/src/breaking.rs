@@ -10,6 +10,7 @@ use crate::command::Rejection;
 use crate::event::{Event, ItemPlace};
 use crate::names::id_of;
 use crate::objects;
+use crate::scars;
 use crate::targets::map::{self, Spot};
 use crate::world::World;
 use alloc::string::String;
@@ -240,6 +241,8 @@ pub(crate) fn strike(
 ) -> Result<(), RuleError> {
     let by: CharacterId = world.party.members[own].id;
     let (map, level) = (world.position.map, world.position.level);
+    // Where the blow comes from: its side of the thing is the one that shows it.
+    let (from, facing) = ((world.position.x, world.position.y), world.position.facing);
     let landed = roll(world, data, own, thing.make, blow, roller)?;
     let immune = matches!(landed.kind, DamageType::Poison | DamageType::Psychic);
     let amount = u16::try_from(landed.raw).unwrap_or(u16::MAX);
@@ -253,7 +256,11 @@ pub(crate) fn strike(
     match thing.what {
         Struck::Object { placement: p, kind } => {
             let damage = worn(objects::saved(world, map, &p.id).map_or(0, |s| s.damage));
-            objects::edit(world, map, &p.id, |s| s.damage = damage);
+            let side = scars::side(from, facing, (p.x, p.y), p.pos);
+            objects::edit(world, map, &p.id, |s| {
+                s.damage = damage;
+                scars::mark(&mut s.scars, damage, whole, side);
+            });
             events.push(Event::ObjectDamaged {
                 object: p.id.clone(),
                 by,
@@ -283,6 +290,7 @@ pub(crate) fn strike(
             state.wear_door(level, edge, |w| {
                 w.damage = damage;
                 w.broken = broken;
+                scars::mark(&mut w.scars, damage, whole, scars::door_side(from, edge));
                 w.collapsed = collapsed;
             });
             events.push(Event::DoorDamaged {

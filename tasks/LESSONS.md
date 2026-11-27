@@ -991,3 +991,19 @@ wrong), so all fifteen mutants were "caught" for nothing.
   runner is written again, it is written with that check.
 - A new test is run alone and seen to pass before anything is built on it; "the suite" in one crate is
   both its unit tests and its integration tests.
+
+## 2026-11-27 — The mark of a blow belongs where the blow landed
+
+The owner tried the cracks: on an object "each new degree of damage [shows] on a random side, instead
+of the side I am facing ... the damage should always show up from the physical interaction direction",
+and damage hidden from other sides is wanted (a bridge weakened from the monsters' side, a cell door
+that looks whole to the guards). I had asked what the mark is and whether it grows, and then picked
+the side with a seed, because the engine kept no record of where a blow came from.
+
+- When a picture shows the result of an action, ask where on the thing it shows and from where it is
+  seen, before drawing. "Which side" was a question about the world that I answered with a random
+  number.
+- A seeded choice in the client is a sign the engine is missing a fact. If the client must invent
+  where, when or who, stop and ask whether the world should remember it.
+- What the party sees and what is true can differ, and the owner wants to use that difference. A view
+  that shows the same thing from every side is a decision to ask about, not a default.

@@ -78,7 +78,7 @@ pub use crate::journal::{Change, apply_changes, archive_len, journal_len};
 pub use crate::log::{Logged, history, told};
 pub use crate::query::{
     EdgeView, Here, ViewTile, ViewportModel, automap, door_broken, door_collapsed, door_damage,
-    door_open, flag_scope, flags, here, map_text, site_ahead, step_lands, viewport,
+    door_open, door_scars, flag_scope, flags, here, map_text, site_ahead, step_lands, viewport,
 };
 pub use crate::rest_view::{CampMember, RestView, rest_view};
 pub use crate::save::{
@@ -89,6 +89,7 @@ pub use crate::save::{
     examine_running, fold, fold_at, join, load_save, load_save_with, restore, save_files, split,
     split_report, tidy_list, unnamed,
 };
+pub use crate::scars::damage_degree;
 pub use crate::service_view::{OfferView, ServiceView, service_view};
 pub use crate::time_view::{ContactView, DateView, HolderClock, TimeView, time_view};
 pub use crate::view::{

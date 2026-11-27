@@ -41,6 +41,7 @@ fn object(x: u16, y: u16, pos: (i8, i8), facing: Facing, look: Look, blocks: boo
         broken: false,
         durability: None,
         damage: 0,
+        scars: Vec::new(),
     }
 }
 

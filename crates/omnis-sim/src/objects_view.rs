@@ -82,6 +82,9 @@ pub struct ObjectView {
     /// Hit points it has lost.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub damage: u16,
+    /// Where it is cracked (`scars`): the side each degree of its damage came through.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scars: Vec<Facing>,
     /// Broken: it offers nothing until repaired.
     #[serde(default, skip_serializing_if = "core::ops::Not::not")]
     pub broken: bool,
@@ -136,6 +139,11 @@ pub struct SeenObject {
     /// Hit points it has lost: a client draws a damaged thing so (step 12).
     #[serde(default, skip_serializing_if = "is_zero")]
     pub damage: u16,
+    /// Where it is cracked (`scars`): the side, in the world's terms, each degree of its
+    /// damage came through, in order. A client draws one crack on each; a side not named
+    /// looks whole.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scars: Vec<Facing>,
 }
 
 /// A pile in sight.
@@ -207,6 +215,7 @@ fn object(world: &World, data: &Data, p: &ResolvedPlacement, kind: &ObjectKind) 
         verbs,
         durability: crate::breaking::make(kind).map(|m| (m.armor_class, m.hit_points)),
         damage: saved.map_or(0, |s| s.damage),
+        scars: saved.map_or_else(Vec::new, |s| s.scars.clone()),
         broken,
     }
 }
@@ -302,6 +311,7 @@ pub fn placed_on_level(
                 broken: false,
                 durability: crate::breaking::make(kind).map(|m| (m.armor_class, m.hit_points)),
                 damage: 0,
+                scars: Vec::new(),
             })
         })
         .collect();
@@ -343,6 +353,7 @@ fn drawn(world: &World, map: MapId, data: &Data, p: &ResolvedPlacement) -> Optio
         broken: saved.is_some_and(|s| s.broken),
         durability: crate::breaking::make(kind).map(|m| (m.armor_class, m.hit_points)),
         damage: saved.map_or(0, |s| s.damage),
+        scars: saved.map_or_else(Vec::new, |s| s.scars.clone()),
     })
 }
 

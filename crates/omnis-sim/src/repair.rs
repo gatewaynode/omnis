@@ -235,6 +235,7 @@ pub(crate) fn restore(
             let wreck = durability.and_then(|d| d.broken_state.as_deref());
             objects::edit(world, map, &placement.id, |s| {
                 s.damage = 0;
+                s.scars.clear();
                 s.broken = false;
                 if wreck.is_some() && s.state.as_deref() == wreck {
                     s.state = None;

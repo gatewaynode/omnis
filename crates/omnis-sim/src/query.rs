@@ -375,6 +375,22 @@ pub fn door_damage(world: &World, map: MapId, level: Level, x: u16, y: u16, faci
     state.map_or(0, |state| state.door_wear(level, x, y, facing).damage)
 }
 
+/// Where that door is cracked (`scars`): the side of its edge each degree of its damage came
+/// through, in order. A client draws a crack on each, seen only from that side. Empty for a
+/// whole door, a broken one, an edge without one, or a map not loaded.
+#[must_use]
+pub fn door_scars(
+    world: &World,
+    map: MapId,
+    level: Level,
+    x: u16,
+    y: u16,
+    facing: Facing,
+) -> Vec<Facing> {
+    let state = world.maps.get(&map);
+    state.map_or_else(Vec::new, |state| state.door_wear(level, x, y, facing).scars)
+}
+
 /// Whether that door's doorway fell in and is rubble still: not open, and nothing to open.
 #[must_use]
 pub fn door_collapsed(

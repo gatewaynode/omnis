@@ -54,6 +54,10 @@ pub struct ObjectState {
     /// Hit points lost, of a kind that can be damaged (`tasks/plans/combat-in-feet.md` step 8).
     #[serde(default, skip_serializing_if = "is_zero")]
     pub damage: u16,
+    /// Where it is cracked: the side each degree of its damage came through, in order
+    /// (`scars::mark`); unwritten when none, so a save reads as before.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scars: Vec<Facing>,
     /// Broken: it offers nothing, and blocks nothing unless its kind's broken state says so.
     #[serde(default, skip_serializing_if = "is_false")]
     pub broken: bool,

@@ -673,7 +673,7 @@ meets; left out when none, M8.5 step 2c).
 `name` (text key: the placement's own, else the kind's), `state` (empty when the kind has none),
 `capacity` (kinds of item it holds; 0 when not a container), `contents` (`[ItemCount]` when an
 open container, else null), `verbs` (`[VerbView]`; none when broken), `durability` (`[armor class, hit points]`
-when its kind can be damaged, else left out), `damage` (hit points lost; left out at 0), `broken` (left out
+when its kind can be damaged, else left out), `damage` (hit points lost; left out at 0), `scars` (as `SeenObject` has them), `broken` (left out
 when false: a broken object offers nothing and its contents read null).
 
 `VerbView`, one per interaction the kind offers in that state, in the kind's order: `verb` and
@@ -728,7 +728,9 @@ width runs across it), `state`, `look` (`shape`: `Box`, `Post`, `Slab`, `Arch`, 
 `Figure` for a being; `width`, `depth`, `height` in eighths, in the state it is in), `blocks` (whether it blocks a step in
 that state, so a client can draw a shut gate shut), `broken` (left out when false), `durability`
 (`[armor class, whole hit points]` when its kind can be damaged; left out otherwise) and `damage` (hit points lost,
-left out at 0): a client draws a damaged thing so. An object whose footprint spills
+left out at 0) and `scars` (`[Facing]`, left out when empty: the side of the thing, in the world's terms, that each
+degree of its damage came through, in order; see `damage_degree`): a client draws a damaged thing so, one crack on
+each side named, and a side not named looks whole. An object whose footprint spills
 onto a seen tile is listed once; a hidden one only once found; a removed one never.
 `PileView`: `x`, `y`, `pos`, `items` (`[ItemCount]`, in the order laid down).
 
@@ -1279,7 +1281,7 @@ As of protocol 2:
   left as written, and no op takes the arguments to fill them. A text key reports no supplying
   pack, and a `rules.set` hot swap is not marked in a rule's `origin`. `refers_to` reads every loaded
   definition once per call.
-- **Tier 1 reads without an op**: `flags`, `flag_scope`, `journal_len`, `archive_len`, `history`, `told`, `split_report`, `split`, `join`, `step_lands`, `site_ahead`, `door_open`, `door_broken`, `door_collapsed`, `door_damage`, `objects_on_level`. `here` is reachable only
+- **Tier 1 reads without an op**: `flags`, `flag_scope`, `journal_len`, `archive_len`, `history`, `told`, `split_report`, `split`, `join`, `step_lands`, `site_ahead`, `door_open`, `door_broken`, `door_collapsed`, `door_damage`, `door_scars`, `damage_degree`, `objects_on_level`. `here` is reachable only
   inside `game.status`, which also serializes the world for its fingerprint.
 - **No push.** Clients poll (`events.tail`); events from a command go to whoever sent it. After
   `save.read` the log holds the saved events a full log tells (`told`), not `Visible`,
@@ -1311,7 +1313,17 @@ As of protocol 2:
 
 Additive (§13), so `PROTOCOL` stays 2:
 
-- 2026-11-26 (latest, a mark for damaged things; combat in feet step 12, `tasks/plans/damaged-marks.md`):
+- 2026-11-27 (latest, cracks on the side that was struck; the owner: "the damage should always show up
+  from the physical interaction direction"; `tasks/plans/cracks-where-struck.md`): a thing remembers where
+  it is cracked. `damage_degree(damage, whole)` (0 whole, 1 any loss, 2 at or below half its hit points
+  left, 3 at or below a quarter) is the engine's; each degree a blow brings is kept with the side the blow
+  came through (the way from the thing to the striker: the longer distance, a diagonal by the striker's
+  facing; a door, the striker's side of its edge). `SeenObject` and `ObjectView` gain `scars`, Tier 1 gains
+  `query::door_scars` (by the door's edge) and `damage_degree`. A repair clears them; a broken thing keeps
+  none. The save gains `scars` on an object's state and on a door's wear, both left out when empty, so
+  `SAVE_SCHEMA` stays 9 and older saves read as written (a thing damaged before this has none until its
+  next degree, which fills them on the side then struck). No command, event, rejection or pack changed.
+- 2026-11-26 (a mark for damaged things; combat in feet step 12, `tasks/plans/damaged-marks.md`):
   `SeenObject` gains `durability` and `damage` (as `ObjectView` has them), `TargetView` gains `hit_points`
   (`[left, whole]`), Tier 1 gains `query::door_damage` (a door's lost hit points by its edge). No command,
   event, rejection, pack or save changed.

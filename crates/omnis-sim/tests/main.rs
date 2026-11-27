@@ -51,6 +51,7 @@ mod road_attack;
 mod rules_ops;
 mod save_and_replay;
 mod save_check;
+mod scars;
 mod sense;
 mod service_view;
 mod services;

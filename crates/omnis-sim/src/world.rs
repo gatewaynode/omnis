@@ -64,7 +64,7 @@ pub struct MapState {
 }
 
 /// What a door has suffered.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DoorWear {
     /// Hit points lost.
     #[serde(default)]
@@ -76,6 +76,10 @@ pub struct DoorWear {
     /// through until it is cleared. Only a broken door's; unwritten when it stood.
     #[serde(default, skip_serializing_if = "core::ops::Not::not")]
     pub collapsed: bool,
+    /// Where it is cracked: the side of its edge each degree of its damage came through, in
+    /// order (`scars::mark`); unwritten when none, so a save reads as before.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scars: Vec<Facing>,
 }
 
 /// A door edge is shared by two tiles; this names it once, from the north or west tile.
@@ -95,7 +99,7 @@ impl MapState {
         let (x, y, facing) = door_key(x, y, facing);
         self.worn_doors
             .get(&(level, x, y, facing))
-            .copied()
+            .cloned()
             .unwrap_or_default()
     }
 
@@ -108,7 +112,7 @@ impl MapState {
     ) {
         let (x, y, facing) = door_key(x, y, facing);
         let key = (level, x, y, facing);
-        let mut wear = self.worn_doors.get(&key).copied().unwrap_or_default();
+        let mut wear = self.worn_doors.get(&key).cloned().unwrap_or_default();
         change(&mut wear);
         if wear == DoorWear::default() {
             self.worn_doors.remove(&key);

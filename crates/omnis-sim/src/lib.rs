@@ -49,6 +49,7 @@ pub mod rest;
 pub mod rest_view;
 pub mod rules_ops;
 pub mod save;
+pub mod scars;
 mod sense;
 pub mod service;
 mod service_level;
