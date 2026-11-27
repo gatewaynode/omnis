@@ -5,10 +5,12 @@
 //! keys are ignored, an unknown word or a number out of range falls back or is clamped, and a
 //! file that cannot be read at all gives the defaults with a note. Bevy-free.
 
+use crate::bindings::Bindings;
 use crate::look::LevelOnStep;
 use omnis_sim::omnis_data::ron_io::{parse, read_text, write_ron};
 use omnis_sim::ops::client_path;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 /// The interface scale's range and step, in percent.
@@ -187,6 +189,8 @@ struct File {
     level_on_step: String,
     run_speed: i64,
     caps_run_lock: bool,
+    /// The keys the player changed (`Bindings::words`).
+    keys: BTreeMap<String, Vec<String>>,
 }
 
 impl Default for File {
@@ -206,6 +210,7 @@ impl From<Prefs> for File {
             level_on_step: p.level_on_step.word().to_owned(),
             run_speed: i64::from(p.run_speed),
             caps_run_lock: p.caps_run_lock,
+            keys: p.keys.words(),
         }
     }
 }
@@ -229,7 +234,7 @@ impl From<File> for Prefs {
                 .into_iter()
                 .find(|l| l.word() == f.level_on_step)
                 .unwrap_or(d.level_on_step),
-            keys: d.keys,
+            keys: Bindings::from_words(&f.keys),
             // A speed that is not one of those offered is the default.
             run_speed: RUN_SPEEDS
                 .into_iter()
@@ -315,6 +320,7 @@ mod tests {
             level_on_step: "never".to_owned(),
             run_speed: 200,
             caps_run_lock: true,
+            keys: BTreeMap::new(),
         });
         assert_eq!(
             p,

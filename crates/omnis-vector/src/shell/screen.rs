@@ -376,6 +376,16 @@ fn route(
         {
             screens.nav.back();
         }
+        // A key of the settings waits: the next key pressed is its, and Esc only ends the wait.
+        if screens.forms.rebind.is_some() {
+            let escape = used.keys.just_pressed(KeyCode::Escape);
+            let key = (used.keys.get_just_pressed()).find_map(|code| super::keys::key_of(*code));
+            if (escape || key.is_some())
+                && screen::settings::take_key(host.current.0, &mut screens.forms, key)
+            {
+                return;
+            }
+        }
         if used.keys.just_pressed(KeyCode::Escape) {
             let at_root = screens.forms.fight.menu.step == Step::Top;
             match screens.nav.escape(game, at_root) {

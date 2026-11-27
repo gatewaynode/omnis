@@ -236,7 +236,7 @@ impl Plugin for ControlsPlugin {
             )
             .add_systems(
                 Update,
-                (super::notice::paint, light).in_set(VectorSet::Screens),
+                (super::notice::paint, light, relabel).in_set(VectorSet::Screens),
             );
     }
 }
@@ -287,6 +287,27 @@ fn spawn(mut commands: Commands, current: Option<Res<super::settings::Current>>)
     let keys = current.map(|c| c.0.keys).unwrap_or_default();
     group(&mut commands, Corner::Left, &PAD, &keys);
     group(&mut commands, Corner::Right, &SIDE, &keys);
+}
+
+/// A button says its key as the table has it now: rewritten when the settings change.
+fn relabel(
+    current: Option<Res<super::settings::Current>>,
+    buttons: Query<(&Action, &Children)>,
+    mut texts: Query<&mut Text>,
+) {
+    let Some(current) = current.filter(|c| c.is_changed()) else {
+        return;
+    };
+    for (action, children) in &buttons {
+        let label = action.label(&current.0.keys);
+        for child in children {
+            if let Ok(mut text) = texts.get_mut(*child)
+                && text.0 != label
+            {
+                text.0 = label.clone();
+            }
+        }
+    }
 }
 
 /// A block of button rows anchored 16 pixels from a bottom corner.

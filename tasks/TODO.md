@@ -1206,7 +1206,18 @@ the documentation alone.
         its body is behind the eye has no rectangle and cannot be pointed at, as with a pile
         underfoot. 25 mutants caught (four survived the first run and got tests: the wall beside
         the door was asked above the window; the offers rule had no thing that offers nothing).
-  - [ ] 5. Settings: Display, Gameplay, Keys (rebind by a key press, clash refused, Defaults).
+  - [x] 5. Settings: Display, Gameplay, Keys (2026-11-27). Two panels: the display and the gameplay
+        (run speed, the run lock, level view on step) with Apply and Close; the keys, a row per
+        control with its two keys and Defaults. A key's button waits ("Press a key") and the next
+        key is its (`screen::settings::take_key`, asked by the router before Esc and every other
+        key); Esc only ends the wait; a key another control has is refused and that control named;
+        part of the draft until Apply. Kept in `.omnis/settings.ron` as `keys`, only what differs
+        from the defaults (`Bindings::words`), read leniently (`from_words`: an unknown name, a
+        third key, a key twice or a clash gives that control its defaults; no key does two
+        things). Added to the plan, said: the waiting button pressed again leaves the control
+        without that key (the plan had no way to unbind). Found by the tests: the HUD's buttons
+        kept their old hints after Apply; `controls::relabel` rewrites them when the settings
+        change. `Forms` moved to `screen/forms.rs` for `screen/mod.rs`'s size. 22 mutants caught.
   - [ ] 6. Documents, acceptance sheet `tasks/acceptance/controls.md`. Report.
 - [ ] **Ammunition counted** (owner, 2026-11-27: backlog; Part I's decision 4): arrows and bolts are spent
   by a shot, the SRD's rule (half recovered after a fight). Fits with carried items that wear.

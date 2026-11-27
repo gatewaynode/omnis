@@ -548,3 +548,406 @@ fn the_run_s_speed_and_lock_read_leniently_and_step_on_the_screen() {
     assert!(!press(Field::RunLock, &Payload::Right).caps_run_lock);
     assert!(press(Field::RunLock, &Payload::Right).caps_run_lock);
 }
+
+mod keys {
+    //! The settings' sections and the keys (owner, 2026-11-27; `tasks/plans/standard-controls.md`
+    //! step 5): a row for every control, a key taken by a press, a clash refused and named, Esc
+    //! ending the wait, the button again clearing, Defaults, and the file.
+
+    use super::*;
+    use omnis_vector::bindings::{Bindings, Control, Key};
+    use omnis_vector::screen::Span;
+    use omnis_vector::screen::settings::{WAITING, take_key};
+
+    fn shown(ctx: &screen::Ctx, forms: &Forms) -> screen::Screen {
+        screen::content(ScreenId::Settings, ctx, forms)
+    }
+
+    fn press(ctx: &screen::Ctx, forms: &mut Forms, control: ControlId) -> Effect {
+        screen::apply(ScreenId::Settings, ctx, forms, control, &Payload::Press, 0).expect("live")
+    }
+
+    fn label(screen: &screen::Screen, control: ControlId) -> String {
+        screen
+            .control(control)
+            .expect("on the screen")
+            .label
+            .clone()
+    }
+
+    fn drafted(forms: &Forms) -> Bindings {
+        forms.settings.map_or_else(Bindings::default, |d| d.keys)
+    }
+
+    const CAMP: ControlId = ControlId::Rebind(Control::Camp, 0);
+
+    #[test]
+    fn the_screen_has_its_sections_and_a_row_of_two_keys_for_every_control() {
+        let data = common::data();
+        let ctx = title_ctx(&data, Prefs::default());
+        let screen = shown(&ctx, &Forms::default());
+        assert_eq!(screen.panels.len(), 2);
+        let heads = |p: usize| -> Vec<String> {
+            (screen.panels[p].rows.iter())
+                .filter(|r| r.controls.is_empty())
+                .filter_map(|r| r.spans.first())
+                .filter(|s| s.role == omnis_vector::style::Role::Title)
+                .map(|s| s.text.clone())
+                .collect()
+        };
+        assert_eq!(heads(0), ["DISPLAY", "GAMEPLAY"]);
+        assert_eq!(heads(1), ["KEYS"]);
+        // What stands under which heading, in order.
+        let ids: Vec<ControlId> = (screen.panels[0].rows.iter())
+            .flat_map(|r| r.controls.iter().map(|c| c.id))
+            .collect();
+        let field = ControlId::Setting;
+        assert_eq!(
+            ids,
+            [
+                field(Field::Motion),
+                field(Field::Grid),
+                field(Field::Quality),
+                field(Field::Font),
+                field(Field::Scale),
+                field(Field::RunSpeed),
+                field(Field::RunLock),
+                field(Field::Level),
+                ControlId::Apply,
+                ControlId::Close,
+            ]
+        );
+        let gameplay = (screen.panels[0].rows.iter())
+            .position(|r| r.spans.first().is_some_and(|s| s.text == "GAMEPLAY"))
+            .unwrap();
+        assert_eq!(
+            screen.panels[0].rows[gameplay + 1].controls[0].id,
+            field(Field::RunSpeed),
+            "the run is gameplay"
+        );
+        // A row for every control: its name, then its two keys.
+        let rows: Vec<&screen::Row> = (screen.panels[1].rows.iter())
+            .filter(|r| r.controls.len() == 2)
+            .collect();
+        assert_eq!(rows.len(), Control::ALL.len());
+        for (row, control) in rows.iter().zip(Control::ALL) {
+            assert_eq!(row.spans[0].text, control.label());
+            assert!(row.aligned);
+            for slot in 0..2u8 {
+                let c = &row.controls[usize::from(slot)];
+                assert_eq!(c.id, ControlId::Rebind(control, slot));
+                let key = control.defaults()[usize::from(slot)];
+                assert_eq!(c.label, key.map_or("none", Key::name));
+                assert!(c.label.is_ascii());
+            }
+        }
+        assert_eq!(label(&screen, ControlId::Rebind(Control::Forward, 0)), "W");
+        assert_eq!(label(&screen, ControlId::Rebind(Control::Forward, 1)), "Up");
+        assert_eq!(
+            label(&screen, ControlId::Rebind(Control::Actions, 0)),
+            "none"
+        );
+        let defaults = screen.control(ControlId::KeyDefaults).expect("Defaults");
+        assert_eq!(defaults.why_not.as_deref(), Some("these are the defaults"));
+    }
+
+    #[test]
+    fn a_key_s_button_waits_and_the_next_key_is_its_until_apply_only_a_draft() {
+        let data = common::data();
+        let ctx = title_ctx(&data, Prefs::default());
+        let mut forms = Forms::default();
+        assert!(!take_key(ctx.prefs, &mut forms, Some(Key::Letter(b'T'))));
+        assert_eq!(forms.settings, None, "no key waits: nothing is taken");
+
+        assert_eq!(press(&ctx, &mut forms, CAMP), Effect::None);
+        assert_eq!(forms.rebind, Some((Control::Camp, 0)));
+        let screen = shown(&ctx, &forms);
+        assert_eq!(label(&screen, CAMP), WAITING);
+        assert_eq!(
+            label(&screen, ControlId::Rebind(Control::Camp, 1)),
+            "none",
+            "only the one that was pressed waits"
+        );
+        assert_eq!(label(&screen, ControlId::Rebind(Control::Log, 0)), "L");
+
+        assert!(take_key(ctx.prefs, &mut forms, Some(Key::Letter(b'T'))));
+        assert_eq!(forms.rebind, None);
+        assert_eq!(
+            drafted(&forms).keys(Control::Camp),
+            [Some(Key::Letter(b'T')), None]
+        );
+        let screen = shown(&ctx, &forms);
+        assert_eq!(label(&screen, CAMP), "T");
+        assert_eq!(screen.control(ControlId::Apply).unwrap().why_not, None);
+        assert_eq!(
+            screen.control(ControlId::KeyDefaults).unwrap().why_not,
+            None
+        );
+        // The second key of a control, beside the first.
+        press(&ctx, &mut forms, ControlId::Rebind(Control::Camp, 1));
+        assert!(take_key(ctx.prefs, &mut forms, Some(Key::Tab)));
+        assert_eq!(
+            drafted(&forms).keys(Control::Camp),
+            [Some(Key::Letter(b'T')), Some(Key::Tab)]
+        );
+        let want = Prefs {
+            keys: drafted(&forms),
+            ..Prefs::default()
+        };
+        assert_eq!(
+            press(&ctx, &mut forms, ControlId::Apply),
+            Effect::Settings(want)
+        );
+    }
+
+    #[test]
+    fn a_key_another_control_has_is_refused_and_that_control_named() {
+        let data = common::data();
+        let ctx = title_ctx(&data, Prefs::default());
+        let mut forms = Forms::default();
+        press(&ctx, &mut forms, CAMP);
+        assert!(take_key(ctx.prefs, &mut forms, Some(Key::Letter(b'R'))));
+        assert_eq!(forms.rebind, None, "the wait is over");
+        assert_eq!(drafted(&forms), Bindings::default(), "nothing changed");
+        assert_eq!(
+            forms.message,
+            Some(Span::alert("R is the key of Interact: not changed"))
+        );
+        // The refusal is said on the screen and goes when a key is asked again.
+        assert_eq!(shown(&ctx, &forms).message, forms.message);
+        press(&ctx, &mut forms, CAMP);
+        assert_eq!(forms.message, None);
+        // Against the draft, not the applied table: R was given up, so Camp may have it.
+        press(&ctx, &mut forms, ControlId::Rebind(Control::Interact, 0));
+        assert!(take_key(ctx.prefs, &mut forms, Some(Key::Letter(b'F'))));
+        press(&ctx, &mut forms, CAMP);
+        assert!(take_key(ctx.prefs, &mut forms, Some(Key::Letter(b'R'))));
+        assert_eq!(forms.message, None);
+        assert_eq!(
+            drafted(&forms).control_of(Key::Letter(b'R')),
+            Some(Control::Camp)
+        );
+    }
+
+    #[test]
+    fn esc_ends_the_wait_the_button_again_clears_and_another_control_ends_it() {
+        let data = common::data();
+        let ctx = title_ctx(&data, Prefs::default());
+        let mut forms = Forms::default();
+        press(&ctx, &mut forms, CAMP);
+        assert!(take_key(ctx.prefs, &mut forms, None), "Esc");
+        assert_eq!((forms.rebind, forms.settings), (None, None));
+
+        // Another setting used while a key waits: the wait is over, and that setting stepped.
+        press(&ctx, &mut forms, CAMP);
+        press(&ctx, &mut forms, ControlId::Setting(Field::Grid));
+        assert_eq!(forms.rebind, None);
+        assert!(!forms.settings.expect("a draft").grid);
+        assert_eq!(drafted(&forms), Bindings::default());
+        // Another key's button: that one waits instead.
+        press(&ctx, &mut forms, CAMP);
+        press(&ctx, &mut forms, ControlId::Rebind(Control::Log, 0));
+        assert_eq!(forms.rebind, Some((Control::Log, 0)));
+        assert_eq!(drafted(&forms), Bindings::default());
+        assert!(take_key(ctx.prefs, &mut forms, None));
+
+        // The waiting button pressed again: the control goes without that key.
+        press(&ctx, &mut forms, CAMP);
+        press(&ctx, &mut forms, CAMP);
+        assert_eq!(forms.rebind, None);
+        assert_eq!(drafted(&forms).keys(Control::Camp), [None, None]);
+        assert_eq!(label(&shown(&ctx, &forms), CAMP), "none");
+        assert_eq!(
+            drafted(&forms).keys(Control::Log),
+            Control::Log.defaults(),
+            "only that key"
+        );
+    }
+
+    #[test]
+    fn defaults_gives_every_key_back() {
+        let data = common::data();
+        let mut keys = Bindings::default();
+        keys.rebind(Control::Camp, 0, Some(Key::Letter(b'T')))
+            .unwrap();
+        let applied = Prefs {
+            keys,
+            grid: false,
+            ..Prefs::default()
+        };
+        let ctx = title_ctx(&data, applied);
+        let mut forms = Forms::default();
+        let screen = shown(&ctx, &forms);
+        assert_eq!(label(&screen, CAMP), "T", "the applied table is shown");
+        assert_eq!(
+            screen.control(ControlId::KeyDefaults).unwrap().why_not,
+            None
+        );
+        press(&ctx, &mut forms, CAMP);
+        assert_eq!(
+            press(&ctx, &mut forms, ControlId::KeyDefaults),
+            Effect::None
+        );
+        assert_eq!(forms.rebind, None);
+        let d = forms.settings.expect("a draft");
+        assert_eq!(d.keys, Bindings::default());
+        assert!(!d.grid, "the other settings are left");
+        assert_eq!(
+            shown(&ctx, &forms)
+                .control(ControlId::Apply)
+                .unwrap()
+                .why_not,
+            None
+        );
+    }
+
+    #[test]
+    fn the_keys_are_kept_in_the_file_and_an_edited_file_reads_leniently() {
+        let s = Scratch::new("keys");
+        let mut keys = Bindings::default();
+        keys.rebind(Control::Camp, 0, Some(Key::Letter(b'T')))
+            .unwrap();
+        keys.rebind(Control::Jump, 0, None).unwrap();
+        let p = Prefs {
+            keys,
+            ..Prefs::default()
+        };
+        prefs::write(Path::new("."), &s.0, p).expect("written");
+        let text = std::fs::read_to_string(&s.0).unwrap();
+        assert!(
+            text.contains("\"camp\"") && text.contains("\"T\""),
+            "{text}"
+        );
+        assert!(
+            !text.contains("\"forward\""),
+            "defaults are not written: {text}"
+        );
+        assert_eq!(read(&s), (p, None));
+
+        // An older file has no keys: the defaults.
+        s.write("(scale: 120)");
+        assert_eq!(read(&s).0.keys, Bindings::default());
+        // A name that is no key and a clash each fall back; the rest of the file is kept.
+        s.write(
+            r#"(scale: 120, keys: {"camp": ["Esc"], "interact": ["F"], "log": ["F"], "fly": ["Z"]})"#,
+        );
+        let (odd, note) = read(&s);
+        assert_eq!(note, None);
+        assert_eq!(odd.scale, 120);
+        assert_eq!(odd.keys.keys(Control::Camp), Control::Camp.defaults());
+        assert_eq!(
+            odd.keys.control_of(Key::Letter(b'F')),
+            Some(Control::Interact)
+        );
+        assert_eq!(odd.keys.keys(Control::Log), Control::Log.defaults());
+    }
+
+    #[test]
+    fn a_waiting_key_is_dropped_with_the_draft_when_another_screen_is_on_top() {
+        let mut forms = Forms::default();
+        forms.shown(Some(ScreenId::Settings), None);
+        forms.rebind = Some((Control::Camp, 0));
+        forms.settings = Some(Prefs::default());
+        forms.shown(Some(ScreenId::Settings), None);
+        assert!(forms.rebind.is_some(), "the same screen keeps it");
+        forms.shown(Some(ScreenId::Pause), None);
+        assert_eq!((forms.rebind, forms.settings), (None, None));
+    }
+
+    fn in_game(settings: &Scratch) -> App {
+        let mut app = shell(
+            Config {
+                settings: settings.0.clone(),
+                ..config()
+            },
+            true,
+        );
+        app.update();
+        tap(&mut app, KeyCode::Escape);
+        press_ui(&mut app, Pressable(ControlId::Settings));
+        assert_eq!(top(&app), Some(ScreenId::Settings));
+        app
+    }
+
+    fn waiting(app: &App) -> Option<(Control, u8)> {
+        app.world().resource::<Screens>().forms.rebind
+    }
+
+    fn texts(app: &mut App) -> Vec<String> {
+        let world = app.world_mut();
+        let mut q = world.query::<&Text>();
+        q.iter(world).map(|t| t.0.clone()).collect()
+    }
+
+    #[test]
+    fn a_key_pressed_while_one_waits_is_taken_and_after_apply_it_is_the_control_s() {
+        let s = Scratch::new("rebind");
+        let mut app = in_game(&s);
+        press_ui(&mut app, Pressable(CAMP));
+        assert_eq!(waiting(&app), Some((Control::Camp, 0)));
+        assert!(texts(&mut app).iter().any(|t| t == WAITING));
+        tap(&mut app, KeyCode::KeyT);
+        assert_eq!(waiting(&app), None);
+        assert_eq!(top(&app), Some(ScreenId::Settings));
+        assert_eq!(
+            current(&app).keys,
+            Bindings::default(),
+            "a draft until Apply"
+        );
+        // Space and Enter are keys like any other, whatever the button under the pointer.
+        press_ui(&mut app, Pressable(ControlId::Rebind(Control::Log, 0)));
+        tap(&mut app, KeyCode::Enter);
+        assert_eq!(waiting(&app), None);
+        press_ui(&mut app, Pressable(ControlId::Apply));
+        let keys = current(&app).keys;
+        assert_eq!(keys.keys(Control::Camp), [Some(Key::Letter(b'T')), None]);
+        assert_eq!(keys.keys(Control::Log), [Some(Key::Enter), None]);
+        assert_eq!(read(&s).0.keys, keys, "the file holds them");
+
+        // Back in the game: the button says T, T opens the camp and C does not.
+        tap(&mut app, KeyCode::Escape);
+        tap(&mut app, KeyCode::Escape);
+        assert_eq!(top(&app), None);
+        app.update();
+        let labels = texts(&mut app);
+        assert!(labels.iter().any(|t| t == "Camp  T"), "{labels:?}");
+        assert!(!labels.iter().any(|t| t == "Camp  C"));
+        tap(&mut app, KeyCode::KeyC);
+        assert_eq!(top(&app), None, "C is no key now");
+        tap(&mut app, KeyCode::KeyT);
+        assert_eq!(top(&app), Some(ScreenId::Camp));
+    }
+
+    #[test]
+    fn esc_while_a_key_waits_only_ends_the_wait_and_a_clash_is_said() {
+        let s = Scratch::new("wait");
+        let mut app = in_game(&s);
+        press_ui(&mut app, Pressable(CAMP));
+        tap(&mut app, KeyCode::Escape);
+        assert_eq!(waiting(&app), None);
+        assert_eq!(top(&app), Some(ScreenId::Settings), "the screen stays");
+        // The debug panel's key is a key like any other while one waits: refused as a clash.
+        press_ui(&mut app, Pressable(CAMP));
+        tap(&mut app, KeyCode::Backquote);
+        assert_eq!(top(&app), Some(ScreenId::Settings));
+        let forms = &app.world().resource::<Screens>().forms;
+        assert_eq!(
+            forms.message.as_ref().map(|m| m.text.as_str()),
+            Some("` is the key of Debug panel: not changed")
+        );
+        assert_eq!(forms.settings.map(|d| d.keys), None);
+        // A key no control may have (a number) is not taken, and the wait goes on.
+        press_ui(&mut app, Pressable(CAMP));
+        tap(&mut app, KeyCode::Digit4);
+        assert_eq!(waiting(&app), Some((Control::Camp, 0)));
+        // Closed while a key waits and opened again: none waits.
+        press_ui(&mut app, Pressable(ControlId::Close));
+        assert_eq!(top(&app), Some(ScreenId::Pause));
+        press_ui(&mut app, Pressable(ControlId::Settings));
+        assert_eq!(waiting(&app), None);
+        // With no key waiting Esc closes the screen as ever.
+        tap(&mut app, KeyCode::Escape);
+        assert_eq!(top(&app), Some(ScreenId::Pause));
+        assert!(!Path::new(&s.0).exists(), "nothing written");
+    }
+}

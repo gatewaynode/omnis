@@ -8,6 +8,8 @@
 //! the fight, the keys inside a form, and the editor's own keys. The mouse's buttons are not
 //! keys: a left click acts or turns the look, a right click opens the square's actions.
 
+use std::collections::BTreeMap;
+
 /// Something a key does while exploring.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Control {
@@ -297,6 +299,21 @@ impl Key {
     }
 }
 
+/// The two slots a settings file's names give: an empty name is no key. `None` when there are
+/// more than two, when one is no key's name, or when both are the same key.
+fn named(names: &[String]) -> Option<[Option<Key>; 2]> {
+    if names.len() > 2 {
+        return None;
+    }
+    let mut keys = [None; 2];
+    for (slot, name) in names.iter().enumerate() {
+        if !name.is_empty() {
+            keys[slot] = Some(Key::from_name(name)?);
+        }
+    }
+    (keys[0].is_none() || keys[0] != keys[1]).then_some(keys)
+}
+
 /// A key asked for is another control's already.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Clash(pub Control);
@@ -339,6 +356,58 @@ impl Bindings {
             Some(key) => format!("{label}  {key}"),
             None => label.to_owned(),
         }
+    }
+
+    /// The table as the settings file keeps it: each control whose keys are not its defaults,
+    /// by its word, with its keys' names, the first then the second, an empty name for none.
+    /// Only what the player changed is kept, so a later change of a default reaches them.
+    #[must_use]
+    pub fn words(&self) -> BTreeMap<String, Vec<String>> {
+        let changed = |control: &Control| self.keys(*control) != control.defaults();
+        let names = |control: Control| {
+            let mut names: Vec<String> = (self.keys(control).iter())
+                .map(|key| key.map_or("", Key::name).to_owned())
+                .collect();
+            while names.last().is_some_and(String::is_empty) {
+                names.pop();
+            }
+            (control.word().to_owned(), names)
+        };
+        Control::ALL
+            .into_iter()
+            .filter(changed)
+            .map(names)
+            .collect()
+    }
+
+    /// The table a settings file's `words` give, read leniently since a person may edit them. A
+    /// control the file does not name, or names with a key that is not one, with more than two
+    /// keys, with one key twice, or with a key a control before it has, keeps its defaults, as
+    /// far as they are still free; a word that is no control is ignored. No key ever does two
+    /// things.
+    #[must_use]
+    pub fn from_words(words: &BTreeMap<String, Vec<String>>) -> Bindings {
+        let mut table = Bindings([[None; 2]; Control::ALL.len()]);
+        let mut defaulted = Vec::new();
+        for control in Control::ALL {
+            let asked = words.get(control.word()).and_then(|names| named(names));
+            let free = |keys: &[Option<Key>; 2]| {
+                let mut keys = keys.iter().flatten();
+                keys.all(|key| table.control_of(*key).is_none())
+            };
+            match asked.filter(free) {
+                Some(keys) => table.0[control.index()] = keys,
+                None => defaulted.push(control),
+            }
+        }
+        for control in defaulted {
+            for (slot, key) in control.defaults().into_iter().enumerate() {
+                if key.is_some_and(|key| table.control_of(key).is_none()) {
+                    table.0[control.index()][slot] = key;
+                }
+            }
+        }
+        table
     }
 
     /// Give a control's first (`slot` 0) or second key: a key, or none. A key another control
@@ -451,5 +520,85 @@ mod tests {
             "a slot past the second is the second"
         );
         assert_ne!(keys, Bindings::default());
+    }
+
+    fn file(entries: &[(&str, &[&str])]) -> BTreeMap<String, Vec<String>> {
+        let own = |(word, names): &(&str, &[&str])| {
+            let names = names.iter().map(|n| (*n).to_owned()).collect();
+            ((*word).to_owned(), names)
+        };
+        entries.iter().map(own).collect()
+    }
+
+    #[test]
+    fn only_what_was_changed_is_kept_and_it_reads_back() {
+        let mut keys = Bindings::default();
+        assert!(keys.words().is_empty(), "the defaults are not written");
+        assert_eq!(Bindings::from_words(&BTreeMap::new()), keys);
+        keys.rebind(Control::Camp, 0, Some(Key::Letter(b'T')))
+            .unwrap();
+        keys.rebind(Control::Forward, 0, None).unwrap();
+        keys.rebind(Control::Actions, 1, Some(Key::Tab)).unwrap();
+        keys.rebind(Control::Jump, 0, None).unwrap();
+        assert_eq!(
+            keys.words(),
+            file(&[
+                ("actions", &["", "Tab"]),
+                ("camp", &["T"]),
+                ("forward", &["", "Up"]),
+                ("jump", &[]),
+            ])
+        );
+        assert_eq!(Bindings::from_words(&keys.words()), keys);
+    }
+
+    #[test]
+    fn an_edited_file_s_keys_are_read_leniently_and_no_key_does_two_things() {
+        let read = |entries: &[(&str, &[&str])]| Bindings::from_words(&file(entries));
+        let d = Bindings::default();
+        // A word that is no control, a name that is no key, three keys, one key twice: the
+        // defaults for that control, and the rest kept.
+        let odd = read(&[
+            ("fly", &["F"]),
+            ("camp", &["Esc"]),
+            ("log", &["J", "K", "M"]),
+            ("jump", &["J", "J"]),
+            ("interact", &["F"]),
+        ]);
+        assert_eq!(odd.keys(Control::Camp), d.keys(Control::Camp));
+        assert_eq!(odd.keys(Control::Log), d.keys(Control::Log));
+        assert_eq!(odd.keys(Control::Jump), d.keys(Control::Jump));
+        assert_eq!(odd.keys(Control::Interact), [Some(Key::Letter(b'F')), None]);
+        assert_eq!(odd.control_of(Key::Letter(b'R')), None, "R is free");
+        // A key a control before it has: the later one keeps its defaults.
+        let clash = read(&[("interact", &["T"]), ("camp", &["T"])]);
+        assert_eq!(clash.control_of(Key::Letter(b'T')), Some(Control::Interact));
+        assert_eq!(clash.keys(Control::Camp), d.keys(Control::Camp));
+        // A key taken from a control the file does not name: that control goes without it.
+        let taken = read(&[("interact", &["C"]), ("back", &["Up"])]);
+        assert_eq!(taken.control_of(Key::Letter(b'C')), Some(Control::Interact));
+        assert_eq!(taken.keys(Control::Camp), [None, None]);
+        assert_eq!(taken.keys(Control::Back), [Some(Key::Up), None]);
+        assert_eq!(
+            taken.keys(Control::Forward),
+            [Some(Key::Letter(b'W')), None],
+            "the first default stays, the second was taken"
+        );
+        // Two controls may trade keys.
+        let traded = read(&[("interact", &["C"]), ("camp", &["R"])]);
+        assert_eq!(
+            traded.control_of(Key::Letter(b'C')),
+            Some(Control::Interact)
+        );
+        assert_eq!(traded.control_of(Key::Letter(b'R')), Some(Control::Camp));
+        for table in [odd, clash, taken, traded] {
+            let mut seen = Vec::new();
+            for control in Control::ALL {
+                for key in table.keys(control).into_iter().flatten() {
+                    assert!(!seen.contains(&key), "{key:?} twice");
+                    seen.push(key);
+                }
+            }
+        }
     }
 }
