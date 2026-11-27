@@ -43,6 +43,10 @@ pub enum Action {
     Log,
     /// Open the pause: save, load, the log, leave.
     Menu,
+    /// Lock the run on, or off (owner, 2026-11-27): the mouse's way to run.
+    Run,
+    /// A hop of the view.
+    Jump,
 }
 
 impl Action {
@@ -61,6 +65,8 @@ impl Action {
             Action::Actions => ("Actions", Some(Bind::Actions)),
             Action::Log => ("Log", Some(Bind::Log)),
             Action::Menu => ("Menu  Esc", None),
+            Action::Run => ("Run", Some(Bind::Run)),
+            Action::Jump => ("Jump", Some(Bind::Jump)),
         }
     }
 
@@ -85,7 +91,8 @@ impl Action {
 }
 
 /// The movement pad's rows, top to bottom, bottom left.
-const PAD: [&[Action]; 2] = [
+const PAD: [&[Action]; 3] = [
+    &[Action::Run, Action::Jump],
     &[Action::TurnLeft, Action::Forward, Action::TurnRight],
     &[Action::StrafeLeft, Action::Back, Action::StrafeRight],
 ];
@@ -344,6 +351,8 @@ fn press(
             Action::TurnLeft => intent.pending_turn += FRAC_PI_2,
             Action::TurnRight => intent.pending_turn -= FRAC_PI_2,
             Action::Level => intent.level = true,
+            Action::Run => intent.run_lock = !intent.run_lock,
+            Action::Jump => intent.jump = true,
             Action::Camp => screens.nav.toggle(ScreenId::Camp, Some(&session.views)),
             Action::Actions => screens.nav.toggle(ScreenId::Actions, Some(&session.views)),
             Action::Log => screens.nav.toggle(ScreenId::Log, Some(&session.views)),

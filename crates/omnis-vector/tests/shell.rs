@@ -233,3 +233,164 @@ fn the_views_are_the_world_s_after_every_frame() {
     }
     assert!(fought, "the fight ran");
 }
+
+/// Frames of W held, with Shift or not: how far the pose went, the cells crossed and the
+/// minutes they cost.
+fn walked(run_percent: Option<u16>, shift: bool, frames: usize) -> (f32, u16, i64) {
+    use omnis_vector::shell::settings::Current;
+    let mut app = app();
+    app.update();
+    if let Some(percent) = run_percent {
+        app.world_mut().resource_mut::<Current>().0.run_speed = percent;
+    }
+    let (start, pose, clock) = {
+        let session = app.world().resource::<Session>();
+        let clock = session.world.party_clock().elapsed;
+        (session.world.position, session.pose, clock)
+    };
+    let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+    keys.press(KeyCode::KeyW);
+    if shift {
+        keys.press(KeyCode::ShiftLeft);
+    }
+    for _ in 0..frames {
+        app.update();
+    }
+    let session = app.world().resource::<Session>();
+    assert_eq!(
+        (session.binder.refusals, session.binder.disagreements),
+        (0, 0)
+    );
+    let cells = start.y - session.world.position.y;
+    let minutes = session.world.party_clock().elapsed - clock;
+    (pose.z - session.pose.z, cells, minutes)
+}
+
+/// Left Shift runs: the pose covers the settings' multiple of the walk's distance in the same
+/// time, and each cell crossed costs the minutes it always did (owner, 2026-11-27: "no fatigue
+/// or mechanical change, just a temporal adjustment").
+#[test]
+fn left_shift_runs_by_the_settings_speed_and_a_step_costs_what_it_did() {
+    let (walk, walk_cells, walk_minutes) = walked(None, false, 40);
+    assert!(walk > 0.0 && walk_cells > 0);
+    let (run, run_cells, run_minutes) = walked(None, true, 40);
+    assert!(
+        (run / walk - 2.0).abs() < 0.05,
+        "twice by default: {run} to {walk}"
+    );
+    assert!(run_cells > walk_cells);
+    assert_eq!(
+        run_minutes * i64::from(walk_cells),
+        walk_minutes * i64::from(run_cells),
+        "the same minutes a cell"
+    );
+    let (fast, ..) = walked(Some(300), true, 40);
+    assert!(
+        (fast / walk - 3.0).abs() < 0.08,
+        "three times: {fast} to {walk}"
+    );
+    let (same, ..) = walked(Some(300), false, 40);
+    assert!((same - walk).abs() < 1e-4, "the speed is the run's only");
+}
+
+fn intent(app: &App) -> &omnis_vector::shell::movement::Intent {
+    app.world()
+        .resource::<omnis_vector::shell::movement::Intent>()
+}
+
+/// The run lock: its key (Caps Lock) keeps the party running until it is struck again, when the
+/// settings allow it, and the Run button does the same for the mouse. Caps Lock on macOS is
+/// told as held while its light is on, so there the key coming up is the second strike.
+#[test]
+fn the_run_lock_holds_the_run_by_its_key_and_by_the_button() {
+    use omnis_vector::shell::settings::Current;
+    let mut app = app();
+    app.update();
+    assert!(!intent(&app).running());
+    key(&mut app, KeyCode::CapsLock, ButtonState::Pressed);
+    app.update();
+    assert!(intent(&app).run_lock && intent(&app).running(), "locked on");
+    app.update();
+    assert!(intent(&app).run_lock, "and it stays");
+    key(&mut app, KeyCode::CapsLock, ButtonState::Released);
+    app.update();
+    assert_eq!(
+        intent(&app).run_lock,
+        !cfg!(target_os = "macos"),
+        "the key coming up is a strike on macOS only"
+    );
+    if intent(&app).run_lock {
+        key(&mut app, KeyCode::CapsLock, ButtonState::Pressed);
+        app.update();
+        key(&mut app, KeyCode::CapsLock, ButtonState::Released);
+        app.update();
+    }
+    assert!(!intent(&app).run_lock, "struck again: off");
+    // The button, for the mouse.
+    set(&mut app, &Action::Run, Pointing::Press);
+    app.update();
+    set(&mut app, &Action::Run, Pointing::Rest);
+    app.update();
+    assert!(intent(&app).run_lock, "the button locks it");
+    set(&mut app, &Action::Run, Pointing::Press);
+    app.update();
+    set(&mut app, &Action::Run, Pointing::Rest);
+    app.update();
+    assert!(!intent(&app).run_lock, "and unlocks it");
+    // With the setting off, the key does nothing.
+    app.world_mut().resource_mut::<Current>().0.caps_run_lock = false;
+    key(&mut app, KeyCode::CapsLock, ButtonState::Pressed);
+    app.update();
+    assert!(!intent(&app).run_lock, "the setting is off");
+}
+
+/// Space, or the Jump button, hops the view: the eye lifts and comes back down, and the party
+/// stands where it stood. Under reduced motion there is no hop.
+#[test]
+fn a_jump_lifts_the_eye_and_moves_nothing() {
+    use omnis_vector::look::{JUMP_HEIGHT, JUMP_SECS};
+    use omnis_vector::shell::movement::View;
+    use omnis_vector::shell::settings::Current;
+    let lift = |app: &App| app.world().resource::<View>().lift();
+    let place = |app: &App| {
+        let session = app.world().resource::<Session>();
+        (session.world.position, session.pose)
+    };
+    let hop = |app: &mut App, button: bool| {
+        if button {
+            set(app, &Action::Jump, Pointing::Press);
+            app.update();
+            set(app, &Action::Jump, Pointing::Rest);
+        } else {
+            key(app, KeyCode::Space, ButtonState::Pressed);
+            app.update();
+            key(app, KeyCode::Space, ButtonState::Released);
+        }
+    };
+    for button in [false, true] {
+        let mut app = app();
+        app.update();
+        let before = place(&app);
+        assert_eq!(lift(&app), 0.0);
+        hop(&mut app, button);
+        let mut top: f32 = 0.0;
+        // A frame is 16 ms: the hop is over well inside forty.
+        let frames = 40;
+        const { assert!(JUMP_SECS < 0.016 * 30.0) };
+        for _ in 0..frames {
+            app.update();
+            top = top.max(lift(&app));
+        }
+        assert!(top > JUMP_HEIGHT * 0.9, "it rose: {top} (button {button})");
+        assert_eq!(lift(&app), 0.0, "and landed");
+        assert_eq!(place(&app), before, "the party stands where it stood");
+    }
+    let mut app = app();
+    app.update();
+    app.world_mut().resource_mut::<Current>().0.reduced_motion = true;
+    hop(&mut app, false);
+    for _ in 0..10 {
+        app.update();
+        assert_eq!(lift(&app), 0.0, "no hop under reduced motion");
+    }
+}

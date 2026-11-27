@@ -2,8 +2,8 @@
 
 **2026-11-27, evening.** Combat in feet is closed and every part confirmed by the owner. **Current work:
 `tasks/plans/standard-controls.md`** (approved; TODO "Standard mouse and keyboard controls"), six commits,
-client only. Read the plan first: it holds the owner's answers and the "said plainly" list. Step 1 is next
-unless ticked in TODO: `src/bindings.rs` (`Control`, `Key`, `Bindings`), then `shell/movement.rs::read_input`
+client only. Read the plan first: it holds the owner's answers and the "said plainly" list. **Step 1 is committed (`90c214c7`): `bindings.rs`, `shell/keys.rs`, `Prefs.keys`; step 2 (run, jump) is next.**
+Step 1 was: `src/bindings.rs` (`Control`, `Key`, `Bindings`), then `shell/movement.rs::read_input`
 and `grab_cursor` (Space no longer releases the look), `shell/loot.rs::action_keys` (R = default action else
 Actions; C = camp; Shift+Space gone), `shell/screen.rs::route`, `shell/controls.rs::Action::label` (hints from
 the table). Tests of the old keys in `tests/{actions,shell,overlay}.rs` are rewritten, not deleted.

@@ -1175,8 +1175,14 @@ the documentation alone.
         frees the pointer, Shift+Space gone, Actions has no key (right click, its button). Jump, Run
         and RunLock are in the table and do nothing until step 2; the file and the settings rows are
         step 5. 15 mutants, all caught after one test was added (a rebound movement key).
-  - [ ] 2. Run (pose speed only; `run_speed` 150/200/300/400, `caps_run_lock`) and jump (the eye only);
-        Run and Jump buttons.
+  - [x] 2. Run and jump (2026-11-27). Run: `movement::advance` multiplies the pose's speed by
+        `Prefs.run_speed` (150, 200, 300 or 400 percent; default 200) while the Run key is held or
+        `Intent.run_lock` is on; a step costs what it did. The lock: the RunLock key when
+        `Prefs.caps_run_lock` (Caps Lock on macOS strikes on either edge, `lock_pressed`), and a Run
+        button; the HUD says "Run locked on". Jump: `look::jump_lift`, `View.jump`, added to the
+        camera's height in `render::follow` and to the aim's eye; none under reduced motion; a Jump
+        button. Two rows in Settings. 17 mutants caught. Caps Lock's reporting on macOS is from
+        memory of the windowing layer, not proved: the owner's try decides.
   - [ ] 3. The cursor: circle and dot; two rings (blue inner clockwise, yellow outer counter-clockwise)
         wherever a left click does something; at the centre under mouse look.
   - [ ] 4. Pointing at things in reach (`aim::Aim`: pile, object, door, group); a click and R act on it;

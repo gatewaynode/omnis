@@ -34,6 +34,30 @@ pub fn level(pitch: f32, dt: f32, snap: bool) -> f32 {
     if next.abs() < 1e-3 { 0.0 } else { next }
 }
 
+/// How long a jump lasts, in seconds.
+pub const JUMP_SECS: f32 = 0.36;
+/// How high a jump lifts the eye at its top, in cells.
+pub const JUMP_HEIGHT: f32 = 0.3;
+
+/// How far a jump has lifted the eye `since` seconds after it began: up and down once, from the
+/// ground back to the ground (owner, 2026-11-27: "no functionality yet, just the animation of
+/// view"). Nothing before it and nothing after.
+#[must_use]
+pub fn jump_lift(since: f32) -> f32 {
+    let share = since / JUMP_SECS;
+    if !(0.0..=1.0).contains(&share) {
+        return 0.0;
+    }
+    4.0 * JUMP_HEIGHT * share * (1.0 - share)
+}
+
+/// A jump `dt` seconds on: the time since it began, or none when it has landed.
+#[must_use]
+pub fn jump_on(since: f32, dt: f32) -> Option<f32> {
+    let next = since + dt;
+    (next < JUMP_SECS).then_some(next)
+}
+
 /// When a step returns the view to level.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub enum LevelOnStep {

@@ -46,6 +46,20 @@ pub struct Intent {
     pub tilt: f32,
     /// Return the view to level now (Home, the Level button).
     pub level: bool,
+    /// The run's key is held this frame.
+    pub run: bool,
+    /// The run is locked on (the run lock's key, the Run button) until it is pressed again.
+    pub run_lock: bool,
+    /// A jump was asked for this frame (its key, the Jump button).
+    pub jump: bool,
+}
+
+impl Intent {
+    /// Whether the party runs this frame.
+    #[must_use]
+    pub const fn running(&self) -> bool {
+        self.run || self.run_lock
+    }
 }
 
 /// Where the head looks, up or down, beside the pose and never in it (`look`, M8.5 step 4b):
@@ -56,9 +70,20 @@ pub struct View {
     pub pitch: f32,
     /// Easing back to level after a step.
     pub levelling: bool,
+    /// A jump under way: the seconds since it began (`look::jump_lift`). The eye's alone: the
+    /// pose, the binder and the simulation never see it.
+    pub jump: Option<f32>,
     /// The map and pose the last frame left, so a jump made elsewhere (a load, a new game, a
     /// teleport from the debug panel) starts the view level.
     seen: Option<(MapId, Pose)>,
+}
+
+impl View {
+    /// How far a jump lifts the eye now, in cells.
+    #[must_use]
+    pub fn lift(&self) -> f32 {
+        self.jump.map_or(0.0, crate::look::jump_lift)
+    }
 }
 
 /// Whether a mouse look that a screen took the pointer from is to come back.
@@ -192,6 +217,18 @@ fn grab_cursor(
     }
 }
 
+/// Whether the run lock's key was struck this frame. Caps Lock on macOS is told as held while
+/// its light is on (down when it comes on, up when it goes off), so there either edge is a
+/// strike; every other key, and Caps Lock elsewhere, strikes when it goes down.
+fn lock_pressed(keys: &ButtonInput<KeyCode>, table: &crate::bindings::Bindings) -> bool {
+    let bound = table.keys(Control::RunLock);
+    bound.iter().flatten().any(|key| {
+        let code = super::keys::code(*key);
+        let latching = cfg!(target_os = "macos") && code == KeyCode::CapsLock;
+        keys.just_pressed(code) || (latching && keys.just_released(code))
+    })
+}
+
 /// Keys and mouse to `Intent`, each key by the table of the settings (`bindings`). Buttons add
 /// to it in the HUD's systems, which run first.
 fn read_input(
@@ -200,7 +237,7 @@ fn read_input(
     mouse: Option<Res<AccumulatedMouseMotion>>,
     mut intent: ResMut<Intent>,
 ) {
-    let table = current.map(|c| c.0.keys).unwrap_or_default();
+    let (table, lock) = current.map_or_else(Default::default, |c| (c.0.keys, c.0.caps_run_lock));
     let axis = |plus, minus| super::keys::axis(&keys, &table, plus, minus);
     let pressed = |control| super::keys::just_pressed(&keys, &table, control);
     let forward = axis(Control::Forward, Control::Back);
@@ -224,6 +261,13 @@ fn read_input(
     }
     if pressed(Control::Level) {
         intent.level = true;
+    }
+    intent.run = super::keys::pressed(&keys, &table, Control::Run);
+    if lock && lock_pressed(&keys, &table) {
+        intent.run_lock = !intent.run_lock;
+    }
+    if pressed(Control::Jump) {
+        intent.jump = true;
     }
     if intent.looking
         && let Some(mouse) = mouse
@@ -291,7 +335,19 @@ fn advance(
         .unwrap_or(1)
         .max(1);
     #[allow(clippy::cast_precision_loss)]
-    let speed = BASE_SPEED / terrain_minutes as f32;
+    let walk = BASE_SPEED / terrain_minutes as f32;
+    // A run is the walk, faster (owner, 2026-11-27: "no fatigue or mechanical change, just a
+    // temporal adjustment"): each step still costs its minutes in the engine.
+    let speed = if intent.running() {
+        walk * f32::from(current.0.run_speed) / 100.0
+    } else {
+        walk
+    };
+    // A jump lifts the eye and nothing else; under reduced motion there is none.
+    view.jump = match view.jump {
+        Some(since) => crate::look::jump_on(since, dt),
+        None => (intent.jump && !snap).then_some(0.0),
+    };
     let yaw = yaw_delta(&mut intent, dt, snap);
     if session.views.fallen() {
         // The notice offers a restart; a fallen party does not walk on.
@@ -326,6 +382,7 @@ fn advance(
     }
     *intent = Intent {
         pending_turn: intent.pending_turn,
+        run_lock: intent.run_lock,
         looking: intent.looking,
         resume: intent.resume,
         ..Intent::default()

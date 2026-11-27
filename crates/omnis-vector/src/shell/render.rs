@@ -300,20 +300,23 @@ fn follow(
     session: Res<Session>,
     lines: Res<Lines>,
     view: Res<View>,
+    mut lifted: Local<f32>,
     mut camera: Query<&mut Transform, With<ViewCamera>>,
 ) {
     let Ok(mut transform) = camera.single_mut() else {
         return;
     };
     let pose = session.pose;
+    // The eye over the ground eases; a jump's lift rides on top of it, never eased.
     let y = ease_eye(
-        transform.translation.y,
+        transform.translation.y - *lifted,
         eye(&lines.scene.ground, pose),
         time.delta_secs(),
         current.0.reduced_motion,
     );
-    *transform =
-        Transform::from_xyz(pose.x, y, pose.z).with_rotation(rotation(pose.yaw, view.pitch));
+    *lifted = view.lift();
+    *transform = Transform::from_xyz(pose.x, y + *lifted, pose.z)
+        .with_rotation(rotation(pose.yaw, view.pitch));
 }
 
 /// The camera's turn: the body's yaw, then the head's pitch (positive looks up).

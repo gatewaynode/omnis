@@ -193,6 +193,9 @@ fn status(
     if intent.looking {
         out.push_str("\nMouse look on: a click gives the pointer back");
     }
+    if intent.run_lock {
+        out.push_str("\nRun locked on");
+    }
     text.0 = out;
 }
 

@@ -8,7 +8,7 @@ use super::{
     Control, ControlId, Ctx, Effect, Forms, Kind, Panel, Payload, Row, Screen, ScreenId, Span,
 };
 use crate::look::LevelOnStep;
-use crate::settings::{Face, Prefs, Quality, SCALE_MAX, SCALE_MIN, SCALE_STEP};
+use crate::settings::{Face, Prefs, Quality, RUN_SPEEDS, SCALE_MAX, SCALE_MIN, SCALE_STEP};
 use crate::style::Role;
 
 /// One setting on the screen.
@@ -26,6 +26,10 @@ pub enum Field {
     Scale,
     /// When a step levels the view.
     Level,
+    /// How fast a run is.
+    RunSpeed,
+    /// Whether Caps Lock locks the run.
+    RunLock,
 }
 
 /// The scales offered, smallest first.
@@ -118,6 +122,21 @@ pub fn content(ctx: &Ctx, forms: &Forms) -> Screen {
                         scales().position(|s| s == d.scale).unwrap_or(0),
                     )
                 },
+                choice(
+                    Field::RunSpeed,
+                    "Run speed",
+                    RUN_SPEEDS.iter().map(|s| format!("{s}%")).collect(),
+                    RUN_SPEEDS
+                        .iter()
+                        .position(|s| *s == d.run_speed)
+                        .unwrap_or(0),
+                ),
+                choice(
+                    Field::RunLock,
+                    "Run lock key keeps running",
+                    words(&["off", "on"]),
+                    usize::from(d.caps_run_lock),
+                ),
                 Row::controls(vec![apply, Control::button(ControlId::Close, "Close")]),
             ],
         }],
@@ -148,6 +167,8 @@ pub fn apply(ctx: &Ctx, forms: &mut Forms, control: ControlId, payload: &Payload
                 Field::Quality => d.quality = step(&Quality::ALL, d.quality, payload),
                 Field::Font => d.font = step(&Face::ALL, d.font, payload),
                 Field::Level => d.level_on_step = step(&LevelOnStep::ALL, d.level_on_step, payload),
+                Field::RunSpeed => d.run_speed = step(&RUN_SPEEDS, d.run_speed, payload),
+                Field::RunLock => d.caps_run_lock = step(&[false, true], d.caps_run_lock, payload),
                 Field::Scale => {
                     let all: Vec<u16> = scales().collect();
                     d.scale = step(&all, d.scale, payload);

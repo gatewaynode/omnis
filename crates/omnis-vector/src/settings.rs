@@ -119,7 +119,14 @@ pub struct Prefs {
     pub level_on_step: LevelOnStep,
     /// Which keys do what while exploring.
     pub keys: crate::bindings::Bindings,
+    /// How fast a run is, in percent of the walk: one of [`RUN_SPEEDS`].
+    pub run_speed: u16,
+    /// Whether the run lock's key (Caps Lock) keeps the party running.
+    pub caps_run_lock: bool,
 }
+
+/// The run speeds offered, in percent of the walk.
+pub const RUN_SPEEDS: [u16; 4] = [150, 200, 300, 400];
 
 impl Default for Prefs {
     fn default() -> Prefs {
@@ -131,6 +138,8 @@ impl Default for Prefs {
             scale: 100,
             level_on_step: LevelOnStep::Unlocked,
             keys: crate::bindings::Bindings::default(),
+            run_speed: 200,
+            caps_run_lock: true,
         }
     }
 }
@@ -176,6 +185,8 @@ struct File {
     font: String,
     scale: i64,
     level_on_step: String,
+    run_speed: i64,
+    caps_run_lock: bool,
 }
 
 impl Default for File {
@@ -193,6 +204,8 @@ impl From<Prefs> for File {
             font: p.font.word().to_owned(),
             scale: i64::from(p.scale),
             level_on_step: p.level_on_step.word().to_owned(),
+            run_speed: i64::from(p.run_speed),
+            caps_run_lock: p.caps_run_lock,
         }
     }
 }
@@ -217,6 +230,12 @@ impl From<File> for Prefs {
                 .find(|l| l.word() == f.level_on_step)
                 .unwrap_or(d.level_on_step),
             keys: d.keys,
+            // A speed that is not one of those offered is the default.
+            run_speed: RUN_SPEEDS
+                .into_iter()
+                .find(|s| i64::from(*s) == f.run_speed)
+                .unwrap_or(d.run_speed),
+            caps_run_lock: f.caps_run_lock,
         }
     }
 }
@@ -294,6 +313,8 @@ mod tests {
             font: "inter".to_owned(),
             scale: 150,
             level_on_step: "never".to_owned(),
+            run_speed: 200,
+            caps_run_lock: true,
         });
         assert_eq!(
             p,
@@ -304,7 +325,7 @@ mod tests {
                 font: Face::Inter,
                 scale: 150,
                 level_on_step: LevelOnStep::Never,
-                keys: crate::bindings::Bindings::default(),
+                ..Prefs::default()
             }
         );
     }

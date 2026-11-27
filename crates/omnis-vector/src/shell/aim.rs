@@ -104,7 +104,8 @@ impl Seen<'_, '_> {
         let (_, ground) = floor.0.as_ref()?;
         let pose = session.pose;
         let eye = Eye {
-            at: [pose.x, eye(ground, pose), pose.z],
+            // With a jump's lift, so the pointer stays on what the picture shows.
+            at: [pose.x, eye(ground, pose) + self.view.lift(), pose.z],
             yaw: pose.yaw,
             pitch: self.view.pitch,
             fov: FOV,

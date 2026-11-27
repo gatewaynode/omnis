@@ -70,6 +70,8 @@ fn the_settings_written_read_back() {
         font: Face::Alegreya,
         scale: 150,
         level_on_step: LevelOnStep::Never,
+        run_speed: 300,
+        caps_run_lock: false,
         ..Prefs::default()
     };
     prefs::write(Path::new("."), &s.0, p).expect("written");
@@ -501,4 +503,48 @@ fn a_scale_larger_than_the_window_holds_says_how_far_it_fits() {
         ..Prefs::default()
     });
     assert_eq!(note(&forms), None);
+}
+
+/// The run's speed is one of those offered and the lock's switch a plain yes or no: an older
+/// file has the defaults, a speed not offered is the default, and the two rows step.
+#[test]
+fn the_run_s_speed_and_lock_read_leniently_and_step_on_the_screen() {
+    use omnis_vector::settings::RUN_SPEEDS;
+    let s = Scratch::new("run");
+    s.write("(reduced_motion: true)");
+    let old = read(&s).0;
+    assert_eq!((old.run_speed, old.caps_run_lock), (200, true), "no keys");
+    s.write("(run_speed: 175, caps_run_lock: false)");
+    let odd = read(&s).0;
+    assert_eq!(
+        (odd.run_speed, odd.caps_run_lock),
+        (200, false),
+        "175 is not offered"
+    );
+    s.write("(run_speed: 400)");
+    assert_eq!(read(&s).0.run_speed, 400);
+
+    let data = common::data();
+    let ctx = title_ctx(&data, Prefs::default());
+    let mut forms = Forms::default();
+    let mut press = |field, payload: &Payload| {
+        screen::apply(
+            ScreenId::Settings,
+            &ctx,
+            &mut forms,
+            ControlId::Setting(field),
+            payload,
+            0,
+        )
+        .expect("the choice steps");
+        forms.settings.expect("a draft")
+    };
+    let mut seen = Vec::new();
+    for _ in 0..RUN_SPEEDS.len() {
+        seen.push(press(Field::RunSpeed, &Payload::Right).run_speed);
+    }
+    assert_eq!(seen, [300, 400, 150, 200], "round, from the default");
+    assert_eq!(press(Field::RunSpeed, &Payload::Left).run_speed, 150);
+    assert!(!press(Field::RunLock, &Payload::Right).caps_run_lock);
+    assert!(press(Field::RunLock, &Payload::Right).caps_run_lock);
 }

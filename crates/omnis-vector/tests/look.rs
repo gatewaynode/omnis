@@ -271,3 +271,31 @@ fn a_new_game_starts_level() {
     app.update();
     assert_eq!(pitch(&app), 0.0);
 }
+
+/// A jump lifts the eye once, up and down, and is nothing before or after.
+#[test]
+fn a_jump_rises_once_and_lands() {
+    use omnis_vector::look::{JUMP_HEIGHT, JUMP_SECS, jump_lift, jump_on};
+    assert_eq!(jump_lift(0.0), 0.0);
+    assert_eq!(jump_lift(-0.1), 0.0);
+    assert_eq!(jump_lift(JUMP_SECS + 0.01), 0.0);
+    assert!(jump_lift(JUMP_SECS).abs() < 1e-6);
+    assert!(
+        (jump_lift(JUMP_SECS / 2.0) - JUMP_HEIGHT).abs() < 1e-6,
+        "the top"
+    );
+    let mut last = 0.0;
+    let mut falling = false;
+    for i in 1..=100u8 {
+        let lift = jump_lift(JUMP_SECS * f32::from(i) / 100.0);
+        assert!((0.0..=JUMP_HEIGHT + 1e-6).contains(&lift));
+        if lift < last {
+            falling = true;
+        }
+        assert!(!falling || lift <= last, "one rise, one fall");
+        last = lift;
+    }
+    assert!(falling);
+    assert_eq!(jump_on(0.0, 0.1), Some(0.1));
+    assert_eq!(jump_on(JUMP_SECS - 0.01, 0.1), None, "landed");
+}
