@@ -1241,8 +1241,14 @@ the documentation alone.
   `tasks/plans/actions-on-the-bus.md` (B). The owner's choices: a during-hook adds to the action;
   entering a cell is on the bus by the cell's topic; first users are traps, plates and linked objects,
   noticing, character hooks, and combat. This reverses the 2026-10-06 "veto: not designed now" note.
-  - [ ] 1. A command is all or nothing: `apply` restores the world on an error. Measure the snapshot
-        first and report the number before building.
+  - [x] 1. A command is all or nothing (2026-11-28): `apply` keeps the world before the command,
+        without its records (log, journal, bases, archive, migrations), and puts it back on any
+        rejection (`apply.rs::Kept`). Measured first: the copy is 5 to 6 microseconds on the golden
+        replays' worlds against 35 to 45 for a step or a turn (`tests/measure/snapshot.rs`, run
+        deliberately). `tests/atomic.rs` plays the replays with one rule broken at a time (the
+        step's encounter check, a rest's ambush, a fight's attack, damage and turn budget): every
+        refusal leaves `world == before`. Six mutants caught. Not covered by a replay: a cast's
+        failure after its points are paid (no replay casts); the restore is the same code.
   - [ ] 2. The bus can be asked: `Verdict`, `judge`, `ask`, `parent` in `omnis-bus`.
   - [ ] 3. One writer for each important change (B1): flags (+`FlagChanged`), doors, object state,
         movement, gold, items, progression, down and death.

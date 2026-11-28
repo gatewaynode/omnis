@@ -3,6 +3,7 @@
 //! Kept apart in `Cargo.toml`: `measure`.
 
 mod api_views;
+mod atomic;
 mod beings;
 mod breaking;
 mod breaking_doors;

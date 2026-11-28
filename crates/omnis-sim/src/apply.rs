@@ -18,7 +18,69 @@ use omnis_data::{Data, Join, MapData, RegionKind};
 
 /// Apply one command. A `Rejection` leaves the world unchanged; every `Ok` advances `turn`,
 /// appends the events to the log, and ends with what the party now sees.
+///
+/// All or nothing (universal hooks, step 1, 2026-11-28): the world is kept before the command
+/// and put back when it is refused, so a refusal that comes after the command began to change
+/// things (a rule that fails part-way, and from step 4 a hook) changes nothing.
 pub fn apply(world: &mut World, data: &Data, command: Command) -> Result<Vec<Event>, Rejection> {
+    let kept = Kept::of(world);
+    let result = run(world, data, command);
+    if result.is_err() {
+        kept.restore(world);
+    }
+    result
+}
+
+/// The world as it was before a command, without its records: the log, the journal, the bases,
+/// the archive and the migrations are written only by a command that succeeds, and the log
+/// alone would make the copy many times the size.
+struct Kept(World);
+
+impl Kept {
+    fn of(world: &mut World) -> Kept {
+        let records = Records::take(world);
+        let kept = Kept(world.clone());
+        records.give(world);
+        kept
+    }
+
+    fn restore(self, world: &mut World) {
+        let records = Records::take(world);
+        *world = self.0;
+        records.give(world);
+    }
+}
+
+/// What a refused command never touches, taken out of the world for a moment.
+struct Records {
+    log: Vec<crate::log::Logged>,
+    journal: crate::journal::Journal,
+    origin: Option<save::Bases>,
+    archive: Vec<save::Archived>,
+    migrated: Vec<save::Migrated>,
+}
+
+impl Records {
+    fn take(world: &mut World) -> Records {
+        Records {
+            log: core::mem::take(&mut world.log),
+            journal: core::mem::take(&mut world.journal),
+            origin: world.origin.take(),
+            archive: core::mem::take(&mut world.archive),
+            migrated: core::mem::take(&mut world.migrated),
+        }
+    }
+
+    fn give(self, world: &mut World) {
+        world.log = self.log;
+        world.journal = self.journal;
+        world.origin = self.origin;
+        world.archive = self.archive;
+        world.migrated = self.migrated;
+    }
+}
+
+fn run(world: &mut World, data: &Data, command: Command) -> Result<Vec<Event>, Rejection> {
     let held = Held::of(world, data);
     let mut events = Vec::new();
     match (&world.mode, &command) {

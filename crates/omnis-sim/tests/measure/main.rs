@@ -17,6 +17,7 @@ mod common;
 mod boss;
 mod budget;
 mod clear;
+mod snapshot;
 
 use common::{data, encounter, party_of, reachable_stack};
 use omnis_core::{Facing, Position};
