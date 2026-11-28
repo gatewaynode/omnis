@@ -520,6 +520,13 @@ fn a_broken_door_is_rebuilt_shut_and_a_fallen_doorway_is_cleared_first() {
         "{events:?}"
     );
     assert_eq!(wear(&fixed, &data), (0, false, false));
+    let shuts = |events: &[Event]| {
+        events
+            .iter()
+            .filter(|e| matches!(e, Event::Door { open: false, .. }))
+            .count()
+    };
+    assert_eq!(shuts(&events), 0, "it was shut already: {events:?}");
     // Broken, opened before it broke: two timber, and it is hung shut.
     apply(&mut world, &data, Command::Door).expect("it opens");
     hurt_door(&mut world, &data, true);
@@ -533,8 +540,27 @@ fn a_broken_door_is_rebuilt_shut_and_a_fallen_doorway_is_cleared_first() {
     );
     give(&mut world, &data, WIZARD, TIMBER, 2);
     let before = world.party_clock().elapsed;
-    let (mut fixed, _) = outcome(&world, &data, &door(TORCH), true);
+    let (mut fixed, events) = outcome(&world, &data, &door(TORCH), true);
     assert_eq!(fixed.party_clock().elapsed, before + 60);
+    // The shutting is told as any other (one writer for a door's state).
+    assert_eq!(shuts(&events), 1, "{events:?}");
+    let told = events
+        .iter()
+        .position(|e| matches!(e, Event::DoorRepaired { .. }))
+        .expect("repaired");
+    assert!(
+        matches!(
+            events.get(told + 1),
+            Some(Event::Door {
+                x: 6,
+                y: 3,
+                facing: Facing::South,
+                open: false,
+                ..
+            })
+        ),
+        "after the repair it follows from: {events:?}"
+    );
     assert_eq!(wear(&fixed, &data), (0, false, false));
     let shut = EdgeView::Door {
         open: false,

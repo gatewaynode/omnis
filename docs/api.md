@@ -999,7 +999,7 @@ verb for logs (`party`, `item`, `cast`, `dev` for those without a word of their 
 | `Moved` | `from`, `to` (`Place`) | The party moved, possibly through a portal. A portal, a stair or a hole gives two: onto the tile, then to its far end. |
 | `Blocked` | `reason` (`Wall`, `ClosedDoor`, `Rubble`, `Impassable`, `MapEdge`, `Cliff`, `NoGround`, `Object`) | A step did not happen; the turn was taken. `Cliff`: the height difference is more than the entered terrain's `climb`, up or down, and the edge is not a ramp. `NoGround`: the tile ahead has no ground on the party's level. `Object`: an object's footprint stands in the step's path (centre to centre, half a cell wide), in either cell. `Rubble`: a doorway that fell in. |
 | `Visible` | `tiles` (`[{x, y, depth, offset}]`) | What the party perceives after the command, nearest first. |
-| `Door` | `map` (id), `level` (left out when 0), `x`, `y`, `facing`, `open` | A door on the party's tile, on edge `facing`, changed state. |
+| `Door` | `map` (id), `level` (left out when 0), `x`, `y`, `facing`, `open` | A door on edge `facing` of the tile was opened or shut: by `Door` (the party's tile), by mage hand, or hung shut by a repair of a door that was open when it broke (after `DoorRepaired`). |
 | `Message` | `key` (`MessageKey`: `NothingHere`) | A message for the player; text under `sim:message:<name>`. |
 | `PartyChanged` | | Members or their order changed. |
 | `TimeAdvanced` | `holder` (`"party:0"` or a region id), `minutes`, `day_rolled` | A clock advanced. |
@@ -1314,6 +1314,9 @@ As of protocol 2:
 
 Additive (§13), so `PROTOCOL` stays 2:
 
+- 2026-11-28 (actions on the bus, step B1, doors): a repair or a mend that hangs shut a door which was
+  open when it broke now tells it, `Door { open: false }` straight after `DoorRepaired` (it used to shut
+  silently). A door's open or shut has one writer in the engine. No new event, no new field.
 - 2026-11-28 (actions on the bus, step B1, flags; `tasks/plans/actions-on-the-bus.md`): event
   `FlagChanged { flag, from, to }` (89 events), additive. A flag now has one writer: setting a flag to
   the value it has, or an unset flag to 0, changes nothing (it used to store the 0) and raises nothing.

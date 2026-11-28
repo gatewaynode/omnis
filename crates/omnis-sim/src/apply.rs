@@ -528,6 +528,8 @@ fn door(world: &mut World, data: &Data, events: &mut Vec<Event>) -> Result<(), R
 }
 
 /// Open a closed door or close an open one on the edge of the tile `at` faces, with the event.
+/// The one writer of a door's open or shut in the engine (actions on the bus, B1): whoever
+/// changes it, the change is told.
 pub(crate) fn toggle_door(world: &mut World, data: &Data, at: Position, events: &mut Vec<Event>) {
     let Position {
         map,

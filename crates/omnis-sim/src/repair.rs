@@ -253,9 +253,7 @@ pub(crate) fn restore(
             let level = thing.level;
             let state = world.map_state(map);
             state.wear_door(level, edge, |w| *w = crate::world::DoorWear::default());
-            if state.door_open(level, x, y, facing) {
-                state.toggle_door(level, x, y, facing);
-            }
+            let open = state.door_open(level, x, y, facing);
             events.push(Event::DoorRepaired {
                 map: name,
                 level,
@@ -265,6 +263,16 @@ pub(crate) fn restore(
                 by,
                 mended,
             });
+            if open {
+                let at = omnis_core::Position {
+                    map,
+                    level,
+                    x,
+                    y,
+                    facing,
+                };
+                crate::apply::toggle_door(world, data, at, events);
+            }
         }
     }
 }

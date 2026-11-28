@@ -268,16 +268,16 @@ pub enum Event {
         /// Every visible tile, nearest first.
         tiles: Vec<SeenTile>,
     },
-    /// A door changed state.
+    /// A door was opened or shut: by the party, by mage hand, or hung shut by a repair.
     Door {
         /// The map's string id.
         map: String,
         /// The level (M8.5 step 1b); unwritten when it is the ground.
         #[serde(default, skip_serializing_if = "Level::is_ground")]
         level: Level,
-        /// The tile the party stands on.
+        /// The tile whose edge it is: the party's own, or the one a spell or a repair named.
         x: u16,
-        /// The tile the party stands on.
+        /// That tile.
         y: u16,
         /// The edge the door is on.
         facing: Facing,

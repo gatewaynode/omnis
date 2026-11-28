@@ -1262,7 +1262,9 @@ the documentation alone.
           the dev command); new event `FlagChanged { flag, from, to }` (89 events). Said: setting
           a flag to the value it has, or an unset flag to 0, changes nothing now (it used to
           store the 0). `tests/flags.rs`; five mutants caught.
-    - [ ] Doors (a repair hangs a door shut without telling).
+    - [x] Doors (2026-11-28): `repair::restore` shuts through `apply::toggle_door`, so a door that was
+          open when it broke tells `Door { open: false }` after `DoorRepaired`. Left as they are: the
+          save chain's move of open doors between maps' shapes (`save/chain.rs`, a load, not an action).
     - [ ] Object state (`objects::edit` stays the writer; the `once` mark, each meaning).
     - [ ] Movement (five writers of the party's place).
     - [ ] Gold, then items (moved, spent, destroyed).
