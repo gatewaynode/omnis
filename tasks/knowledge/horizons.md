@@ -112,6 +112,15 @@ expansions are designed in ARCHITECTURE §4.8 and built with their first consume
 (the first topic below a region), saved deferred signals released at a contact (M10's catch-up or event
 rumors), and pack-declared subscribers (the Rhai `Script` profile, mods). Bevy's own events stay the
 app's side.
+**The bus carries the important actions, and can be asked (owner, 2026-11-28; in hand).** "Before hooks
+may refuse or rewrite", and "Interactions with objects should be bus events", within "a clear boundary"
+kept for "future multiplayer mediation and fraud control". This reverses the 2026-10-06 note that a
+veto and ordering phases were not designed. What goes over the bus is a **deed** (who changed what:
+`docs/deeds.md`), never the events; the mechanism can be asked and has topics within topics; the engine
+raises deeds from each change's one writer and does not yet put them on the bus. Plans:
+`tasks/plans/universal-hooks.md`, `tasks/plans/actions-on-the-bus.md`. Horizons this opens, not planned:
+a saved ledger of deeds, an audit listener with limits for each account, deeds on the wire with string
+ids, and an actor that names a party or an account when there is more than one.
 **A region's catch-up waits for M10.** Reconciliation computes `delta_b` and moves the region's
 clock (ARCHITECTURE §4.4 step 4), but nothing yet runs on it: the ecosystem's catch-up, respawns and
 project progress arrive with `omnis-eco` (M10), most likely as saved deferred signals released at

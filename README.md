@@ -148,7 +148,8 @@ world of its own. The bridge exposes 49 tools: `game_status`, `world_query`, `si
 `editor_place`, `editor_edit`, `editor_undo`, `editor_redo`, `editor_save`, `editor_files`, `editor_read`, `editor_check`,
 `editor_write`, `editor_note`, `editor_note_set` and `editor_notes`, and for what the loaded packs define
 `data_kinds`, `data_list`, `data_get` and `data_text`. Each tool is an op of the simulation's JSON protocol, the engine's API for
-clients other than the Rust library (`ARCHITECTURE.md` §4.9).
+clients other than the Rust library (`ARCHITECTURE.md` §4.9). What a command changes of value is
+also listed as its deeds, for hooks and for a later mediator (`docs/deeds.md`; being built).
 
 ```sh
 cargo build -p omnis-mcp

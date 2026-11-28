@@ -23,6 +23,11 @@ section); nothing new was reported.
   `Signal::Deed`, drain after `run` in `apply.rs`, and the before-asks at the attempts (use, door, enter,
   cast, equip). Then 4d: every `journal::Change` and every change of gold, items and experience matched to
   a deed on the golden replays and the object tests; a ceiling of deeds a command; the measured cost.
+- **The concept is written up** (the owner asked before the compact): `docs/deeds.md` is the full account
+  (two records, the boundary, how deeds are made, the three phases, what is built, open points); ARCHITECTURE
+  §4.2 and §4.8, `docs/api.md` §1, §9 and §14, the README, `horizons.md` and the code map point at it.
+  `api.rs` re-exports `enact` and the deed types. Keep `docs/deeds.md`'s "What is built" tables current
+  with each family.
 - Not yet deeds and known: the bank (`service::settle`), food, the dev commands other than gold, flag
   and teleport.
 - Counts: 19 commands, 89 events, 83 rejections, SAVE_SCHEMA 9, protocol 2. Gate 1637 at this

@@ -63,7 +63,10 @@ old saves only).
   `Rejection` with `fmt_play`/`fmt_items`/`fmt_magic`), `word.rs` (script words: `Word`, `parse_script`,
   `Word::command(world, data)` turns a slot or a list row into an identity when applied), `apply.rs`
   (`match (mode, command)`; `advance()` is the only clock writer; effects pruned there),
-  `event.rs` (ids and roll traces only; `ItemPlace`, `LayerCheck`, `SensedTile`).
+  `event.rs` (ids and roll traces only; `ItemPlace`, `LayerCheck`, `SensedTile`), `deed.rs` (who
+  changed what: `Deed`, `Actor`, `Act`, `Edge`, `Thing`, and `Told`, the events and deeds together,
+  which every engine function takes as `events: &mut Told`; a writer calls `events.did(..)`;
+  `apply::enact` returns it; `docs/deeds.md`).
 - Objects (M8.5 step 2): `objects/mod.rs` (`ObjectState` in `MapState.objects` by placement id,
   written only once changed; `state_of`, `removed`, `blocks_step`, checked by `apply::landing` after
   `Cliff` as `BlockReason::Object`; re-exported as `api::object_blocks` for the client's mirror;

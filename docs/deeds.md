@@ -1,0 +1,244 @@
+# Deeds
+
+A deed is one entry in a short list, kept for each command, of **who changed what**. It is a second
+record beside the events, and it is what the signal bus carries.
+
+This document says what a deed is, where the line between a deed and an event runs, how deeds are
+made, what they are for, and what is built. The plans it comes from are
+`tasks/plans/universal-hooks.md` and `tasks/plans/actions-on-the-bus.md` (owner, 2026-11-28). The
+architecture's account is `ARCHITECTURE.md` §4.2 (commands, events, deeds) and §4.8 (the bus). The
+events themselves are listed in `docs/api.md` §9.
+
+Status: under construction. The section "What is built" says exactly how far it has come.
+
+## Two records
+
+The engine has one way in: a command is applied to the world, and what happened comes back.
+
+| | Events | Deeds |
+|---|---|---|
+| What they are | The telling of what happened | The list of who changed what |
+| For whom | A client: the screen, the log, a test of the rules | A hook on a thing, a mediator, an audit |
+| How many kinds | 89 | A few dozen when complete |
+| How many a command | As many as the telling needs (a cone of tiles, each roll) | A small fixed number |
+| What they carry | String ids, numbers, roll traces; never text | The engine's own ids, the actor, the change |
+| Saved | In the party's log | Not saved today |
+
+Events are right for a client and wrong for two other needs:
+
+- **Hooks.** A thing in the world that answers an action (a trap on a chest, a plate in the floor, a
+  ward on a door) needs something small and stable to listen for: "this chest was opened", "someone
+  came to stand in this cell". It should not have to pick that out of narration.
+- **Mediation and fraud control.** A second machine that checks what a player's machine did (a
+  multiplayer host, an audit) needs the changes that have value, each with a name on it: this
+  account's party spent this much, took this item, set this flag. It does not need 89 kinds of
+  telling, and it must not have to trust that it read them all.
+
+So the events stay exactly as they are, and the deeds are a second, much smaller record. A step
+forward tells several events (the party moved, time passed, the tiles now in sight) and is one
+deed: the party came to stand in cell (6, 4).
+
+## What a deed is
+
+```rust
+pub struct Deed {
+    pub actor: Actor,   // who did it
+    pub act: Act,       // what was done, to what
+}
+
+pub enum Actor {
+    Party,                  // the party as one: a step, a door, a purchase
+    Member(CharacterId),    // the member the command names: a caster, the one who strikes or repairs
+    Dev,                    // a dev command: an edit no rule made
+}
+
+pub enum Act {
+    Enter { map, level, x, y },
+    Door { edge, open },
+    Flag { flag, from, to },
+    Gold { by },                        // copper; gained when positive, paid when negative
+    Use { thing, verb, index, success },
+    ObjectState { thing, state },
+    // ... the list in "What is built"
+}
+```
+
+A deed names its **subject** by the engine's own ids, as the journal does:
+
+- a door is an `Edge { map, level, x, y, facing }`, the tile and the edge of it;
+- an object is a `Thing { map, id }`, its map and its placement's id;
+- a cell, a flag and a member are named by their ids in the act.
+
+The subject is what a topic on the bus is made from: a deed about this chest is heard by whoever
+listens to this chest.
+
+A deed says what **changed**, not how it was decided. The rolls, the difficulty and the text are in
+the events. Where a change has a size, the deed has it (`Gold { by: -3800 }`, `ObjectDamaged {
+amount, left }`, `Flag { from, to }`), so a reader of deeds alone can keep a ledger.
+
+## The boundary
+
+Not every action is a deed. The owner's words: "We need to be careful about putting all interaction
+through or the event listener service could become heavy. There needs to be a clear boundary."
+
+A change is a deed, and goes on the bus, only when **all three** hold:
+
+1. **It matters to someone else.** It changes saved state that has value or that another party would
+   see (ownership, wealth, progression, the shared world), or it is an attempt that a thing or a
+   person in the world could stop.
+2. **It is bounded.** It happens a small fixed number of times a command, whatever the map's size or
+   how far the party sees.
+3. **Its actor and its subject can be named**, so that a mediator can check them.
+
+| A deed, on the bus | An event only |
+|---|---|
+| Use of an object by a verb; an object's state changed, removed, damaged, broken, repaired | `Visible` (a cone of tiles every command) |
+| A door opened or shut, damaged, broken, cleared, repaired | `TimeAdvanced`, `EncounterCheck` |
+| A cell entered; a map changed; a region entered | `Check` and every roll trace |
+| A flag set | `Blocked`; a turn on the spot |
+| Gold gained or spent; an item moved, spent or destroyed | The arithmetic inside a fight (initiative, each line of damage) |
+| An approach, an opening strike, an encounter begun and cleared | Tactics, the marching order, views and queries |
+| A cast, an item used, a thing equipped or taken off | Messages and lore text |
+| A member healed, a condition set or ended, down, death | |
+| Experience and a level gained; a rest; a trade at a service | |
+| A thing noticed, and by whom | |
+| The fight's five moments (attack, missile, enemy cast, wound, cast) | |
+
+Three consequences of the rule that are easy to miss:
+
+- **Nothing changed, no deed.** A blow that takes no hit points is told (`ObjectDamaged` with
+  `amount: 0`) and is no deed. A flag set to the value it has, a purse set to what it holds: no deed.
+- **An attempt is a deed even when it fails.** A failed try at a chest spent the party's time and a
+  roll, and a trap could answer it, so `Use { success: false }` is raised.
+- **A dev edit is a deed.** It goes through the same writers and is marked by its actor, `Dev`, so an
+  audit sees it for what it is.
+
+## How deeds are made
+
+Each important change has **one writer**: one function that makes the change and tells its event.
+That was the first piece of work (plan B, step B1): a flag (`World::set_flag`), a door's open or shut
+(`apply::toggle_door`), the party's place (`apply::go`), the purse (`Party::gain`, `Party::pay`), an
+object's state (`objects::edit`), a member going down and getting up (`party::down`, `party::rise`),
+and the counted lists of items (`items::add_to`, `items::take_from`).
+
+Then **each writer raises its deed where it tells its event** (the owner's choice, 2026-11-28: "Each
+writer raises"; offered and not taken were deeds worked out from the events afterwards, and deeds
+worked out from a comparison of the world before and after). The two lists travel together in one
+value:
+
+```rust
+pub struct Told {
+    pub events: Vec<Event>,
+    pub deeds: Vec<Deed>,
+    // and the actor of the command, private
+}
+```
+
+`Told` stands where the list of events stood in every function of the engine (it reads and writes
+as that list), so a writer does both in one place:
+
+```rust
+events.push(Event::Door { map, level, x, y, facing, open });
+events.did(Act::Door { edge, open });
+```
+
+The actor is set once, from the command (`apply::actor`): the member a `Cast`, an `Attack` or a
+`Repair` names, `Dev` for a dev command, the party otherwise.
+
+Two entry points return what a command came to:
+
+- `apply(world, data, command) -> Result<Vec<Event>, Rejection>`: the events, as it always has.
+- `enact(world, data, command) -> Result<Told, Rejection>`: the events and the deeds.
+
+A command is **all or nothing** (universal hooks, step 1): the world is kept before the command and
+put back if it is refused, whenever the refusal comes. A refused command has no events and no deeds.
+
+## What deeds are for
+
+**The three phases of a hook.** The owner's model is before, during and after hooks on actions,
+characters and objects.
+
+- **Before.** While a command is validated and before anything changes, the attempt (a use of an
+  object, a door, entering a cell, a cast, an equip) is asked about on the bus. Each listener answers
+  pass, refuse (with a reason) or rewrite (another deed of the same kind in its place). The first
+  refusal ends it and the command is rejected with nothing changed. The bus has this (`omnis_bus::ask`);
+  the engine does not ask yet.
+- **During.** The engine's own resolution, then the effects of the during-hooks, in the same
+  all-or-nothing change and the same batch of events. A during-hook adds to the action; it cannot
+  refuse. A trap that should cost the party is a during-hook.
+- **After.** The deed is raised on the bus once the change is made. Listeners react, and what they
+  raise is queued one level deeper, under the bus's caps (depth 4, 64 signals a drain; the rest is
+  dropped and counted, never a panic).
+
+**Hooks are data.** A pack declares a hook on an object kind, a placement, a cell, and later an item,
+a condition or a feature: the deed it answers, the phase, its requirements and its effects, from a
+closed vocabulary checked at load. No script runs (PRD R8). A pack's hooks are worked out from the
+pack when it is loaded and are not saved; the save holds only what changes in play (a hook's `once`
+mark).
+
+**Why it stays light.** A deed with no listener costs one lookup in an ordered map for each topic in
+its chain (this thing, its kind, its cell, its map, its region; eight at most). Topics are specific,
+so only hooked things have listeners. A ceiling on the deeds a command may raise is pinned by a test
+on the golden replays, and the cost is measured.
+
+**Why it serves a mediator.** The list is short, each entry has an actor and a subject, and it is
+proven complete: a test compares every change the journal's diff of the world sees, and every change
+of gold, items and experience, against the deeds of the command that made it. A change with no deed
+fails the test. That is the property an audit relies on: nothing of value moves without a deed.
+
+**Later, designed for and not built:** a ledger of deeds kept in the save, an audit listener that
+holds each account to limits, and deeds on the wire. A deed serializes and names its actor from the
+start so that these are additions, not a redesign.
+
+## What is built
+
+As of 2026-11-28 (`omnis-sim/src/deed.rs`; tests in `crates/omnis-sim/tests/deeds.rs`).
+
+| Piece | State |
+|---|---|
+| One writer for each important change (B1) | Done |
+| A command is all or nothing | Done |
+| The bus can be asked, and topics lie within topics (`omnis-bus`) | Done; the engine asks nothing yet |
+| `Deed`, `Actor`, `Act`, `Edge`, `Thing`, `Told`; `enact` | Done |
+| Deeds raised by their writers (B2) | Part: the list below |
+| Deeds raised on the bus after a command; attempts asked before | Not yet |
+| The completeness test and the ceiling (B3) | Not yet |
+| Hooks declared by a pack | Not yet |
+
+Deeds raised today:
+
+| `Act` | Raised by | Notes |
+|---|---|---|
+| `Enter { map, level, x, y }` | `apply::go` | A step, a portal, a climb, a retreat, the dev teleport. A turn is no deed. |
+| `Door { edge, open }` | `apply::toggle_door` | By the party, by mage hand, or hung shut by a repair. |
+| `Flag { flag, from, to }` | `World::set_flag` | None when the value is the one it had. |
+| `Gold { by }` | `Party::gain`, `Party::pay` | In copper. None when the purse holds what it held. |
+| `Use { thing, verb, index, success }` | `objects::outcome` | The try; a `once` interaction that succeeded is spent. |
+| `ObjectState { thing, state }` | an interaction's `SetState` | |
+| `ObjectRemoved { thing }` | an interaction's `Remove` | |
+| `ObjectDamaged { thing, amount, left }` | `breaking` | None when the blow took nothing. |
+| `ObjectBroken { thing }` | `breaking::shatter` | The state a break sets is in this deed, not one of its own. |
+| `ObjectRepaired { thing }` | `repair::restore` | A repair by tools or the mending spell. |
+| `DoorDamaged { edge, amount, left }` | `breaking` | None when the blow took nothing. |
+| `DoorBroken { edge, collapsed }` | `breaking` | `collapsed`: the doorway fell in with it. |
+| `DoorCleared { edge }` | `breaking::clear` | |
+| `DoorRepaired { edge }` | `repair::restore` | |
+
+Not yet deeds, and on the list: items (moved, spent, destroyed, with from where to where), equip and
+unequip, an item used; an approach, an opening strike, an encounter begun and cleared; a cast; a
+rest; a trade at a service; a member healed, a condition, down, death; experience and a level; a
+thing noticed; the fight's five moments. Also not yet deeds: the bank, food, and the dev commands
+other than gold, flag and teleport.
+
+## Open points
+
+- **The actor inside a fight.** A monster's turn runs inside the member's command, so the actor must
+  change part-way through a command, and `Actor` needs a variant for a foe. Not designed yet.
+- **The ids are the engine's own.** They are cheap and make good topics, and they are not stable when
+  a pack changes. A deed on the wire or in a saved ledger needs string ids, as the events have.
+- **`Party` is a coarse actor.** With one party it is enough. For more than one, the actor must say
+  which party, or which account.
+- **Tier 2 does not carry deeds.** A JSON client gets the events only; `enact` is Rust (Tier 1) for
+  now.
+- **A rewrite is checked once.** A hook that rewrites a deed into one that another hook would rewrite
+  again is not followed further; the second form stands or is refused.

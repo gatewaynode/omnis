@@ -30,9 +30,10 @@ pub use crate::world::{Known, layer};
 pub use omnis_data::{Data, FlagScope, LoadReport, PackFingerprint, load_packs};
 
 // Commands in, events out.
-pub use crate::apply::apply;
+pub use crate::apply::{apply, enact};
 pub use crate::combat::{CombatCommand, FeatureChoice, Pay, Target};
 pub use crate::command::{Command, Rejection};
+pub use crate::deed::{Act, Actor, Deed, Edge, Thing, Told};
 pub use crate::dev::DevCommand;
 pub use crate::encounter::{EncounterChoice, EncounterSource};
 pub use crate::event::{

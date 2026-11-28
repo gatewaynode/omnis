@@ -14,7 +14,8 @@ fails when a field name on the wire carries two meanings (§4).
 Omnis's simulation (`omnis-sim`) is a deterministic, turn-based engine for an SRD 5.1 variant:
 a party of up to six walks a grid, meets monsters, fights in rounds, casts, rests, trades and
 levels. All state lives in one `World`; it changes only when a `Command` is applied, and every
-change is reported as a list of `Event`s.
+change is reported as a list of `Event`s. Beside the events a command has its **deeds**, the short
+list of who changed what of value (Tier 1 only for now; §9 and `docs/deeds.md`).
 
 The API has two tiers that share one version:
 
@@ -992,6 +993,24 @@ verb for logs (`party`, `item`, `cast`, `dev` for those without a word of their 
 `CharacterId`, a definition its string id, a place a `Place`. Most commands end with a
 `Visible` event. Groups as in ARCHITECTURE.md §4.2.
 
+**What events are, and are not.** Events are the telling of a command for a client: draw from
+them, log them, show the dice from them. They are complete as a telling and are not a ledger: do
+not work out what a party owns or has done by adding events up. A command refused returns none,
+and the world is as it was.
+
+**Deeds.** The record of who changed what is the command's deeds, a second and much shorter list
+(`docs/deeds.md`). Tier 1 has `omnis_sim::api::enact(world, data, command) -> Result<Told,
+Rejection>`: `Told.events` is what `apply` returns and `Told.deeds` is a `Vec<Deed>`, each a
+`Deed { actor, act }`. The actor is the party, the member the command names, or `Dev`. The act
+names its subject by the engine's own ids (a door is an `Edge`, an object a `Thing`) and says the
+change with its size where it has one. Only a change that matters to someone else, happens a
+bounded number of times a command and has a nameable actor and subject is a deed, so most events
+have none: of the events below, `Visible`, `TimeAdvanced`, `Check`, `Blocked`, `Message` and the
+arithmetic of a fight never will. A change that changed nothing (a blow that took no hit points)
+is told and is no deed. Deeds are being added family by family; `docs/deeds.md` lists which are
+raised. Deeds are what the engine's signal bus will carry to a pack's hooks (ARCHITECTURE.md §4.8).
+Tier 2 does not carry them yet (§14).
+
 ### Exploration and time
 
 | Event | Fields | Meaning |
@@ -1276,6 +1295,9 @@ From ARCHITECTURE.md §4.9:
 
 As of protocol 2:
 
+- **Deeds are Tier 1 only, and partial.** No op returns a command's deeds, and their ids are the
+  engine's own, not the string ids the wire uses. Not every change of value is a deed yet
+  (`docs/deeds.md`, "What is built"), so do not audit by them until that list is complete.
 - **Definitions are the author's tier.** The `data.*` ops (§7.12) answer from everything loaded,
   whatever the party has met; no op answers "what does this party know of it". Views still carry
   text keys, not text: a client resolves them with `data.text`. Text placeholders (`{ago}`) are
