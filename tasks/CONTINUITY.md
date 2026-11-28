@@ -25,7 +25,7 @@ section); nothing new was reported.
 - 4b second family done (2026-11-28): `Encounter`, `GroupCleared`, `FightBegun`, `FightEnded`, `Cast`,
   `Rest`, `Trade`, `Food` (`Party::larder`), `Bank` (`Party::banked`); `Actor::Foe(stack)` and
   `Told::acting` (member's action, stack's turn, party for the rest; a cast always its caster's).
-- **4b is done** (`Noticed { thing, by }` was the last; the fight's cues wait for step 8). **Next: 4c.** Members are done: `Joined`, `Left`, `Down`, `Up`, `Death`, `Healed`, `Condition`,
+- **4b and 4c are done** (`Noticed { thing, by }` was 4b's last; the fight's cues wait for step 8). 4c: `raise.rs` raises each heard deed after a command (`bus::topic_of`, `raise::within`/`chain`/`hearers`); **the before-asks moved to step 5** (untestable without a hook; said in the commit), and step 5 must prove the delivery too (two mutants on `raise::after` survive today). **Next: 4d** (journal diff matched to deeds on the golden replays and object tests; a ceiling of deeds a command; the measured cost), then step 5 (plan mode for its data shape is already approved in `tasks/plans/universal-hooks.md`). Members are done: `Joined`, `Left`, `Down`, `Up`, `Death`, `Healed`, `Condition`,
   `Experience`, `Level`, `SpellLearned`; the hand-back to the party is in `turn::step_current`, a
   reaction's window in `reaction::react`. **Before a mutation run, run the suite and see it green**
   (`mut2.py` in the scratchpad asserts it). Then 4c: topics (`Thing`, `Kind`, `Cell`, `Edge`, `Member`, `Map`),

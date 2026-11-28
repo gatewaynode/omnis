@@ -99,9 +99,12 @@ old saves only).
   `omnis-vector/src/shell/{socket,host}.rs` (the dev socket host, `MAX_LINE`); `omnis-mcp/src/tools.rs` (tool → op).
 - The `data.*` ops (W1, 2026-11-11): `omnis-data/src/catalog.rs` (`KINDS`, the one table of kinds, 15 with `rules`: a new kind is a `Definition` variant and a row; `Definition` tagged `kind` beside `def`; `links` and `referrers` from one walk over a definition's strings; `supplier`, `replaced` over `Data.sources`), `omnis-data/src/strings.rs` (the strings of any value, by a serializer that keeps only them), `omnis-sim/src/data_ops.rs` (`Op::data`, `kinds`, `list`, `get`, `text`; `DefinitionRow`, `DefinitionView`, `KindCount`, `Words`; `LIST_MAX`, `MAX_KEYS`). They need no world.
 - Rule priority (2026-11-11): `omnis-data/src/rules.rs` (`SlotDef`, `ValueDef`, `TableDef`, each with `priority`; `merge`, the one place files become a rule set: highest priority stands, a tie, an input mismatch and a broken loser are errors; `Standings` by `(RuleKind, name)` with `Beaten`), `Data.standings`, `Data.rule_files`; `rules` the 15th row of `catalog::KINDS`; `omnis-sim/src/rules_ops.rs` (`RulesView`, `SlotView`, `RuleOrigin`, `origin`, `rules_view`, `slot_view`, `rule_reply`, `rules_set`, re-exported from `ops`); `omnis-cli` `validate` prints `override:` lines (`overrides` in `main.rs`). The editor's rules list: `omnis-vector/src/screen/editor_rules.rs` (`ScreenId::EditorRules`, read from `Data.standings`), `EditAct::{Rules, RulesFilter, RuleFile}`, `Editor::open_rule_file`, the Rules... button in `editor/view.rs`. Tests `omnis-data/tests/rule_priority.rs`, `omnis-sim/tests/rules_ops.rs`, `omnis-cli/tests/cli.rs`, `omnis-vector/tests/editor_rules.rs`.
-- Bus vocabulary: `bus.rs` (`Topic { Region, Battle }`, `Subscriber { Reconcile, Reactions }`,
-  `Signal { Entered, Battle(Cue) }`, `type Bus`); the hosts are `time.rs::Sim` and
-  `combat/reaction.rs::Fight`.
+- Bus vocabulary: `bus.rs` (`Topic { Region, Battle, Map, Cell, Edge, Kind, Thing, Member }`,
+  `Subscriber { Reconcile, Reactions }`, `Signal { Entered, Battle(Cue), Deed { deed, map } }`,
+  `topic_of(act, map)`, `type Bus`); the hosts are `time.rs::Sim`, `combat/reaction.rs::Fight` and
+  `raise.rs::After` (a command's deeds, raised by `raise::after` from `apply::run` before the look;
+  `within`, `chain`, `hearers`; step 5 adds a pack's hooks to its `subscribers` and its `deliver`).
+  Tests `tests/raise.rs`.
 - World: `world.rs` (`World`, `Settings { save_rule, permadeath, devtools }`, `Automap`,
   `Known`, `layer::{TERRAIN 1, STRUCTURE 2, VISITED 4, REMOTE 8}`, layer-aware `record`),
   `party.rs` (`heal`, `bury`), `visibility.rs` (`depth`, `cone`, `ray`), `query.rs`, `view.rs`,

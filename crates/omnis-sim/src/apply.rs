@@ -111,6 +111,7 @@ fn actor(world: &World, command: &Command) -> Actor {
 
 fn run(world: &mut World, data: &Data, command: Command) -> Result<Told, Rejection> {
     let held = Held::of(world, data);
+    let stood = world.position.map;
     let mut events = Told::by(actor(world, &command));
     match (&world.mode, &command) {
         (_, Command::Dev(edit)) => dev::apply(world, data, edit, &mut events)?,
@@ -173,6 +174,7 @@ fn run(world: &mut World, data: &Data, command: Command) -> Result<Told, Rejecti
         }
         _ => return Err(Rejection::WrongMode),
     }
+    crate::raise::after(world, data, stood, &mut events);
     look(world, data, &mut events);
     world.prune();
     world.turn += 1;

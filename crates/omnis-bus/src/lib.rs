@@ -87,6 +87,12 @@ impl<T: Ord, S: Copy + Eq> Bus<T, S> {
         self.subs.retain(|topic, _| keep(topic));
     }
 
+    /// Whether nobody is subscribed to anything.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.subs.is_empty()
+    }
+
     /// The subscribers of `topic`, in call order.
     #[must_use]
     pub fn subscribers(&self, topic: T) -> &[S] {

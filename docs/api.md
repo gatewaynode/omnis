@@ -1336,6 +1336,11 @@ As of protocol 2:
 
 Additive (§13), so `PROTOCOL` stays 2:
 
+- 2026-11-28 (actions on the bus, deeds on the bus): `bus::Topic` gains `Map`, `Cell`, `Edge`, `Kind`,
+  `Thing`, `Member` and is no longer `Copy` or `Hash` (a thing is named by its placement's id);
+  `bus::Signal` gains `Deed { deed, map }`; `bus::topic_of(act, map)`; the new `omnis_sim::raise`
+  (`within`, `chain`, `hearers`); `omnis_bus::Bus::is_empty`. `Act` gains `Noticed { thing, by }`.
+  A command's events are unchanged.
 - 2026-11-28 (actions on the bus, step B2 begun): Tier 1 gains `omnis_sim::enact(world, data, command)
   -> Result<Told, Rejection>`: `Told { events, deeds }`, the events as `apply` returns them and the
   command's deeds, `Deed { actor, act }` (`Actor`: `Party`, `Member(id)`, `Dev`; `Act`: `Enter`, `Door`,

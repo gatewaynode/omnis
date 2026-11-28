@@ -44,6 +44,7 @@ pub mod ops;
 pub mod party;
 pub mod party_view;
 pub mod query;
+pub mod raise;
 pub mod repair;
 pub mod replay;
 pub mod rest;

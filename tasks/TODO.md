@@ -1341,7 +1341,13 @@ the documentation alone.
             deed). The books check the found set. 5 mutants caught. The fight's five cues are
             left to step 8, which moves them: not cheap here (they are told inside the fight's
             arithmetic).
-    - [ ] 4c: topics and `Signal::Deed`; raise after on the bus; ask before at the attempts.
+    - [x] 4c (2026-11-28): topics (`Map`, `Cell`, `Edge`, `Kind`, `Thing`, `Member`), `Signal::Deed`,
+          `bus::topic_of`, `raise.rs` (`within`, `chain`, `hearers`, `after` from `apply::run`
+          before the look; each deed its own drain). 13 mutants: 11 caught; the two that remove
+          the delivery are not, because nobody who hears a deed can answer it yet.
+          **Departure, said in the commit: the before-asks at the attempts move to step 5**, each
+          built red-first with the hook that proves it (a ward that refuses, a slide that
+          rewrites); built now they could not be tested. Step 5 must also prove the delivery.
     - [ ] 4d: complete (journal diff; gold, items, members are done by `tests/ledger.rs`) and light (ceiling, measured cost).
         Owner's choice (2026-11-28, asked): **each writer raises its deed**, as the plan was
         written. Offered and not taken: deeds mapped from the events after a command (my

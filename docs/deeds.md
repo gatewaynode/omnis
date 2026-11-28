@@ -208,8 +208,9 @@ As of 2026-11-28 (`omnis-sim/src/deed.rs`; tests in `crates/omnis-sim/tests/deed
 | A command is all or nothing | Done |
 | The bus can be asked, and topics lie within topics (`omnis-bus`) | Done; the engine asks nothing yet |
 | `Deed`, `Actor`, `Act`, `Edge`, `Thing`, `Told`; `enact` | Done |
-| Deeds raised by their writers (B2) | Part: the list below |
-| Deeds raised on the bus after a command; attempts asked before | Not yet |
+| Deeds raised by their writers (B2) | Done: the list below. The fight's five moments wait for step 8 |
+| Deeds raised on the bus after a command | Done (`raise.rs`): a deed's topic (`bus::topic_of`), the topics it is heard on outward (`raise::within`, `chain`), who hears it (`hearers`). Nobody who hears a deed can answer it until a pack's hooks exist, so the delivery itself is proven with them |
+| Attempts asked before | Not yet: built with the hooks that prove each (a ward that refuses, a slide that rewrites) |
 | The completeness test (B3) | Part: items, worn slots and gold, on every command of the engine's integration tests (`tests/ledger.rs`). The journal's diff and experience: not yet |
 | The ceiling of deeds a command, and the measured cost (B3) | Not yet |
 | Hooks declared by a pack | Not yet |
@@ -269,7 +270,26 @@ Not yet deeds, and on the list: the fight's five moments (step 8 of the hooks pl
 food, flag, items, experience and teleport (a dev edit of hit points, a score or a monster is no deed
 yet), hit points lost (a wound is told, not raised), and spell points restored by a rest.
 
+**Where a deed is heard.** After a command's rules have run and before the party looks, each deed
+that anyone hears is raised as `Signal::Deed { deed, map }`, `map` being where the party stood when
+the command began. Its topic is what it was done to, and it is heard there first and then outward:
+
+| Deed | Raised on | Then |
+|---|---|---|
+| `Use`, `ObjectState`, `ObjectRemoved`, `ObjectDamaged`, `ObjectBroken`, `ObjectRepaired`, `Noticed` | `Thing` | its `Kind`, its `Cell`, its `Map`, its `Region` |
+| `Door`, `DoorDamaged`, `DoorBroken`, `DoorCleared`, `DoorRepaired` | `Edge` | its tile's `Cell`, `Map`, `Region` |
+| `Enter` | `Cell` | `Map`, `Region` |
+| A member's (`Equipped`, `Unequipped`, `ItemUsed`, `Cast`, `Joined`, `Left`, `Down`, `Up`, `Death`, `Healed`, `Condition`, `Experience`, `Level`, `SpellLearned`) | `Member` | the `Map` the party stands in, its `Region` |
+| The party's own (`ItemMoved`, `ItemGained`, `ItemLost`, `Encounter`, `GroupCleared`, `FightBegun`, `FightEnded`, `Rest`, `Trade`, `Food`, `Bank`, `Flag`, `Gold`) | the `Map` the party stands in | its `Region` |
+
+Each deed is its own drain, so the bus's budget of 64 signals is a deed's, not a command's. A deed
+nobody hears costs the look along its chain and nothing else.
+
 ## Open points
+
+- **An item deed is the map's, not the holder's.** Items moved, gained and lost are raised on the
+  map the party stands in, whatever kit or container held them. A hook on a container or a bearer
+  hearing them is step 7's question.
 
 - **A foe is named by its stack.** `Actor::Foe(stack)` is the stack's place in the fight, which means
   nothing once the fight is over. A mediator that keeps deeds needs the fight they belong to.
