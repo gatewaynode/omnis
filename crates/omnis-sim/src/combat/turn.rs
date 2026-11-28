@@ -480,7 +480,7 @@ fn finish(
         CombatOutcome::Victory => {
             xp = award_xp(world, data, state);
             gold = state.gold;
-            world.party.gold = world.party.gold.saturating_add(gold);
+            world.party.gain(gold);
             ground::lay(world, data, &state.loot);
             loot = Loot::of(data, &state.loot);
             clear_once(world, data, &state.encounter.source);

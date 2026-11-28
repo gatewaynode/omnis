@@ -180,7 +180,11 @@ pub(crate) fn apply(
         DevCommand::SetSpellPoints { member, points } => {
             member_mut(world, *member)?.spell_points = *points;
         }
-        DevCommand::SetGold { gold } => world.party.gold = *gold,
+        DevCommand::SetGold { gold } => {
+            let had = world.party.gold;
+            world.party.gain(gold.saturating_sub(had));
+            world.party.pay(had.saturating_sub(*gold));
+        }
         DevCommand::SetFood { food } => world.party.food = *food,
         DevCommand::SetXp { member, xp } => set_xp(world, data, *member, *xp, &mut caused)?,
         DevCommand::SetScore {

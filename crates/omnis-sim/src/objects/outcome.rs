@@ -269,7 +269,7 @@ fn effect_of(
             key: key.clone(),
         }),
         ObjectEffect::GiveGold(amount) => {
-            world.party.gold = world.party.gold.saturating_add(*amount);
+            world.party.gain(*amount);
             events.push(Event::GoldFound { amount: *amount });
         }
         ObjectEffect::GiveItem { id, count } => {

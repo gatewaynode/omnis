@@ -535,7 +535,7 @@ fn settle(world: &mut World, data: &Data, service: ServiceId, deal: Deal, events
     let party = &mut world.party;
     match deal {
         Deal::Room { cost, minutes } => {
-            party.gold -= cost;
+            party.pay(cost);
             events.push(Event::RoomTaken { cost });
             advance(world, data, minutes, events);
             rest::long_rest_restore(world, data, events);
@@ -548,7 +548,7 @@ fn settle(world: &mut World, data: &Data, service: ServiceId, deal: Deal, events
             ago,
         }),
         Deal::Food { count, cost } => {
-            party.gold -= cost;
+            party.pay(cost);
             party.food += u32::from(count);
             events.push(Event::FoodBought { count, cost });
         }
@@ -557,13 +557,13 @@ fn settle(world: &mut World, data: &Data, service: ServiceId, deal: Deal, events
             missing,
             cost,
         } => {
-            party.gold -= cost;
+            party.pay(cost);
             let member = party.members[index].id;
             events.push(Event::Treated { member, cost });
             party::heal(world, data, index, Vec::new(), missing.into(), events);
         }
         Deal::Cure { index, cost } => {
-            party.gold -= cost;
+            party.pay(cost);
             let member = &mut party.members[index];
             events.push(Event::Treated {
                 member: member.id,
@@ -575,7 +575,7 @@ fn settle(world: &mut World, data: &Data, service: ServiceId, deal: Deal, events
             }
         }
         Deal::Raise { index, cost } => {
-            party.gold -= cost;
+            party.pay(cost);
             let member = &mut party.members[index];
             events.push(Event::Raised {
                 member: member.id,
@@ -586,7 +586,7 @@ fn settle(world: &mut World, data: &Data, service: ServiceId, deal: Deal, events
             party::heal(world, data, index, Vec::new(), gain.into(), events);
         }
         Deal::Buy { item, count, cost } => {
-            party.gold -= cost;
+            party.pay(cost);
             add_to(&mut party.inventory, item, count);
             events.push(Event::Bought {
                 item: id_of(&data.registry.items, item),
@@ -597,7 +597,7 @@ fn settle(world: &mut World, data: &Data, service: ServiceId, deal: Deal, events
         Deal::Sell { item, count, price } => {
             // Validated: the stores hold `count`.
             let _ = take_from(&mut party.inventory, item, count);
-            party.gold += price;
+            party.gain(price);
             events.push(Event::Sold {
                 item: id_of(&data.registry.items, item),
                 count,
@@ -605,7 +605,7 @@ fn settle(world: &mut World, data: &Data, service: ServiceId, deal: Deal, events
             });
         }
         Deal::Deposit { amount } => {
-            party.gold -= amount;
+            party.pay(amount);
             party.bank += amount;
             events.push(Event::Banked {
                 amount,
@@ -614,7 +614,7 @@ fn settle(world: &mut World, data: &Data, service: ServiceId, deal: Deal, events
         }
         Deal::Withdraw { amount } => {
             party.bank -= amount;
-            party.gold += amount;
+            party.gain(amount);
             events.push(Event::Banked {
                 amount,
                 deposit: false,
@@ -626,7 +626,7 @@ fn settle(world: &mut World, data: &Data, service: ServiceId, deal: Deal, events
             after,
             gains,
         } => {
-            party.gold -= cost;
+            party.pay(cost);
             party.members[index] = *after;
             let member = &party.members[index];
             events.push(Event::LevelUp {
@@ -642,7 +642,7 @@ fn settle(world: &mut World, data: &Data, service: ServiceId, deal: Deal, events
             cost,
             pick,
         } => {
-            party.gold -= cost;
+            party.pay(cost);
             let member = &mut party.members[index];
             member.known_spells.push(spell);
             events.push(Event::SpellLearned {

@@ -47,6 +47,17 @@ pub struct Party {
 }
 
 impl Party {
+    /// Coin into the purse, in copper. With [`Party::pay`] the only writers of the purse in play
+    /// (actions on the bus, B1): whoever calls tells what it was for.
+    pub(crate) fn gain(&mut self, amount: u32) {
+        self.gold = self.gold.saturating_add(amount);
+    }
+
+    /// Coin out of the purse, in copper. The caller has checked the purse holds it.
+    pub(crate) fn pay(&mut self, cost: u32) {
+        self.gold = self.gold.saturating_sub(cost);
+    }
+
     /// The members' identities in marching order: what a script word's slots resolve against.
     #[must_use]
     pub fn ids(&self) -> Vec<CharacterId> {
@@ -141,7 +152,7 @@ fn create_member(world: &mut World, data: &Data, draft: &Draft) -> Result<(), Re
         .and_then(|v| u32::try_from(v).ok())
         .unwrap_or(0);
     let party = &mut world.party;
-    party.gold = party.gold.saturating_add(gold);
+    party.gain(gold);
     party.food = party.food.saturating_add(food);
     party.next_character = party.next_character.saturating_add(1);
     party.members.push(character);

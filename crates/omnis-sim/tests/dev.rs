@@ -278,6 +278,13 @@ fn points_gold_food_experience_and_scores_are_set() {
     )
     .unwrap();
     assert_eq!((world.party.gold, world.party.food), (1234, 3));
+    // Up as well as down, and to nothing: the purse is set, whatever it held.
+    dev(&mut world, DevCommand::SetGold { gold: 0 }).unwrap();
+    assert_eq!(world.party.gold, 0);
+    dev(&mut world, DevCommand::SetGold { gold: u32::MAX }).unwrap();
+    assert_eq!(world.party.gold, u32::MAX);
+    dev(&mut world, DevCommand::SetGold { gold: 1234 }).unwrap();
+    assert_eq!(world.party.gold, 1234);
     assert_eq!(
         (world.party.members[0].xp, world.party.members[0].level),
         (350, 2),

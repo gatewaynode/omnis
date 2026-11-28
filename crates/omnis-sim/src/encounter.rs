@@ -633,7 +633,7 @@ fn bribe(world: &mut World, data: &Data, events: &mut Vec<Event>) -> Result<(), 
         });
     }
     roller.store(world);
-    world.party.gold -= cost;
+    world.party.pay(cost);
     events.push(Event::Bribed { cost });
     if let Some(state) = take(world) {
         clear_once(world, data, &state.source);

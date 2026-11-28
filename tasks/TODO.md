@@ -1274,7 +1274,14 @@ the documentation alone.
     - [x] Movement (2026-11-28): `apply::go` is the one writer of the party's place and tells
           `Moved`; the step, the portal, the climb, the retreat and the dev teleport call it. A turn
           writes the facing only. Events unchanged (golden replays); three mutants caught.
-    - [ ] Gold, then items (moved, spent, destroyed).
+    - [x] Gold (2026-11-28): `Party::gain` and `Party::pay` are the purse's only writers in play;
+          the bribe, the nine paying deals and two paying-out deals of a service, creation, a
+          victory, an object's gift and the dev command call them (the survey had counted five
+          writers; there were sixteen sites). Events unchanged. The dev command still tells
+          nothing (its deed comes in step 4). The bank's two lines in `service::settle` are left
+          (one place, told by `Banked`). Six mutants caught, one only after a test was added (the
+          dev command raising the purse).
+    - [ ] Items (moved, spent, destroyed).
     - [ ] Progression (experience, level), down and death.
   - [ ] 4. Deeds raised (B2), the list proven complete against the journal's diff and light (B3).
   - [ ] 5. Hooks on things: the data shape, the loader's checks, traps, plates, linked objects; the
