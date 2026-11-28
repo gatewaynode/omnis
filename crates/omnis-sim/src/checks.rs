@@ -4,10 +4,9 @@
 
 use crate::combat::Roller;
 use crate::combat::state::can_fight;
+use crate::deed::Told;
 use crate::effects;
-use crate::event::Event;
 use crate::world::World;
-use alloc::vec::Vec;
 use core::cmp::Reverse;
 use omnis_data::{Ability, BuffOn, Data, Skill};
 use omnis_rules::{Roll, RollMode, RuleError, check, modifier, skill_bonus};
@@ -30,7 +29,7 @@ pub(crate) fn roll(
     index: usize,
     spec: CheckSpec,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<Roll, RuleError> {
     let roll = check(
         &world.party.members[index],

@@ -767,7 +767,7 @@ fn capture_schema_5_fixture() {
         omnis_data::Disposition::Hostile,
         here,
     );
-    let mut events = Vec::new();
+    let mut events = omnis_sim::Told::default();
     combat::start(&mut world, &data, goblins, Surprise::None, &mut events).unwrap();
     assert!(matches!(world.mode, Mode::Combat(_)));
     assert_eq!(world.schema, 5);
@@ -841,7 +841,7 @@ fn capture_schema_6_fixture() {
         omnis_data::Disposition::Hostile,
         here,
     );
-    let mut events = Vec::new();
+    let mut events = omnis_sim::Told::default();
     combat::start(&mut world, &data, goblins, Surprise::None, &mut events).unwrap();
     assert!(matches!(world.mode, Mode::Combat(_)));
     assert_eq!(world.schema, 6);

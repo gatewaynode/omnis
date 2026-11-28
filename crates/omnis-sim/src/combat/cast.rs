@@ -6,6 +6,7 @@ use super::Roller;
 use super::resolve::{hurt_individual, monster};
 use super::state::CombatState;
 use crate::command::Rejection;
+use crate::deed::Told;
 use crate::effects;
 use crate::event::{ActorRef, CheckKind, Event};
 use crate::items::{consume, has_all};
@@ -240,7 +241,7 @@ pub(crate) fn pay(
     world: &mut World,
     data: &Data,
     plan: &CastPlan,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<CharacterId, RuleError> {
     let components = data
         .spells
@@ -270,7 +271,7 @@ pub(crate) fn resolve(
     state: &mut CombatState,
     plan: &CastPlan,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let spell = data
         .spells
@@ -353,7 +354,7 @@ pub(crate) fn cast_lasting(
     spell: &Spell,
     kind: EffectKind,
     minutes: u32,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) {
     let caster = world.party.members[plan.own].id;
     effects::end_concentration(world, data, caster, events);
@@ -379,7 +380,7 @@ pub(crate) fn cast_buff(
     data: &Data,
     plan: &CastPlan,
     anchor: usize,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) {
     let Some(spell) = data.spells.get(&plan.spell) else {
         return;
@@ -446,7 +447,7 @@ fn scaled(
 }
 
 fn push_damage(
-    events: &mut Vec<Event>,
+    events: &mut Told,
     target: ActorRef,
     kind: omnis_data::DamageType,
     damage: &omnis_rules::DamageRoll,
@@ -468,7 +469,7 @@ fn cast_auto(
     stack: u8,
     (dice, damage_type): (omnis_core::Dice, omnis_data::DamageType),
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let target = ActorRef::Monster { stack, index: 0 };
     if super::monster_cast::shield_on_missile(data, state, (stack, 0), roller, events)? {
@@ -498,7 +499,7 @@ fn cast_attack(
     stack: u8,
     (dice, damage_type): (omnis_core::Dice, omnis_data::DamageType),
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let caster = &world.party.members[plan.own];
     let target = ActorRef::Monster { stack, index: 0 };
@@ -577,7 +578,7 @@ fn cast_save(
     stack: u8,
     save: &SaveSpell,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let caster = &world.party.members[plan.own];
     let dc = save_dc(caster, data, &mut roller.rng, &roller.stream)?;

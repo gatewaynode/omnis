@@ -310,7 +310,7 @@ pub(crate) fn clear_dungeon(data: &Data, seed: u64, members: usize, play: Play) 
                 declare_shield(&mut world, data);
             }
             let encounter = placed(data, &mut world, map, index);
-            let mut events = Vec::new();
+            let mut events = omnis_sim::Told::default();
             combat::start(&mut world, data, encounter, Surprise::None, &mut events).unwrap();
             fight_out(&mut world, data, play, &mut clear);
             if !clear.wiped {

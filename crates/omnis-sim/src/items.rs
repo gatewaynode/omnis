@@ -8,6 +8,7 @@
 use crate::apply::advance;
 use crate::combat::{Roller, state};
 use crate::command::Rejection;
+use crate::deed::Told;
 use crate::event::{Event, ItemPlace};
 use crate::names::id_of;
 use crate::party::{self, Party};
@@ -187,7 +188,7 @@ pub(crate) fn apply(
     world: &mut World,
     data: &Data,
     command: &ItemCommand,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     match *command {
         ItemCommand::Equip { member, ref item } => equip(world, data, member, item, events),
@@ -369,7 +370,7 @@ fn refusal(refusal: EquipRefusal) -> Rejection {
 }
 
 /// Armor on or off takes its minutes; the rest is free.
-fn don(world: &mut World, data: &Data, slot: EquipSlot, events: &mut Vec<Event>) {
+fn don(world: &mut World, data: &Data, slot: EquipSlot, events: &mut Told) {
     if slot == EquipSlot::Body {
         advance(
             world,
@@ -385,7 +386,7 @@ fn equip(
     data: &Data,
     member: CharacterId,
     item: &str,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     let own = actor(world, data, member)?;
     let m = &mut world.party.members[own];
@@ -413,7 +414,7 @@ fn unequip(
     data: &Data,
     member: CharacterId,
     slot: EquipSlot,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     let own = actor(world, data, member)?;
     let m = &mut world.party.members[own];
@@ -449,7 +450,7 @@ fn place_of(party: &Party, place: Place) -> ItemPlace {
 }
 
 /// A slot that held an item the kit no longer carries empties, with the event.
-fn drop_worn(member: &mut Character, data: &Data, item: ItemId, events: &mut Vec<Event>) {
+fn drop_worn(member: &mut Character, data: &Data, item: ItemId, events: &mut Told) {
     if count_of(&member.equipment, item) > 0 {
         return;
     }
@@ -513,7 +514,7 @@ pub(crate) fn out_of_kit(
     own: usize,
     item: ItemId,
     count: u16,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) {
     let member = &mut world.party.members[own];
     if take_from(&mut member.equipment, item, count).is_ok() {
@@ -529,7 +530,7 @@ fn transfer(
     (from, to): (Place, Place),
     item: &str,
     count: u16,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     let missing = match from {
         Place::Kit(_) => not_in_kit,
@@ -624,7 +625,7 @@ pub(crate) fn use_item(
     data: &Data,
     plan: &UsePlan,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let target = world.party.members[plan.target].id;
     let user = &mut world.party.members[plan.own];

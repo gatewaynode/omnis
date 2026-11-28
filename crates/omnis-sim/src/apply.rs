@@ -1,6 +1,7 @@
 //! `apply(&mut World, &Data, Command) -> Result<Vec<Event>, Rejection>` (ARCHITECTURE.md §4.2).
 
 use crate::command::{Command, Rejection};
+use crate::deed::{Act, Actor, Told};
 use crate::event::{BlockReason, Event, MessageKey};
 use crate::journal::{Entry, Held};
 use crate::names::{Place, id_of};
@@ -23,6 +24,15 @@ use omnis_data::{Data, Join, MapData, RegionKind};
 /// and put back when it is refused, so a refusal that comes after the command began to change
 /// things (a rule that fails part-way, and from step 4 a hook) changes nothing.
 pub fn apply(world: &mut World, data: &Data, command: Command) -> Result<Vec<Event>, Rejection> {
+    enact(world, data, command).map(|told| told.events)
+}
+
+/// Apply one command as [`apply`] does, and say its deeds beside its events: who changed what
+/// (`deed.rs`), for a mediator and for the bus.
+///
+/// # Errors
+/// As [`apply`]: the world is unchanged.
+pub fn enact(world: &mut World, data: &Data, command: Command) -> Result<Told, Rejection> {
     let kept = Kept::of(world);
     let result = run(world, data, command);
     if result.is_err() {
@@ -80,9 +90,19 @@ impl Records {
     }
 }
 
-fn run(world: &mut World, data: &Data, command: Command) -> Result<Vec<Event>, Rejection> {
+/// Whose deeds a command's are: the member it names, the party, or a dev edit.
+fn actor(command: &Command) -> Actor {
+    match command {
+        Command::Dev(_) => Actor::Dev,
+        Command::Repair { member, .. } | Command::Attack { member, .. } => Actor::Member(*member),
+        Command::Cast { caster, .. } => Actor::Member(*caster),
+        _ => Actor::Party,
+    }
+}
+
+fn run(world: &mut World, data: &Data, command: Command) -> Result<Told, Rejection> {
     let held = Held::of(world, data);
-    let mut events = Vec::new();
+    let mut events = Told::by(actor(&command));
     match (&world.mode, &command) {
         (_, Command::Dev(edit)) => dev::apply(world, data, edit, &mut events)?,
         (Mode::Explore, Command::Step(direction)) => step(world, data, *direction, &mut events)?,
@@ -185,7 +205,7 @@ fn safe_point(data: &Data, events: &[Event]) -> bool {
 
 /// The party lives `minutes`: its age, its shared time at the company of where it is, and
 /// its date; a day rolls on the date.
-pub(crate) fn advance(world: &mut World, data: &Data, minutes: u32, events: &mut Vec<Event>) {
+pub(crate) fn advance(world: &mut World, data: &Data, minutes: u32, events: &mut Told) {
     let calendar = data.calendar();
     let day = calendar.day(world.party_time.date);
     let clock = world.clocks.entry(PARTY).or_insert_with(world_clock_origin);
@@ -209,7 +229,7 @@ fn step(
     world: &mut World,
     data: &Data,
     direction: Direction,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     let from = world.position;
     let facing = from.facing.toward(direction);
@@ -226,7 +246,7 @@ fn step_out(
     data: &Data,
     state: ServiceState,
     direction: Direction,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     let from = world.position;
     let facing = from.facing.toward(direction);
@@ -251,7 +271,7 @@ fn arrive(
     data: &Data,
     from: Position,
     facing: Facing,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     if service::enter_here(world, data, events) {
         return Ok(());
@@ -367,7 +387,7 @@ fn climb(
     world: &mut World,
     data: &Data,
     way: Vertical,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     let from = world.position;
     let to = climb_to(data, from, way).ok_or(Rejection::NoLadder)?;
@@ -399,7 +419,7 @@ pub(crate) fn climb_to(data: &Data, from: Position, way: Vertical) -> Option<Pos
 
 /// The move itself: the landing, its minutes, the visits, a portal. Whether the party ended up
 /// somewhere.
-fn r#move(world: &mut World, data: &Data, direction: Direction, events: &mut Vec<Event>) -> bool {
+fn r#move(world: &mut World, data: &Data, direction: Direction, events: &mut Told) -> bool {
     let from = world.position;
     let landing = match landing(world, data, direction) {
         Ok(landing) => landing,
@@ -422,7 +442,7 @@ fn r#move(world: &mut World, data: &Data, direction: Direction, events: &mut Vec
 
 /// The party steps to `to` (where it came from, facing away): the move, its minutes, the
 /// visit. Used by Run before a fight and by flight from one.
-pub(crate) fn retreat(world: &mut World, data: &Data, to: Position, events: &mut Vec<Event>) {
+pub(crate) fn retreat(world: &mut World, data: &Data, to: Position, events: &mut Told) {
     let from = world.position;
     go(world, data, to, events);
     let minutes = data
@@ -442,12 +462,18 @@ pub(crate) fn retreat(world: &mut World, data: &Data, to: Position, events: &mut
 /// the bus, B1): a step, a portal, a climb, a retreat and the dev teleport all come here, and
 /// each adds its own minutes and visits. A turn on the spot changes the facing only and is not
 /// a move.
-pub(crate) fn go(world: &mut World, data: &Data, to: Position, events: &mut Vec<Event>) {
+pub(crate) fn go(world: &mut World, data: &Data, to: Position, events: &mut Told) {
     let from = world.position;
     world.position = to;
     events.push(Event::Moved {
         from: Place::of(from, data),
         to: Place::of(to, data),
+    });
+    events.did(Act::Enter {
+        map: to.map,
+        level: to.level,
+        x: to.x,
+        y: to.y,
     });
 }
 
@@ -459,7 +485,7 @@ fn turn(world: &mut World, rotation: Rotation) {
 /// Use: a service on the party's tile, else the one door, standing group or object interaction
 /// in reach (in that order when there are several). None
 /// is "nothing here"; several are refused with the list, and the world is unchanged.
-fn interact(world: &mut World, data: &Data, events: &mut Vec<Event>) -> Result<(), Rejection> {
+fn interact(world: &mut World, data: &Data, events: &mut Told) -> Result<(), Rejection> {
     if service::enter_here(world, data, events) {
         return Ok(());
     }
@@ -512,7 +538,7 @@ pub(crate) fn door_broken(world: &World, at: Position) -> bool {
 }
 
 /// Open or close the door on the faced edge.
-fn door(world: &mut World, data: &Data, events: &mut Vec<Event>) -> Result<(), Rejection> {
+fn door(world: &mut World, data: &Data, events: &mut Told) -> Result<(), Rejection> {
     if !faced_door(world, data) {
         return Err(Rejection::NoDoor);
     }
@@ -527,7 +553,7 @@ fn door(world: &mut World, data: &Data, events: &mut Vec<Event>) -> Result<(), R
 /// Open a closed door or close an open one on the edge of the tile `at` faces, with the event.
 /// The one writer of a door's open or shut in the engine (actions on the bus, B1): whoever
 /// changes it, the change is told.
-pub(crate) fn toggle_door(world: &mut World, data: &Data, at: Position, events: &mut Vec<Event>) {
+pub(crate) fn toggle_door(world: &mut World, data: &Data, at: Position, events: &mut Told) {
     let Position {
         map,
         level,
@@ -536,6 +562,14 @@ pub(crate) fn toggle_door(world: &mut World, data: &Data, at: Position, events: 
         facing,
     } = at;
     let open = world.map_state(map).toggle_door(level, x, y, facing);
+    events.did(Act::Door {
+        map,
+        level,
+        x,
+        y,
+        facing,
+        open,
+    });
     events.push(Event::Door {
         map: id_of(&data.registry.maps, map),
         level,
@@ -608,7 +642,7 @@ fn know_portals_beside(world: &mut World, data: &Data) {
 }
 
 /// Perceive the cone, record it, and emit `Visible`.
-fn look(world: &mut World, data: &Data, events: &mut Vec<Event>) {
+fn look(world: &mut World, data: &Data, events: &mut Told) {
     let tiles = visibility::cone(world, data);
     let (map_id, level) = (world.position.map, world.position.level);
     let seen_at = world.party_clock().elapsed;

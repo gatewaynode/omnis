@@ -11,6 +11,7 @@ use crate::checks::{self, CheckSpec};
 use crate::combat::Roller;
 use crate::combat::state::can_fight;
 use crate::command::Rejection;
+use crate::deed::Told;
 use crate::event::{ActorRef, CheckKind, Event, ItemPlace};
 use crate::items::{count_of, take_from};
 use crate::world::World;
@@ -30,7 +31,7 @@ pub(super) fn resolve(
     index: u8,
     interaction: &Interaction,
     mut roller: Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     let mut success = true;
     for requirement in &interaction.requires {
@@ -207,7 +208,7 @@ fn worn(member: &Character, item: ItemId) -> u16 {
 }
 
 /// Use up one of each item a successful interaction consumes.
-fn spend(world: &mut World, data: &Data, requires: &[Requirement], events: &mut Vec<Event>) {
+fn spend(world: &mut World, data: &Data, requires: &[Requirement], events: &mut Told) {
     for requirement in requires {
         let Requirement::Item { id, consume: true } = requirement else {
             continue;
@@ -244,7 +245,7 @@ fn effect_of(
     data: &Data,
     placement: &ResolvedPlacement,
     effect: &ObjectEffect,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) {
     let map = world.position.map;
     let object = || placement.id.clone();
@@ -269,7 +270,7 @@ fn effect_of(
             key: key.clone(),
         }),
         ObjectEffect::GiveGold(amount) => {
-            world.party.gain(*amount);
+            world.party.gain(*amount, events);
             events.push(Event::GoldFound { amount: *amount });
         }
         ObjectEffect::GiveItem { id, count } => {

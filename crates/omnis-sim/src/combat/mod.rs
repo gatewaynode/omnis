@@ -26,13 +26,13 @@ pub(crate) use monster_cast::points_of;
 
 use crate::checks::{self, CheckSpec};
 use crate::command::Rejection;
+use crate::deed::Told;
 use crate::encounter::EncounterState;
 use crate::event::{ActorRef, CheckKind, Event, Surprise};
 use crate::items;
 use crate::party;
 use crate::world::{Mode, World};
 use alloc::string::String;
-use alloc::vec::Vec;
 use omnis_core::{CharacterId, Pcg32, StreamName};
 use omnis_data::{Ability, Cost, Data, Skill};
 use omnis_rules::{RollMode, RuleError, Weapon, best_weapon};
@@ -196,7 +196,7 @@ pub fn start(
     data: &Data,
     encounter: EncounterState,
     surprised: Surprise,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let mut roller = Roller::take(world);
     turn::start(world, data, encounter, surprised, None, &mut roller, events)?;
@@ -226,7 +226,7 @@ fn unseen(
     data: &Data,
     encounter: &EncounterState,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<bool, RuleError> {
     let dc = crate::encounter::watch(data, &encounter.stacks);
     let spec = CheckSpec {
@@ -265,7 +265,7 @@ pub(crate) fn start_struck(
     data: &Data,
     encounter: EncounterState,
     opening: &Opening<'_>,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let mut roller = Roller::take(world);
     let rolled = data.rules.value("opening_strike_surprise").unwrap_or(1) != 0;
@@ -292,7 +292,7 @@ pub(crate) fn apply(
     world: &mut World,
     data: &Data,
     command: CombatCommand,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     let Mode::Combat(state) = &world.mode else {
         return Err(Rejection::WrongMode);
@@ -325,11 +325,7 @@ pub(crate) fn refusal(world: &World, data: &Data, command: CombatCommand) -> Opt
 
 /// After a dev edit in a fight: run the loop if the fight no longer waits on a member who can
 /// act (monster turns, the round's end, or the finish), so the state a save checks holds.
-pub(crate) fn resume(
-    world: &mut World,
-    data: &Data,
-    events: &mut Vec<Event>,
-) -> Result<(), RuleError> {
+pub(crate) fn resume(world: &mut World, data: &Data, events: &mut Told) -> Result<(), RuleError> {
     let Mode::Combat(mut state) = core::mem::replace(&mut world.mode, Mode::Explore) else {
         return Ok(());
     };

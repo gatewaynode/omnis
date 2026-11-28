@@ -5,9 +5,9 @@
 //! that costs a reaction, and a trigger that action can answer.
 
 use crate::command::Rejection;
+use crate::deed::Told;
 use crate::event::Event;
 use crate::world::World;
-use alloc::vec::Vec;
 use omnis_core::CharacterId;
 use omnis_data::{Cost, Data, SpellEffect};
 use omnis_rules::tactics::{LIBRARY_SETS, RUNBOOK_ENTRIES};
@@ -60,7 +60,7 @@ pub(crate) fn apply(
     world: &mut World,
     data: &Data,
     command: &TacticsCommand,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     let id = match command {
         TacticsCommand::SetReactions { member, .. }

@@ -77,7 +77,7 @@ fn explore_cast(
 fn start_fight(world: &mut World, data: &Data, stacks: &[(&str, u8)]) {
     let here = world.position;
     let encounter = encounter(data, stacks, Disposition::Hostile, here);
-    let mut events = Vec::new();
+    let mut events = omnis_sim::Told::default();
     combat::start(world, data, encounter, Surprise::None, &mut events).unwrap();
 }
 

@@ -5,11 +5,10 @@
 use crate::apply::toggle_door;
 use crate::combat::cast::Target;
 use crate::command::Rejection;
-use crate::event::Event;
+use crate::deed::Told;
 use crate::objects;
 use crate::targets::{in_range, map};
 use crate::world::World;
-use alloc::vec::Vec;
 use omnis_core::Position;
 use omnis_data::placement::ResolvedPlacement;
 use omnis_data::{Data, Interaction, Targeting, Verb};
@@ -77,7 +76,7 @@ pub(crate) fn carry_out(
     world: &mut World,
     data: &Data,
     hand: &Hand<'_>,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     match hand {
         Hand::Door(at) => {

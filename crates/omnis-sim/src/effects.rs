@@ -2,16 +2,16 @@
 //! concentration, spending a consumed buff, and clearing next-turn effects. The vectors hold
 //! only live effects: `prune` runs whenever the clock moves, so readers never need the time.
 
+use crate::deed::Told;
 use crate::event::{EffectEnd, EffectTarget, Event};
 use crate::names::id_of;
 use crate::world::World;
-use alloc::vec::Vec;
 use omnis_core::{CharacterId, SpellId};
 use omnis_data::{BuffOn, Data};
 use omnis_rules::{ActiveEffect, Expiry, consumable_index};
 
 /// Drop every timed effect the party clock has passed.
-pub(crate) fn prune(world: &mut World, data: &Data, events: &mut Vec<Event>) {
+pub(crate) fn prune(world: &mut World, data: &Data, events: &mut Told) {
     let now = world.party_clock().elapsed;
     for member in &mut world.party.members {
         let target = EffectTarget::Member(member.id);
@@ -46,7 +46,7 @@ pub(crate) fn apply_to_member(
     data: &Data,
     index: usize,
     effect: ActiveEffect,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) {
     let member = &mut world.party.members[index];
     events.push(Event::EffectApplied {
@@ -62,7 +62,7 @@ pub(crate) fn apply_to_party(
     world: &mut World,
     data: &Data,
     effect: ActiveEffect,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) {
     events.push(Event::EffectApplied {
         target: EffectTarget::Party,
@@ -90,7 +90,7 @@ pub(crate) fn end_concentration(
     world: &mut World,
     data: &Data,
     caster: CharacterId,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Option<SpellId> {
     let spell = concentrating(world, caster)?;
     let ended = |e: &ActiveEffect| e.concentration && e.caster == caster;
@@ -126,13 +126,7 @@ pub(crate) fn end_concentration(
 }
 
 /// Spend the first consumed buff on this kind of roll, when one is in force.
-pub(crate) fn consume(
-    world: &mut World,
-    data: &Data,
-    index: usize,
-    on: BuffOn,
-    events: &mut Vec<Event>,
-) {
+pub(crate) fn consume(world: &mut World, data: &Data, index: usize, on: BuffOn, events: &mut Told) {
     let member = &mut world.party.members[index];
     if let Some(at) = consumable_index(&member.effects, on) {
         let effect = member.effects.remove(at);
@@ -150,7 +144,7 @@ pub(crate) fn clear_next_turn(
     data: &Data,
     bearer: Option<CharacterId>,
     why: EffectEnd,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) {
     for member in &mut world.party.members {
         if bearer.is_some_and(|id| id != member.id) {

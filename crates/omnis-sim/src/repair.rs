@@ -12,6 +12,7 @@ use crate::breaking;
 use crate::combat::cast::Target;
 use crate::combat::{Roller, state};
 use crate::command::Rejection;
+use crate::deed::Told;
 use crate::event::{ActorRef, CheckKind, Event, ItemPlace};
 use crate::items::take_from;
 use crate::objects;
@@ -225,7 +226,7 @@ pub(crate) fn restore(
     thing: &Worn,
     by: Option<CharacterId>,
     mended: bool,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) {
     let map = thing.map;
     let name = crate::names::id_of(&data.registry.maps, map);
@@ -389,7 +390,7 @@ pub(crate) fn validate<'d>(
 }
 
 /// Use up `count` supplies for `material`, in the order [`supplies`] gives.
-fn spend(world: &mut World, data: &Data, material: Material, count: u16, events: &mut Vec<Event>) {
+fn spend(world: &mut World, data: &Data, material: Material, count: u16, events: &mut Told) {
     let mut left = count;
     for (place, item, have) in supplies(world, data, material) {
         if left == 0 {
@@ -423,7 +424,7 @@ pub(crate) fn apply(
     data: &Data,
     member: CharacterId,
     target: &Target,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     let Checked { own, thing, quote } = validate(world, data, member, target)?;
     let mut roller = Roller::take_stream(world, "repair");

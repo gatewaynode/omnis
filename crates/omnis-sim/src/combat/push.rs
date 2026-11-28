@@ -4,6 +4,7 @@
 //! distance is measured from, is driven back whole or not at all.
 
 use super::state::{CombatState, Initiative};
+use crate::deed::Told;
 use crate::encounter::{MAX_FIGHT_STACKS, Stack};
 use crate::event::ActorRef;
 use crate::event::Event;
@@ -18,7 +19,7 @@ pub(crate) fn thrown(
     thrown: &[u8],
     half: bool,
     feet: u16,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) {
     let stacks = &mut state.encounter.stacks;
     let Some(s) = stacks.get_mut(usize::from(stack)) else {
@@ -115,7 +116,7 @@ fn split(state: &mut CombatState, stack: u8, moved: &[u8], distance: u16) -> u8 
 }
 
 /// The party's line is driven back: every stack that stands is `feet` further off.
-pub(crate) fn driven_back(state: &mut CombatState, feet: u16, events: &mut Vec<Event>) {
+pub(crate) fn driven_back(state: &mut CombatState, feet: u16, events: &mut Told) {
     if feet == 0 {
         return;
     }

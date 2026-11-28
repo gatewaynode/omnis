@@ -13,6 +13,7 @@ use super::Roller;
 use super::cast::{self, Aim, CastPlan};
 use super::state::CombatState;
 use crate::bus::{self, Bus, Cue, Host, Signal, Subscriber};
+use crate::deed::Told;
 use crate::effects;
 use crate::event::{ActorRef, Event};
 use crate::names::action_named;
@@ -35,7 +36,7 @@ pub(crate) fn on_attack(
     subject: usize,
     roll: &mut AttackRoll,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let cue = Cue::Attack { subject };
     raise(world, data, state, cue, Some(roll), roller, events)
@@ -49,7 +50,7 @@ pub(crate) fn on_missile(
     state: &mut CombatState,
     subject: usize,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let cue = Cue::Missile { subject };
     raise(world, data, state, cue, None, roller, events)
@@ -62,7 +63,7 @@ pub(crate) fn on_enemy_cast(
     data: &Data,
     state: &mut CombatState,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     raise(world, data, state, Cue::EnemyCast, None, roller, events)
 }
@@ -75,7 +76,7 @@ pub(crate) fn on_wound(
     subject: usize,
     dying: bool,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let cue = Cue::Wound { subject, dying };
     raise(world, data, state, cue, None, roller, events)
@@ -88,7 +89,7 @@ pub(crate) fn on_cast(
     state: &mut CombatState,
     caster: usize,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let cue = Cue::Cast { caster };
     raise(world, data, state, cue, None, roller, events)
@@ -104,7 +105,7 @@ fn raise(
     cue: Cue,
     roll: Option<&mut AttackRoll>,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let mut fight = Fight {
         world,
@@ -133,7 +134,7 @@ struct Fight<'a> {
     state: &'a mut CombatState,
     roll: Option<&'a mut AttackRoll>,
     roller: &'a mut Roller,
-    events: &'a mut Vec<Event>,
+    events: &'a mut Told,
     failed: Option<RuleError>,
 }
 
@@ -260,7 +261,7 @@ fn react(
     set: &CriteriaSet,
     (roll, missile): (Option<&mut AttackRoll>, bool),
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<bool, RuleError> {
     let member = &world.party.members[reactor];
     let ActionRef::Spell(spell) = set.action else {

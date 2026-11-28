@@ -7,6 +7,7 @@
 use crate::combat::Roller;
 use crate::combat::cast::Target;
 use crate::command::Rejection;
+use crate::deed::Told;
 use crate::event::{Event, ItemPlace};
 use crate::names::id_of;
 use crate::objects;
@@ -237,7 +238,7 @@ pub(crate) fn strike(
     thing: &Thing,
     blow: &Blow,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let by: CharacterId = world.party.members[own].id;
     let (map, level) = (world.position.map, world.position.level);
@@ -358,11 +359,7 @@ fn frame(
 
 /// `Command::Clear`: the rubble of the fallen doorway on the faced edge is cleared, for the
 /// rules' `rubble_clear_minutes`, and the doorway stands open for good.
-pub(crate) fn clear(
-    world: &mut World,
-    data: &Data,
-    events: &mut Vec<Event>,
-) -> Result<(), Rejection> {
+pub(crate) fn clear(world: &mut World, data: &Data, events: &mut Told) -> Result<(), Rejection> {
     let pos = world.position;
     let (x, y, facing) = (pos.x, pos.y, pos.facing);
     let wear = world.maps.get(&pos.map);
@@ -394,7 +391,7 @@ fn shatter(
     p: &ResolvedPlacement,
     of: &ObjectKind,
     kind: DamageType,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) {
     let map = world.position.map;
     let held = Vec::from(objects::contents(world, p));

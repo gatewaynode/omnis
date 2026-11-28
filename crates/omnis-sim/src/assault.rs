@@ -7,12 +7,11 @@ use crate::combat::Roller;
 use crate::combat::cast::Target;
 use crate::combat::{self, Opening, state};
 use crate::command::Rejection;
+use crate::deed::Told;
 use crate::encounter;
-use crate::event::Event;
 use crate::party;
 use crate::world::World;
 use alloc::string::String;
-use alloc::vec::Vec;
 use omnis_core::CharacterId;
 use omnis_data::{Data, SQUARE_FEET};
 use omnis_rules::{Weapon, best_weapon};
@@ -121,7 +120,7 @@ pub(crate) fn apply(
     data: &Data,
     member: CharacterId,
     target: &Target,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     let Checked {
         own,

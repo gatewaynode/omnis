@@ -6,6 +6,7 @@
 
 use super::state::CombatState;
 use super::{Roller, resolve};
+use crate::deed::Told;
 use crate::event::{ActorRef, Event};
 use crate::party;
 use crate::world::World;
@@ -21,7 +22,7 @@ pub(crate) fn provoke(
     state: &mut CombatState,
     member: usize,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     for stack in state.engaged_stacks() {
         if world.party.members[member].is_down() {
@@ -39,7 +40,7 @@ pub(crate) fn provoke_run(
     data: &Data,
     state: &mut CombatState,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let front_row = party::front_row(data);
     for stack in state.engaged_stacks() {
@@ -65,7 +66,7 @@ fn swing(
     stack: u8,
     member: usize,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let s = &state.encounter.stacks[usize::from(stack)];
     let Some(attack) = pick_attack(resolve::monster(data, s)?, false)

@@ -1294,6 +1294,16 @@ the documentation alone.
           on a copy that replaces the member (training, the dev command), told by `LevelUp`. Five
           mutants caught, one only after a test was added (the saves reset on going down).
   - [ ] 4. Deeds raised (B2), the list proven complete against the journal's diff and light (B3).
+    - [x] 4a (2026-11-28): `deed.rs` (`Deed`, `Actor`, `Act`, `Told`); the 142 functions that took
+          the list of events take `Told` (it reads as the list, so no body changed); `enact`
+          returns events and deeds, `apply` the events. Raised: `Enter`, `Door`, `Flag`, `Gold`.
+          The dev command's echo now goes first into the same list (a refusal drops it all). Events
+          unchanged. `tests/deeds.rs`; eight mutants caught.
+    - [ ] 4b: the rest of the table's deeds, family by family (objects, items, wear and repair,
+          encounters, casts and item use, equip, heal, conditions, down, death, experience, level,
+          rest, trade, noticed, the fight's cues); the actor within a fight.
+    - [ ] 4c: topics and `Signal::Deed`; raise after on the bus; ask before at the attempts.
+    - [ ] 4d: complete (journal diff, gold, items, experience) and light (ceiling, measured cost).
         Owner's choice (2026-11-28, asked): **each writer raises its deed**, as the plan was
         written. Offered and not taken: deeds mapped from the events after a command (my
         recommendation, no signatures changed) and deeds from the state diff. So a second list is

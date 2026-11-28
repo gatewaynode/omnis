@@ -2,6 +2,7 @@
 //! commands that build and reorder it (PRD §7.1, D10).
 
 use crate::command::Rejection;
+use crate::deed::{Act, Told};
 use crate::event::{ActorRef, Event};
 use crate::names::id_of;
 use crate::tactics::{self, TacticsCommand};
@@ -49,13 +50,26 @@ pub struct Party {
 impl Party {
     /// Coin into the purse, in copper. With [`Party::pay`] the only writers of the purse in play
     /// (actions on the bus, B1): whoever calls tells what it was for.
-    pub(crate) fn gain(&mut self, amount: u32) {
-        self.gold = self.gold.saturating_add(amount);
+    pub(crate) fn gain(&mut self, amount: u32, told: &mut Told) {
+        let had = self.gold;
+        self.gold = had.saturating_add(amount);
+        Self::purse(had, self.gold, told);
     }
 
     /// Coin out of the purse, in copper. The caller has checked the purse holds it.
-    pub(crate) fn pay(&mut self, cost: u32) {
-        self.gold = self.gold.saturating_sub(cost);
+    pub(crate) fn pay(&mut self, cost: u32, told: &mut Told) {
+        let had = self.gold;
+        self.gold = had.saturating_sub(cost);
+        Self::purse(had, self.gold, told);
+    }
+
+    /// The deed of a purse that changed; none when it holds what it held.
+    fn purse(had: u32, has: u32, told: &mut Told) {
+        if had != has {
+            told.did(Act::Gold {
+                by: i64::from(has) - i64::from(had),
+            });
+        }
     }
 
     /// The members' identities in marching order: what a script word's slots resolve against.
@@ -116,10 +130,10 @@ pub(crate) fn apply(
     world: &mut World,
     data: &Data,
     command: &PartyCommand,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     match command {
-        PartyCommand::Create(draft) => create_member(world, data, draft)?,
+        PartyCommand::Create(draft) => create_member(world, data, draft, events)?,
         PartyCommand::Reorder { order } => reorder(world, order)?,
         PartyCommand::Tactics(command) => return tactics::apply(world, data, command, events),
     }
@@ -127,7 +141,12 @@ pub(crate) fn apply(
     Ok(())
 }
 
-fn create_member(world: &mut World, data: &Data, draft: &Draft) -> Result<(), Rejection> {
+fn create_member(
+    world: &mut World,
+    data: &Data,
+    draft: &Draft,
+    events: &mut Told,
+) -> Result<(), Rejection> {
     if world.party.members.len() >= slots(data) {
         return Err(Rejection::PartyFull);
     }
@@ -152,7 +171,7 @@ fn create_member(world: &mut World, data: &Data, draft: &Draft) -> Result<(), Re
         .and_then(|v| u32::try_from(v).ok())
         .unwrap_or(0);
     let party = &mut world.party;
-    party.gain(gold);
+    party.gain(gold, events);
     party.food = party.food.saturating_add(food);
     party.next_character = party.next_character.saturating_add(1);
     party.members.push(character);
@@ -189,7 +208,7 @@ pub(crate) fn set_condition(
     data: &Data,
     name: &str,
     applied: bool,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) {
     if let Some(condition) = condition_id(data, name) {
         set_condition_id(member, data, condition, applied, events);
@@ -202,7 +221,7 @@ pub(crate) fn set_condition_id(
     data: &Data,
     condition: ConditionId,
     applied: bool,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) {
     let at = member.conditions.iter().position(|c| *c == condition);
     match (applied, at) {
@@ -227,7 +246,7 @@ pub fn heal(
     index: usize,
     rolls: Vec<RollTrace>,
     amount: i64,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) {
     let member = &mut world.party.members[index];
     let was_down = member.is_down();
@@ -247,7 +266,7 @@ pub fn heal(
 /// A member at no hit points goes down: the death saves start afresh, `Down` is told and the
 /// pack's `unconscious` condition is set. The one place a member goes down (actions on the bus,
 /// B1); the caller has set the hit points.
-pub(crate) fn down(member: &mut Character, data: &Data, events: &mut Vec<Event>) {
+pub(crate) fn down(member: &mut Character, data: &Data, events: &mut Told) {
     member.death_saves = DeathSaves::default();
     events.push(Event::Down { target: member.id });
     set_condition(member, data, "unconscious", true, events);
@@ -256,7 +275,7 @@ pub(crate) fn down(member: &mut Character, data: &Data, events: &mut Vec<Event>)
 /// A downed member with hit points again gets up: the death saves are cleared and the pack's
 /// `unconscious` condition ends. The one place a member gets up; the caller has set the hit
 /// points and tells why (`Healed`, a death save).
-pub(crate) fn rise(member: &mut Character, data: &Data, events: &mut Vec<Event>) {
+pub(crate) fn rise(member: &mut Character, data: &Data, events: &mut Told) {
     member.death_saves = DeathSaves::default();
     set_condition(member, data, "unconscious", false, events);
 }

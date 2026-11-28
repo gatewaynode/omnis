@@ -23,7 +23,14 @@ const PIP: usize = 3;
 fn fight(world: &mut World, data: &Data, stacks: &[(&str, u8)]) {
     let here = world.position;
     let goblins = encounter(data, stacks, Disposition::Hostile, here);
-    combat::start(world, data, goblins, Surprise::None, &mut Vec::new()).unwrap();
+    combat::start(
+        world,
+        data,
+        goblins,
+        Surprise::None,
+        &mut omnis_sim::Told::default(),
+    )
+    .unwrap();
 }
 
 fn state(world: &World) -> &omnis_sim::CombatState {
@@ -739,7 +746,14 @@ fn a_surprised_party_has_no_reaction_until_its_turn() {
     party_of(&mut world, &data, 2);
     let here = world.position;
     let goblins = encounter(&data, &[("goblin", 1)], Disposition::Hostile, here);
-    combat::start(&mut world, &data, goblins, Surprise::Party, &mut Vec::new()).unwrap();
+    combat::start(
+        &mut world,
+        &data,
+        goblins,
+        Surprise::Party,
+        &mut omnis_sim::Told::default(),
+    )
+    .unwrap();
     let Mode::Combat(state) = &world.mode else {
         return;
     };

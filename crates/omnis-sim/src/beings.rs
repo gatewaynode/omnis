@@ -5,8 +5,8 @@
 //! lists it among the things in reach.
 
 use crate::command::Rejection;
+use crate::deed::Told;
 use crate::encounter::{self, EncounterSource};
-use crate::event::Event;
 use crate::names::id_of;
 use crate::objects::reach;
 use crate::world::{Mode, World};
@@ -161,7 +161,7 @@ pub(crate) fn approach(
     world: &mut World,
     data: &Data,
     being: &str,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     let refused = || Rejection::NoSuchBeing {
         being: String::from(being),

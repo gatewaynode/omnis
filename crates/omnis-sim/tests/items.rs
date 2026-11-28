@@ -109,11 +109,11 @@ fn healing_caps_at_the_maximum_and_gets_a_downed_member_up() {
         .unwrap();
     let max = world.party.members[0].hp_max;
     world.party.members[0].hp = max - 3;
-    let mut events = Vec::new();
+    let mut events = omnis_sim::Told::default();
     heal(&mut world, &data, 0, Vec::new(), 10, &mut events);
     assert_eq!(world.party.members[0].hp, max);
     assert_eq!(
-        events,
+        events.events,
         [Event::Healed {
             target: world.party.members[0].id,
             rolls: Vec::new(),
@@ -125,14 +125,14 @@ fn healing_caps_at_the_maximum_and_gets_a_downed_member_up() {
     member.hp = 0;
     member.conditions.push(unconscious);
     member.death_saves.failures = 2;
-    let mut events = Vec::new();
+    let mut events = omnis_sim::Told::default();
     heal(&mut world, &data, 0, Vec::new(), 4, &mut events);
     let member = &world.party.members[0];
     assert_eq!(member.hp, 4);
     assert!(!member.conditions.contains(&unconscious));
     assert_eq!(member.death_saves, DeathSaves::default());
     assert!(matches!(events[1], Event::Condition { applied: false, .. }));
-    let mut events = Vec::new();
+    let mut events = omnis_sim::Told::default();
     heal(&mut world, &data, 0, Vec::new(), -5, &mut events);
     assert_eq!(world.party.members[0].hp, 4, "healing never hurts");
 }
@@ -562,7 +562,7 @@ fn a_potion_in_a_fight_is_the_turn_and_a_spyglass_is_not_used_there() {
     world.party.members[0].hp = 1;
     let here = world.position;
     let encounter = encounter(&data, &[("giant_rat", 1)], Disposition::Hostile, here);
-    let mut events = Vec::new();
+    let mut events = omnis_sim::Told::default();
     combat::start(&mut world, &data, encounter, Surprise::None, &mut events).unwrap();
     // Dodge until Brenna acts.
     for _ in 0..20 {

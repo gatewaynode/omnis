@@ -57,8 +57,9 @@ fn fight(data: &Data, world: &mut World, spells: &[SpellId; 4], tally: &mut Tall
     let depths = data.registry.maps.get("test:map:depths").unwrap();
     declare_shield(world, data);
     let encounter = placed(data, world, depths, 4);
-    let mut events = Vec::new();
-    combat::start(world, data, encounter, Surprise::None, &mut events).unwrap();
+    let mut told = omnis_sim::Told::default();
+    combat::start(world, data, encounter, Surprise::None, &mut told).unwrap();
+    let mut events = told.events;
     let ids = spells.map(|s| data.registry.spells.name(s).unwrap().to_owned());
     let (mut rounds, mut outcome, mut last) = (1, None, None);
     for _ in 0..2000 {

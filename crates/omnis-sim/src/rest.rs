@@ -9,6 +9,7 @@ use crate::apply::advance;
 use crate::combat::Roller;
 use crate::combat::state::is_dead;
 use crate::command::Rejection;
+use crate::deed::Told;
 use crate::encounter;
 use crate::event::Event;
 use crate::names::id_of;
@@ -93,7 +94,7 @@ pub(crate) fn too_soon(world: &World, data: &Data, minutes: u32) -> Result<(), R
 /// hit point and spell point and half their hit dice; a member at zero who is not dead is
 /// stable and wakes at one hit point within the eight hours, without the rest's benefits; the
 /// dead stay dead. Each hit point gain is a `Healed` event.
-pub(crate) fn long_rest_restore(world: &mut World, data: &Data, events: &mut Vec<Event>) {
+pub(crate) fn long_rest_restore(world: &mut World, data: &Data, events: &mut Told) {
     for index in 0..world.party.members.len() {
         let member = &mut world.party.members[index];
         if is_dead(member, data) {
@@ -128,7 +129,7 @@ pub(crate) fn apply(
     world: &mut World,
     data: &Data,
     command: &RestCommand,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     let long = matches!(command, RestCommand::Long);
     let (minutes, food, asked) = match command {

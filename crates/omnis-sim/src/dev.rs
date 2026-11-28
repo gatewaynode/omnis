@@ -6,6 +6,7 @@ use crate::apply::visit;
 use crate::combat;
 use crate::combat::Roller;
 use crate::command::Rejection;
+use crate::deed::Told;
 use crate::encounter::Stack;
 use crate::event::{ActorRef, Event};
 use crate::items::add_to;
@@ -157,7 +158,7 @@ pub(crate) fn apply(
     world: &mut World,
     data: &Data,
     command: &DevCommand,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     if !world.settings.devtools {
         return Err(Rejection::DevOnly);
@@ -165,33 +166,34 @@ pub(crate) fn apply(
     let echo = Event::Dev {
         command: command.clone(),
     };
-    let mut caused = Vec::new();
+    // Refused, the whole of what was told is dropped, so the echo may go first.
+    events.push(echo);
     match command {
         DevCommand::SetMonsterHp { stack, index, hp } => {
-            set_monster_hp(world, *stack, *index, *hp, &mut caused)?;
+            set_monster_hp(world, *stack, *index, *hp, events)?;
         }
-        DevCommand::KillStack { stack } => kill_stack(world, *stack, &mut caused)?,
+        DevCommand::KillStack { stack } => kill_stack(world, *stack, events)?,
         DevCommand::GiveItem {
             member,
             item,
             count,
         } => give_item(world, data, *member, item, *count)?,
-        DevCommand::SetHp { member, hp } => set_hp(world, data, *member, *hp, &mut caused)?,
+        DevCommand::SetHp { member, hp } => set_hp(world, data, *member, *hp, events)?,
         DevCommand::SetSpellPoints { member, points } => {
             member_mut(world, *member)?.spell_points = *points;
         }
         DevCommand::SetGold { gold } => {
             let had = world.party.gold;
-            world.party.gain(gold.saturating_sub(had));
-            world.party.pay(had.saturating_sub(*gold));
+            world.party.gain(gold.saturating_sub(had), events);
+            world.party.pay(had.saturating_sub(*gold), events);
         }
         DevCommand::SetFood { food } => world.party.food = *food,
-        DevCommand::SetXp { member, xp } => set_xp(world, data, *member, *xp, &mut caused)?,
+        DevCommand::SetXp { member, xp } => set_xp(world, data, *member, *xp, events)?,
         DevCommand::SetScore {
             member,
             ability,
             score,
-        } => set_score(world, data, *member, *ability, *score, &mut caused)?,
+        } => set_score(world, data, *member, *ability, *score, events)?,
         DevCommand::SetCondition {
             member,
             condition,
@@ -204,7 +206,7 @@ pub(crate) fn apply(
                     .ok_or_else(|| Rejection::UnknownId {
                         id: condition.clone(),
                     })?;
-            set_condition_id(member_mut(world, *member)?, data, id, *applied, &mut caused);
+            set_condition_id(member_mut(world, *member)?, data, id, *applied, events);
         }
         DevCommand::Link {
             member,
@@ -238,7 +240,7 @@ pub(crate) fn apply(
             y,
             facing,
         } => {
-            teleport(world, data, map, *level, (*x, *y), *facing, &mut caused)?;
+            teleport(world, data, map, *level, (*x, *y), *facing, events)?;
         }
         DevCommand::Reconcile { region } => {
             if !matches!(world.mode, Mode::Explore | Mode::Town(_)) {
@@ -250,13 +252,13 @@ pub(crate) fn apply(
                 .get(region)
                 .filter(|id| data.regions.contains_key(id))
                 .ok_or_else(|| Rejection::UnknownId { id: region.clone() })?;
-            crate::time::enter(world, data, id, None, &mut caused);
+            crate::time::enter(world, data, id, None, events);
         }
         DevCommand::Fold => {
             if !matches!(world.mode, Mode::Explore | Mode::Town(_)) {
                 return Err(Rejection::WrongMode);
             }
-            caused.push(crate::save::fold(world, data));
+            events.push(crate::save::fold(world, data));
         }
         DevCommand::Pass { minutes } => {
             if !matches!(world.mode, Mode::Explore | Mode::Town(_)) {
@@ -265,11 +267,9 @@ pub(crate) fn apply(
             if *minutes == 0 || *minutes > DevCommand::MAX_PASS {
                 return Err(Rejection::OutOfRange);
             }
-            crate::apply::advance(world, data, *minutes, &mut caused);
+            crate::apply::advance(world, data, *minutes, events);
         }
     }
-    events.push(echo);
-    events.append(&mut caused);
     if matches!(world.mode, Mode::Combat(_)) {
         combat::resume(world, data, events).map_err(Rejection::Rule)?;
     }
@@ -289,7 +289,7 @@ fn set_monster_hp(
     stack: u8,
     index: u8,
     hp: i32,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     let stacks = stacks_mut(world)?;
     let s = stacks
@@ -310,7 +310,7 @@ fn set_monster_hp(
     Ok(())
 }
 
-fn kill_stack(world: &mut World, stack: u8, events: &mut Vec<Event>) -> Result<(), Rejection> {
+fn kill_stack(world: &mut World, stack: u8, events: &mut Told) -> Result<(), Rejection> {
     let stacks = stacks_mut(world)?;
     let s = stacks
         .get_mut(usize::from(stack))
@@ -367,7 +367,7 @@ fn set_hp(
     data: &Data,
     member: CharacterId,
     hp: i32,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     let member = member_mut(world, member)?;
     let hp = hp.max(0);
@@ -388,7 +388,7 @@ fn set_xp(
     data: &Data,
     member: CharacterId,
     xp: u32,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     let mut roller = Roller::take_stream(world, "dev");
     let mut after = member_mut(world, member)?.clone();
@@ -416,7 +416,7 @@ fn set_score(
     member: CharacterId,
     ability: Ability,
     score: u8,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     let mut roller = Roller::take_stream(world, "dev");
     let mut after = member_mut(world, member)?.clone();
@@ -450,7 +450,7 @@ fn teleport(
     level: Level,
     (x, y): (u16, u16),
     facing: Facing,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     if world.mode != Mode::Explore {
         return Err(Rejection::WrongMode);

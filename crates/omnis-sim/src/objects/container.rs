@@ -5,7 +5,8 @@
 
 use super::{Refusal, act::in_reach, edit, saved, state_of};
 use crate::command::Rejection;
-use crate::event::{Event, ItemPlace};
+use crate::deed::Told;
+use crate::event::ItemPlace;
 use crate::ground::moved;
 use crate::items::{actor, add_to, from_kit, from_list, out_of_kit, take_from};
 use crate::world::{Mode, World};
@@ -31,7 +32,7 @@ pub(crate) fn take_out(
     object: &str,
     item: &str,
     count: u16,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     open(world, data, object)?;
     let own = actor(world, data, member)?;
@@ -71,7 +72,7 @@ pub(crate) fn put_in(
     object: &str,
     item: &str,
     count: u16,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     let (placement, capacity) = open(world, data, object)?;
     let own = actor(world, data, member)?;

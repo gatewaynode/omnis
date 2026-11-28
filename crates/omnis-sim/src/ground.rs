@@ -3,6 +3,7 @@
 //! with no items, so a map whose ground was never touched saves nothing new.
 
 use crate::command::Rejection;
+use crate::deed::Told;
 use crate::event::{Event, ItemPlace};
 use crate::items::{actor, add_to, count_of, from_kit, from_list, out_of_kit, take_from};
 use crate::names::id_of;
@@ -40,7 +41,7 @@ pub(crate) fn drop(
     member: CharacterId,
     item: &str,
     count: u16,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     let (map, cell) = here(world)?;
     let own = actor(world, data, member)?;
@@ -98,7 +99,7 @@ pub(crate) fn pick_up(
     member: CharacterId,
     item: &str,
     count: u16,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     here(world)?;
     let own = actor(world, data, member)?;
@@ -172,7 +173,7 @@ pub(crate) fn found(
     object: &ResolvedPlacement,
     item: ItemId,
     count: u16,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) {
     let pos = world.position;
     let (cell, at) = found_at(

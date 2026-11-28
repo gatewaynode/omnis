@@ -505,7 +505,7 @@ fn casts(spells: &[&str], feet: u16) -> Vec<String> {
             disposition: Disposition::Hostile,
             retreat: world.position,
         };
-        let mut events = Vec::new();
+        let mut events = omnis_sim::Told::default();
         combat::start(&mut world, &data, encounter, Surprise::None, &mut events).unwrap();
         for _ in 0..8 {
             let end = Command::Combat(CombatCommand::EndTurn);
@@ -596,7 +596,7 @@ fn a_monster_s_area_catches_a_member_a_square() {
             disposition: Disposition::Hostile,
             retreat: world.position,
         };
-        let mut events = Vec::new();
+        let mut events = omnis_sim::Told::default();
         combat::start(&mut world, &data, encounter, Surprise::None, &mut events).unwrap();
         for _ in 0..8 {
             let end = Command::Combat(CombatCommand::EndTurn);
@@ -604,7 +604,7 @@ fn a_monster_s_area_catches_a_member_a_square() {
         }
         // The saves each cast asked for.
         let mut per_cast: Vec<usize> = Vec::new();
-        for event in &events {
+        for event in &events.events {
             match event {
                 Event::MonsterCast { .. } => per_cast.push(0),
                 Event::Check {

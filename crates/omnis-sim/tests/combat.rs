@@ -20,10 +20,10 @@ fn here(world: &World) -> Position {
 }
 
 fn start(world: &mut World, data: &Data, stacks: &[(&str, u8)], surprised: Surprise) -> Vec<Event> {
-    let mut events = Vec::new();
+    let mut events = omnis_sim::Told::default();
     let encounter = encounter(data, stacks, Disposition::Hostile, here(world));
     combat::start(world, data, encounter, surprised, &mut events).unwrap();
-    events
+    events.events
 }
 
 /// The first living stack the acting member can reach.
@@ -356,7 +356,7 @@ fn the_dead_are_buried_under_permadeath_and_kept_otherwise() {
             here(&world),
         );
         encounter.stacks[0].hp = vec![1];
-        let mut events = Vec::new();
+        let mut events = omnis_sim::Told::default();
         combat::start(&mut world, &data, encounter, Surprise::None, &mut events).unwrap();
         let order = events.iter().find_map(|e| match e {
             Event::Initiative { order, .. } => Some(order.clone()),
@@ -522,7 +522,7 @@ fn flight_takes_the_party_back_or_costs_the_turn() {
         y: 17,
         facing: Facing::South,
     };
-    let mut events = Vec::new();
+    let mut events = omnis_sim::Told::default();
     let friendly = encounter(&data, &[("giant_rat", 2)], Disposition::Friendly, retreat);
     combat::start(&mut world, &data, friendly, Surprise::None, &mut events).unwrap();
     let events = act(&mut world, &data, Command::Combat(CombatCommand::Run)).unwrap();

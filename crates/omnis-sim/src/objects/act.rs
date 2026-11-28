@@ -6,7 +6,7 @@ use super::{Choice, Refusal, found_in, outcome, removed_in, saved, state_of};
 use crate::combat::Roller;
 use crate::combat::state::can_fight;
 use crate::command::Rejection;
-use crate::event::Event;
+use crate::deed::Told;
 use crate::world::World;
 use alloc::collections::BTreeSet;
 use alloc::string::String;
@@ -22,7 +22,7 @@ pub(crate) fn act(
     object: &str,
     verb: Verb,
     option: u8,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     let placement = in_reach(world, data, object).ok_or_else(|| Rejection::NoSuchObject {
         object: String::from(object),
@@ -53,7 +53,7 @@ pub(crate) fn perform(
     placement: &ResolvedPlacement,
     index: u8,
     interaction: &Interaction,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     let mut roller = Roller::take_stream(world, "object");
     admit(world, data, placement, index, interaction, &mut roller)?;

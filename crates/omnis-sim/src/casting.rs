@@ -6,13 +6,12 @@ use crate::breaking::{self, Blow, Thing};
 use crate::combat::cast::{self, Aim, CastPlan, Target};
 use crate::combat::{Roller, state};
 use crate::command::Rejection;
-use crate::event::Event;
+use crate::deed::Told;
 use crate::party;
 use crate::repair::{self, Worn};
 use crate::utility::{self, Hand};
 use crate::world::World;
 use alloc::string::String;
-use alloc::vec::Vec;
 use omnis_core::{CharacterId, Pcg32};
 use omnis_data::{Data, Spell, SpellEffect, Utility};
 use omnis_rules::{EffectKind, heal_roll};
@@ -190,7 +189,7 @@ pub(crate) fn apply(
     caster: CharacterId,
     spell: &str,
     target: Target,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     let mut roller = Roller::take_stream(world, "cast");
     let Checked {

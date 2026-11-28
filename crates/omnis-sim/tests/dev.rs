@@ -605,7 +605,7 @@ fn fight(data: &omnis_data::Data, count: usize, stacks: &[(&str, u8)]) -> World 
     party_of(&mut world, data, count);
     let here = world.position;
     let encounter = common::encounter(data, stacks, omnis_data::Disposition::Hostile, here);
-    let mut events = Vec::new();
+    let mut events = omnis_sim::Told::default();
     omnis_sim::combat::start(
         &mut world,
         data,

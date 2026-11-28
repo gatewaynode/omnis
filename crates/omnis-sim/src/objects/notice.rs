@@ -14,6 +14,7 @@ use crate::checks::{self, CheckSpec};
 use crate::combat::Roller;
 use crate::combat::state::can_fight;
 use crate::command::Rejection;
+use crate::deed::Told;
 use crate::event::{Event, Notice, SeenTile};
 use crate::world::{Mode, World};
 use alloc::string::String;
@@ -29,7 +30,7 @@ const SEARCH_MINUTES: u32 = 10;
 
 /// What the party finds by looking, after a look while exploring: by a reveal in force or by
 /// its best passive Perception.
-pub(crate) fn look(world: &mut World, data: &Data, tiles: &[SeenTile], events: &mut Vec<Event>) {
+pub(crate) fn look(world: &mut World, data: &Data, tiles: &[SeenTile], events: &mut Told) {
     let pos = world.position;
     let placements: Vec<&ResolvedPlacement> = data
         .maps
@@ -75,11 +76,7 @@ pub(crate) fn look(world: &mut World, data: &Data, tiles: &[SeenTile], events: &
 }
 
 /// Search the party's cell and the one it faces.
-pub(crate) fn search(
-    world: &mut World,
-    data: &Data,
-    events: &mut Vec<Event>,
-) -> Result<(), Rejection> {
+pub(crate) fn search(world: &mut World, data: &Data, events: &mut Told) -> Result<(), Rejection> {
     let spec = CheckSpec {
         skill: Some(Skill::Investigation),
         ability: Skill::Investigation.ability(),
@@ -128,7 +125,7 @@ enum Teller {
 }
 
 /// Tell the lore in reach that a search's `total` meets, once lore only once.
-fn tell(world: &mut World, data: &Data, total: i64, events: &mut Vec<Event>) {
+fn tell(world: &mut World, data: &Data, total: i64, events: &mut Told) {
     let pos = world.position;
     let Some(map) = data.maps.get(&pos.map) else {
         return;
@@ -186,7 +183,7 @@ fn rule(data: &Data, key: &str) -> Option<i64> {
     data.rules.value(key)
 }
 
-fn mark(world: &mut World, object: String, how: Notice, events: &mut Vec<Event>) {
+fn mark(world: &mut World, object: String, how: Notice, events: &mut Told) {
     world.known.notice(world.position.map, &object);
     events.push(Event::Noticed { object, how });
 }

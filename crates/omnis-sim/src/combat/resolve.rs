@@ -4,6 +4,7 @@
 use super::Roller;
 use super::state::{CombatState, is_dead};
 use super::{loot, monster_cast, reaction};
+use crate::deed::Told;
 use crate::effects;
 use crate::encounter::{ENGAGED_FEET, Stack};
 use crate::event::{ActorRef, CheckKind, Event, Loot};
@@ -37,7 +38,7 @@ pub(crate) fn member_attacks(
     (stack, hindered): (u8, bool),
     weapon: &Weapon,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let Some(member) = world.party.members.iter().find(|m| m.id == actor) else {
         return Ok(());
@@ -101,7 +102,7 @@ fn hurt_stack(
     stack: u8,
     amount: i64,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     hurt_individual(state, data, stack, 0, amount, roller, events)
 }
@@ -114,7 +115,7 @@ pub(crate) fn hurt_individual(
     index: usize,
     amount: i64,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let s = &mut state.encounter.stacks[usize::from(stack)];
     let Some(hp) = s.hp.get_mut(index) else {
@@ -165,7 +166,7 @@ fn close(
     stack: u8,
     (feet, stop): (u16, u16),
     dash: bool,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> bool {
     let s = &mut state.encounter.stacks[usize::from(stack)];
     let from = s.distance;
@@ -196,7 +197,7 @@ pub(crate) fn monster_turn(
     state: &mut CombatState,
     stack: u8,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let m = monster(data, &state.encounter.stacks[usize::from(stack)])?;
     let melee = m.attacks.iter().find(|a| !a.ranged);
@@ -284,7 +285,7 @@ pub(crate) fn swing(
     index: usize,
     attack: &Attack,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let Some(target) = reached(world, data, attack.ranged, &mut roller.rng) else {
         return Ok(());
@@ -332,7 +333,7 @@ pub(crate) fn monster_attacks_member(
     member_index: usize,
     attack: &Attack,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let member = &world.party.members[member_index];
     let target = ActorRef::Member(member.id);
@@ -411,7 +412,7 @@ pub(crate) fn harm_member(
     member_index: usize,
     (amount, crit): (i64, bool),
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let was_up = !world.party.members[member_index].is_down();
     hurt_member(world, data, member_index, amount, crit, events);
@@ -430,7 +431,7 @@ fn keep_concentration(
     index: usize,
     damage: i64,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let member = &world.party.members[index];
     if damage <= 0 || member.is_down() || effects::concentrating(world, member.id).is_none() {
@@ -468,7 +469,7 @@ fn hurt_member(
     index: usize,
     amount: i64,
     crit: bool,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) {
     let amount = i32::try_from(amount).unwrap_or(i32::MAX);
     let member = &mut world.party.members[index];
@@ -508,7 +509,7 @@ pub(crate) fn death_save_member(
     data: &Data,
     index: usize,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let member = &mut world.party.members[index];
     let (roll, result) = death_save(
@@ -535,7 +536,7 @@ pub(crate) fn death_save_member(
     Ok(())
 }
 
-fn die(member: &mut Character, data: &Data, events: &mut Vec<Event>) {
+fn die(member: &mut Character, data: &Data, events: &mut Told) {
     member.hp = 0;
     member.death_saves.failures = 3;
     set_condition(member, data, "unconscious", false, events);

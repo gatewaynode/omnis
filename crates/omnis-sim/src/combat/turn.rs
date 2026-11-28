@@ -7,6 +7,7 @@ use super::{budget, cast, feature, monster_cast, opportunity, reaction, resolve}
 use crate::apply::{advance, retreat};
 use crate::bus::{Subscriber, Topic};
 use crate::checks::{self, CheckSpec};
+use crate::deed::Told;
 use crate::effects;
 use crate::encounter::{EncounterState, clear_once};
 use crate::event::{ActorRef, CheckKind, CombatOutcome, EffectEnd, Event, Loot, Surprise};
@@ -28,7 +29,7 @@ pub(crate) fn start(
     surprised: Surprise,
     opening: Option<&Opening<'_>>,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     events.push(Event::CombatStarted { surprised });
     let (order, rolls) = roll_initiative(world, data, &encounter, roller)?;
@@ -83,7 +84,7 @@ fn strike(
     state: &mut CombatState,
     opening: &Opening<'_>,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     // The nearest stack: the first that stands.
     let stacks = &state.encounter.stacks;
@@ -182,7 +183,7 @@ pub(crate) fn act(
     plan: Plan,
     cost: Cost,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let Mode::Combat(mut state) = core::mem::replace(&mut world.mode, Mode::Explore) else {
         return Ok(());
@@ -208,7 +209,7 @@ fn act_inner(
     actor: CharacterId,
     plan: Plan,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<bool, RuleError> {
     match plan {
         Plan::Attack { stack, strike } => {
@@ -276,7 +277,7 @@ fn act_inner(
 }
 
 /// Swap two marching-order slots, with the events.
-pub(crate) fn exchange(world: &mut World, own: usize, with: usize, events: &mut Vec<Event>) {
+pub(crate) fn exchange(world: &mut World, own: usize, with: usize, events: &mut Told) {
     let member = world.party.members[own].id;
     let partner = world.party.members[with].id;
     world.party.members.swap(own, with);
@@ -293,7 +294,7 @@ fn flee(
     data: &Data,
     state: &CombatState,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<bool, RuleError> {
     let dc = run_dc(data, state.encounter.disposition);
     let Some(runner) = world
@@ -344,7 +345,7 @@ fn step_current(
     data: &Data,
     state: &mut CombatState,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     state.current = state.current.saturating_add(1);
     if usize::from(state.current) >= state.order.len() {
@@ -361,7 +362,7 @@ pub(crate) fn settle(
     data: &Data,
     state: &mut CombatState,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<bool, RuleError> {
     let waits = matches!(
         state.current_actor(),
@@ -381,7 +382,7 @@ pub(crate) fn run_until_member(
     data: &Data,
     state: &mut CombatState,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<bool, RuleError> {
     loop {
         if let Some(outcome) = state.outcome(&world.party, data) {
@@ -446,7 +447,7 @@ fn end_of_round(
     data: &Data,
     state: &mut CombatState,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     for index in 0..world.party.members.len() {
         let member = &world.party.members[index];
@@ -473,14 +474,14 @@ fn finish(
     data: &Data,
     state: &CombatState,
     outcome: CombatOutcome,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) {
     let (mut xp, mut gold, mut loot) = (0, 0, Vec::new());
     match outcome {
         CombatOutcome::Victory => {
             xp = award_xp(world, data, state);
             gold = state.gold;
-            world.party.gain(gold);
+            world.party.gain(gold, events);
             ground::lay(world, data, &state.loot);
             loot = Loot::of(data, &state.loot);
             clear_once(world, data, &state.encounter.source);

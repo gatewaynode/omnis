@@ -148,7 +148,7 @@ fn run_fight(
     party_of(&mut world, data, members);
     let here = world.position;
     let encounter = encounter(data, stacks, Disposition::Hostile, here);
-    let mut events = Vec::new();
+    let mut events = omnis_sim::Told::default();
     combat::start(&mut world, data, encounter, Surprise::None, &mut events).unwrap();
     let mut rounds = 1u64;
     let mut points = 0u64;

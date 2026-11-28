@@ -201,7 +201,7 @@ fn play(
     for (stack, spec) in encounter.stacks.iter_mut().zip(stacks) {
         stack.distance = spec.2;
     }
-    let mut events = Vec::new();
+    let mut events = omnis_sim::Told::default();
     combat::start(&mut world, data, encounter, Surprise::None, &mut events).unwrap();
     let round_of = |world: &World| match &world.mode {
         Mode::Combat(state) => Some(state.round),
@@ -216,7 +216,7 @@ fn play(
         events.extend(apply(&mut world, data, end).expect("a member's turn"));
     }
     let mut by_round: Vec<Vec<Event>> = Vec::new();
-    for event in events {
+    for event in events.events {
         if matches!(event, Event::RoundStarted { .. }) {
             by_round.push(Vec::new());
         }

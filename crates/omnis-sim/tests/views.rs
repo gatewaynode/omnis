@@ -26,7 +26,14 @@ const PIP: usize = 3;
 fn fight(world: &mut World, data: &Data, stacks: &[(&str, u8)]) {
     let here = world.position;
     let monsters = encounter(data, stacks, Disposition::Hostile, here);
-    combat::start(world, data, monsters, Surprise::None, &mut Vec::new()).unwrap();
+    combat::start(
+        world,
+        data,
+        monsters,
+        Surprise::None,
+        &mut omnis_sim::Told::default(),
+    )
+    .unwrap();
 }
 
 fn view(world: &World, data: &Data) -> CombatView {
@@ -294,7 +301,14 @@ fn a_caster_s_points_and_raised_shields_show_per_individual() {
         disposition: Disposition::Hostile,
         retreat: world.position,
     };
-    combat::start(&mut world, &data, monsters, Surprise::None, &mut Vec::new()).unwrap();
+    combat::start(
+        &mut world,
+        &data,
+        monsters,
+        Surprise::None,
+        &mut omnis_sim::Told::default(),
+    )
+    .unwrap();
     let points = |world: &World| -> Vec<Vec<u8>> {
         view(world, &data)
             .stacks

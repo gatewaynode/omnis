@@ -33,7 +33,14 @@ fn six(data: &Data) -> World {
 pub(crate) fn fight(world: &mut World, data: &Data, stacks: &[(&str, u8)], slot: usize) {
     let here = world.position;
     let encounter = encounter(data, stacks, Disposition::Hostile, here);
-    combat::start(world, data, encounter, Surprise::None, &mut Vec::new()).unwrap();
+    combat::start(
+        world,
+        data,
+        encounter,
+        Surprise::None,
+        &mut omnis_sim::Told::default(),
+    )
+    .unwrap();
     let id = world.party.members[slot].id;
     for _ in 0..200 {
         let Mode::Combat(state) = &world.mode else {

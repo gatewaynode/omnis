@@ -13,6 +13,7 @@
 use crate::PARTY;
 use crate::bus::{self, Bus, Host, Signal, Subscriber, Topic};
 use crate::combat::Roller;
+use crate::deed::Told;
 use crate::event::Event;
 use crate::time_view::holder_name;
 use crate::world::World;
@@ -83,12 +84,7 @@ pub(crate) fn live(world: &mut World, data: &Data, minutes: u32) {
 
 /// The party moved from the map `from` to the map it is on now: when the region changed, the
 /// region it entered is raised on the bus.
-pub(crate) fn moved(
-    world: &mut World,
-    data: &Data,
-    from: omnis_core::MapId,
-    events: &mut Vec<Event>,
-) {
+pub(crate) fn moved(world: &mut World, data: &Data, from: omnis_core::MapId, events: &mut Told) {
     let region = |map| data.maps.get(&map).map(|m| m.region);
     let (Some(was), Some(now)) = (region(from), region(world.position.map)) else {
         return;
@@ -104,7 +100,7 @@ pub(crate) fn enter(
     data: &Data,
     region: RegionId,
     from: Option<RegionId>,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) {
     let mut host = Sim {
         world,
@@ -121,7 +117,7 @@ pub(crate) fn enter(
 struct Sim<'a> {
     world: &'a mut World,
     data: &'a Data,
-    events: &'a mut Vec<Event>,
+    events: &'a mut Told,
 }
 
 impl Host for Sim<'_> {
@@ -147,7 +143,7 @@ impl Host for Sim<'_> {
 
 /// The party meets `region`: the region catches up, both remember, a settlement sets the
 /// party's date, and its couplings reconcile with it.
-fn reconcile_party(world: &mut World, data: &Data, region: RegionId, events: &mut Vec<Event>) {
+fn reconcile_party(world: &mut World, data: &Data, region: RegionId, events: &mut Told) {
     let Some(def) = data.regions.get(&region) else {
         return;
     };
@@ -188,7 +184,7 @@ fn reconcile_coupled(
     data: &Data,
     region: RegionId,
     coupled: RegionId,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) {
     let Some(def) = data.regions.get(&coupled) else {
         return;

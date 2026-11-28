@@ -7,11 +7,11 @@ use super::state::CombatState;
 use super::{FeatureChoice, Roller, budget};
 use crate::checks::{self, CheckSpec};
 use crate::command::Rejection;
+use crate::deed::Told;
 use crate::event::{ActorRef, CheckKind, Event};
 use crate::party;
 use crate::world::World;
 use alloc::string::String;
-use alloc::vec::Vec;
 use omnis_core::Dice;
 use omnis_data::{Ability, ClassFeature, Cost, Data, FeatureEffect, Skill};
 use omnis_rules::{RollMode, RuleError, combat_features, spend_use, uses_left};
@@ -101,7 +101,7 @@ pub(crate) fn resolve(
     state: &mut CombatState,
     plan: &FeaturePlan,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let member = &mut world.party.members[plan.own];
     spend_use(member, &plan.feature);
@@ -140,7 +140,7 @@ fn hide(
     state: &mut CombatState,
     own: usize,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let dc = crate::encounter::watch(data, &state.encounter.stacks);
     let spec = CheckSpec {

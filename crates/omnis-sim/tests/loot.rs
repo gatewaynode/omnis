@@ -160,7 +160,7 @@ fn a_flight_leaves_the_loot_behind() {
     let data = objects();
     let mut world = party(&data, 3);
     let friendly = rats(&data, &world, 1, Disposition::Friendly);
-    let mut events = Vec::new();
+    let mut events = omnis_sim::Told::default();
     combat::start(&mut world, &data, friendly, Surprise::None, &mut events).expect("a fight");
     let Mode::Combat(state) = &mut world.mode else {
         panic!("fighting")

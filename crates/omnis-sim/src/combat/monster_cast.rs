@@ -12,6 +12,7 @@ use super::Roller;
 use super::reaction;
 use super::resolve::{harm_member, monster, monster_attacks_member, reached};
 use super::state::CombatState;
+use crate::deed::Told;
 use crate::encounter::Stack;
 use crate::event::{ActorRef, CheckKind, Event};
 use crate::names::id_of;
@@ -41,7 +42,7 @@ pub(crate) fn act(
     index: usize,
     attack: Option<&Attack>,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let s = &state.encounter.stacks[usize::from(stack)];
     let m = monster(data, s)?;
@@ -144,7 +145,7 @@ fn cast(
     (stack, index): (u8, usize),
     spell: SpellId,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let caster = ActorRef::Monster {
         stack,
@@ -391,7 +392,7 @@ fn raise_shield(
     state: &mut CombatState,
     (stack, index): (u8, u8),
     roller: &Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<Option<i64>, RuleError> {
     if state.reactions_left(ActorRef::Stack(stack)) == 0
         || state.monster_shields.binary_search(&(stack, index)).is_ok()
@@ -435,7 +436,7 @@ pub(crate) fn shield_on_hit(
     (stack, index): (u8, u8),
     roll: &mut AttackRoll,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<i64, RuleError> {
     let base = i64::from(monster(data, &state.encounter.stacks[usize::from(stack)])?.ac);
     let up = shield_bonus(state, data, stack, index);
@@ -473,7 +474,7 @@ pub(crate) fn shield_on_missile(
     state: &mut CombatState,
     (stack, index): (u8, u8),
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<bool, RuleError> {
     if shield_bonus(state, data, stack, index) > 0 {
         return Ok(true);

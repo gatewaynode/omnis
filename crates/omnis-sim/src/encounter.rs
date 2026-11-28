@@ -7,6 +7,7 @@ use crate::checks::{self, CheckSpec};
 use crate::combat::state::can_fight;
 use crate::combat::{self, Roller, run_dc};
 use crate::command::Rejection;
+use crate::deed::Told;
 use crate::event::{ActorRef, CheckKind, Event, Surprise};
 use crate::names::id_of;
 use crate::world::{Mode, World};
@@ -132,7 +133,7 @@ pub(crate) fn trigger(
     data: &Data,
     from: Position,
     move_facing: Facing,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let pos = world.position;
     let Some(map) = data.maps.get(&pos.map) else {
@@ -200,7 +201,7 @@ fn random_roll(
     world: &mut World,
     data: &Data,
     random: &ResolvedRandom,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<Option<Picked>, RuleError> {
     let stream = encounter_stream();
     let rng = world.stream(&stream);
@@ -276,11 +277,7 @@ fn pick(
 /// A rest ambushed: a group from the map's random table comes to the party's own tile, the
 /// party facing it (so Run turns it away), surprise as `rest_ambush_surprise` says. Nothing
 /// happens on a map with no table or no weight.
-pub(crate) fn ambush(
-    world: &mut World,
-    data: &Data,
-    events: &mut Vec<Event>,
-) -> Result<(), RuleError> {
+pub(crate) fn ambush(world: &mut World, data: &Data, events: &mut Told) -> Result<(), RuleError> {
     let pos = world.position;
     let Some(random) = data.maps.get(&pos.map).and_then(|m| m.random.as_ref()) else {
         return Ok(());
@@ -313,7 +310,7 @@ pub(crate) fn meet(
     data: &Data,
     id: &str,
     retreat: Position,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let Some(e) = data
         .maps
@@ -395,7 +392,7 @@ pub(crate) fn struck(
     data: &Data,
     id: &str,
     retreat: Position,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<Option<EncounterState>, RuleError> {
     let Some(e) = data
         .maps
@@ -440,7 +437,7 @@ fn begin(
     disposition: Disposition,
     counts: Vec<RollTrace>,
     (retreat, start): (Position, u16),
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let mut roller = Roller::take(world);
     let built = build(data, &stacks, start, &mut roller)?;
@@ -562,7 +559,7 @@ pub(crate) fn apply_choice(
     world: &mut World,
     data: &Data,
     choice: EncounterChoice,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     if !matches!(world.mode, Mode::Encounter(_)) {
         return Err(Rejection::WrongMode);
@@ -620,7 +617,7 @@ fn cost_of(state: &EncounterState, data: &Data, roller: &mut Roller) -> Result<u
         .ok_or_else(|| Rejection::Rule(RuleError::new("bribe.cost", "must be an integer")))
 }
 
-fn bribe(world: &mut World, data: &Data, events: &mut Vec<Event>) -> Result<(), Rejection> {
+fn bribe(world: &mut World, data: &Data, events: &mut Told) -> Result<(), Rejection> {
     let Mode::Encounter(state) = &world.mode else {
         return Err(Rejection::WrongMode);
     };
@@ -633,7 +630,7 @@ fn bribe(world: &mut World, data: &Data, events: &mut Vec<Event>) -> Result<(), 
         });
     }
     roller.store(world);
-    world.party.pay(cost);
+    world.party.pay(cost, events);
     events.push(Event::Bribed { cost });
     if let Some(state) = take(world) {
         clear_once(world, data, &state.source);
@@ -658,7 +655,7 @@ pub(crate) fn watch(data: &Data, stacks: &[Stack]) -> i64 {
 }
 
 /// Hide: Stealth against the monsters' best passive Perception; they stay where they are.
-fn hide(world: &mut World, data: &Data, events: &mut Vec<Event>) -> Result<(), RuleError> {
+fn hide(world: &mut World, data: &Data, events: &mut Told) -> Result<(), RuleError> {
     let Mode::Encounter(state) = &world.mode else {
         return Ok(());
     };
@@ -701,7 +698,7 @@ fn checked(
     kind: CheckKind,
     dc: i64,
     friendly: bool,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<bool, RuleError> {
     let mut roller = Roller::take(world);
     let (roll, success) = if friendly {
@@ -723,7 +720,7 @@ fn checked(
 }
 
 /// Run: Dexterity against the run difficulty; the party steps back on success.
-fn run(world: &mut World, data: &Data, events: &mut Vec<Event>) -> Result<(), RuleError> {
+fn run(world: &mut World, data: &Data, events: &mut Told) -> Result<(), RuleError> {
     let Mode::Encounter(state) = &world.mode else {
         return Ok(());
     };

@@ -79,11 +79,11 @@ fn refused(world: &mut World, data: &Data, command: Command, why: Rejection) {
 fn fight_out(world: &mut World, data: &Data, stacks: &[(&str, u8)]) -> Vec<Event> {
     let here = world.position;
     let foes = encounter(data, stacks, Disposition::Hostile, here);
-    let mut events = Vec::new();
+    let mut events = omnis_sim::Told::default();
     combat::start(world, data, foes, Surprise::None, &mut events).unwrap();
     for _ in 0..400 {
         if !matches!(world.mode, Mode::Combat(_)) {
-            return events;
+            return events.events;
         }
         events.extend(act(world, data, Command::Combat(CombatCommand::Dodge)).unwrap());
     }
@@ -410,7 +410,14 @@ fn the_switch_turns_every_reaction_off_and_is_the_only_tactics_command_in_a_figh
         apply(&mut world, &data, put(ILVARA, None, always.clone())).unwrap();
         let here = world.position;
         let foes = encounter(&data, &[("goblin", 3)], Disposition::Hostile, here);
-        combat::start(&mut world, &data, foes, Surprise::None, &mut Vec::new()).unwrap();
+        combat::start(
+            &mut world,
+            &data,
+            foes,
+            Surprise::None,
+            &mut omnis_sim::Told::default(),
+        )
+        .unwrap();
         if !matches!(world.mode, Mode::Combat(_)) {
             continue;
         }
@@ -477,7 +484,7 @@ fn reactions_answer_through_the_battle_subscription_held_for_the_fight() {
                 Disposition::Hostile,
                 here,
             );
-            let mut events = Vec::new();
+            let mut events = omnis_sim::Told::default();
             combat::start(&mut world, &data, foes, Surprise::None, &mut events).unwrap();
             if matches!(world.mode, Mode::Combat(_)) {
                 assert_eq!(
@@ -530,7 +537,14 @@ fn a_fight_saved_before_the_bus_keeps_its_reactions() {
             Disposition::Hostile,
             here,
         );
-        combat::start(&mut world, &data, foes, Surprise::None, &mut Vec::new()).unwrap();
+        combat::start(
+            &mut world,
+            &data,
+            foes,
+            Surprise::None,
+            &mut omnis_sim::Told::default(),
+        )
+        .unwrap();
         if !matches!(world.mode, Mode::Combat(_)) {
             continue;
         }
@@ -576,7 +590,7 @@ fn a_heal_declared_for_a_falling_ally_answers_the_fall_only() {
             Disposition::Hostile,
             here,
         );
-        let mut events = Vec::new();
+        let mut events = omnis_sim::Told::default();
         combat::start(&mut world, &data, foes, Surprise::None, &mut events).unwrap();
         for _ in 0..400 {
             if !matches!(world.mode, Mode::Combat(_)) {

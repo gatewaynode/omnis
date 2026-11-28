@@ -73,9 +73,9 @@ fn against_bob(
         disposition: Disposition::Hostile,
         retreat: world.position,
     };
-    let mut events = Vec::new();
+    let mut events = omnis_sim::Told::default();
     combat::start(&mut world, data, encounter, Surprise::None, &mut events).unwrap();
-    (world, events)
+    (world, events.events)
 }
 
 fn state(world: &mut World) -> &mut omnis_sim::CombatState {

@@ -25,7 +25,14 @@ const PIP: usize = 3;
 fn fight(world: &mut World, data: &Data, stacks: &[(&str, u8)]) {
     let here = world.position;
     let monsters = encounter(data, stacks, Disposition::Hostile, here);
-    combat::start(world, data, monsters, Surprise::None, &mut Vec::new()).unwrap();
+    combat::start(
+        world,
+        data,
+        monsters,
+        Surprise::None,
+        &mut omnis_sim::Told::default(),
+    )
+    .unwrap();
 }
 
 /// Dodge whole turns until the member in `slot` acts.

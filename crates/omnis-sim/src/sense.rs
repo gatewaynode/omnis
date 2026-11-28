@@ -8,6 +8,7 @@
 use crate::checks::{self, CheckSpec};
 use crate::combat::Roller;
 use crate::combat::state::can_fight;
+use crate::deed::Told;
 use crate::event::{Event, LayerCheck, SensedTile};
 use crate::names::id_of;
 use crate::visibility;
@@ -88,7 +89,7 @@ pub(crate) fn resolve(
     item: ItemId,
     source: &SenseSource,
     roller: &mut Roller,
-    events: &mut Vec<Event>,
+    events: &mut Told,
 ) -> Result<(), RuleError> {
     let pos = world.position;
     let eyes = best_eyes(world, data)?;

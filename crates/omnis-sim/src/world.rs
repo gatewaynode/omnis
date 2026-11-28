@@ -4,6 +4,7 @@
 use crate::PARTY;
 use crate::bus::Bus;
 use crate::combat::CombatState;
+use crate::deed::Told;
 use crate::encounter::EncounterState;
 use crate::event::{ActorRef, Event};
 use crate::journal::Journal;
@@ -571,18 +572,17 @@ impl World {
 
     /// Set a flag: the one writer of `flags` in play (actions on the bus, B1). A flag never set
     /// reads 0; a value it already has changes nothing and tells nothing.
-    pub(crate) fn set_flag(
-        &mut self,
-        data: &Data,
-        flag: FlagId,
-        value: i64,
-        events: &mut Vec<Event>,
-    ) {
+    pub(crate) fn set_flag(&mut self, data: &Data, flag: FlagId, value: i64, events: &mut Told) {
         let from = self.flags.get(&flag).copied().unwrap_or(0);
         if from == value {
             return;
         }
         self.flags.insert(flag, value);
+        events.did(crate::deed::Act::Flag {
+            flag,
+            from,
+            to: value,
+        });
         events.push(Event::FlagChanged {
             flag: data.registry.flags.name(flag).unwrap_or_default().into(),
             from,
