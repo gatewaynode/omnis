@@ -1257,7 +1257,7 @@ the documentation alone.
         listeners that are not saved). `drain` hears the same chain; with no parent it is as it
         was. The simulation's two hosts ask nothing yet. Twelve mutants caught. ARCHITECTURE §4.8
         has the mechanism; its "not in the design" note is closed in step 9.
-  - [ ] 3. One writer for each important change (B1), a family a commit:
+  - [x] 3. One writer for each important change (B1), a family a commit (done 2026-11-28):
     - [x] Flags (2026-11-28): `World::set_flag` is the one writer in play (an object's `SetFlag`,
           the dev command); new event `FlagChanged { flag, from, to }` (89 events). Said: setting
           a flag to the value it has, or an unset flag to 0, changes nothing now (it used to
@@ -1281,9 +1281,23 @@ the documentation alone.
           nothing (its deed comes in step 4). The bank's two lines in `service::settle` are left
           (one place, told by `Banked`). Six mutants caught, one only after a test was added (the
           dev command raising the purse).
-    - [ ] Items (moved, spent, destroyed).
-    - [ ] Progression (experience, level), down and death.
+    - [x] Items (2026-11-28, no code): surveyed, every counted list (a pack, the stores, a pile, a
+          container's contents, a fight's loot) is already written only through `items::add_to` and
+          `items::take_from`; an equipped slot is cleared in one place (`items.rs`), a container's
+          whole contents set in two (`container::keep`, `breaking::shatter`, through
+          `objects::edit`). Each caller tells its own event. Step 4 puts the deed at the callers
+          (they know from where to where) and its completeness test is the guard.
+    - [x] Down and death, progression (2026-11-28): `party::down` is the one place a member goes down
+          (a blow in a fight, the dev command) and `party::rise` the one place a member gets up (a
+          heal, a death save's 20, the dev command); `resolve::die` was already the one death.
+          Events unchanged. Experience has one writer in play (`turn::award_xp`); a level is gained
+          on a copy that replaces the member (training, the dev command), told by `LevelUp`. Five
+          mutants caught, one only after a test was added (the saves reset on going down).
   - [ ] 4. Deeds raised (B2), the list proven complete against the journal's diff and light (B3).
+        Owner's choice (2026-11-28, asked): **each writer raises its deed**, as the plan was
+        written. Offered and not taken: deeds mapped from the events after a command (my
+        recommendation, no signatures changed) and deeds from the state diff. So a second list is
+        passed beside the events through the writers and their callers.
   - [ ] 5. Hooks on things: the data shape, the loader's checks, traps, plates, linked objects; the
         client's collision mirror reads hooked cells. Owner's try.
   - [ ] 6. Noticing names the member; the reticle leaves the mouse for it. Owner's try.

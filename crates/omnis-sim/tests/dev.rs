@@ -195,6 +195,8 @@ fn hit_points_pass_the_maximum_and_move_a_member_down_and_back_up() {
     set(&mut world, 999);
     assert_eq!(world.party.members[0].hp, 999, "no cap at the maximum");
     assert_eq!(world.party.members[0].hp_max, max, "the maximum stays");
+    // Whatever the saves held, going down starts them afresh.
+    world.party.members[0].death_saves.successes = 2;
     let events = set(&mut world, -4);
     let brenna = &world.party.members[0];
     assert_eq!(brenna.hp, 0);

@@ -240,7 +240,23 @@ pub fn heal(
         hp: member.hp,
     });
     if was_down && member.hp > 0 {
-        member.death_saves = DeathSaves::default();
-        set_condition(member, data, "unconscious", false, events);
+        rise(member, data, events);
     }
+}
+
+/// A member at no hit points goes down: the death saves start afresh, `Down` is told and the
+/// pack's `unconscious` condition is set. The one place a member goes down (actions on the bus,
+/// B1); the caller has set the hit points.
+pub(crate) fn down(member: &mut Character, data: &Data, events: &mut Vec<Event>) {
+    member.death_saves = DeathSaves::default();
+    events.push(Event::Down { target: member.id });
+    set_condition(member, data, "unconscious", true, events);
+}
+
+/// A downed member with hit points again gets up: the death saves are cleared and the pack's
+/// `unconscious` condition ends. The one place a member gets up; the caller has set the hit
+/// points and tells why (`Healed`, a death save).
+pub(crate) fn rise(member: &mut Character, data: &Data, events: &mut Vec<Event>) {
+    member.death_saves = DeathSaves::default();
+    set_condition(member, data, "unconscious", false, events);
 }

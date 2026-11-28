@@ -15,7 +15,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use omnis_core::{CharacterId, Facing, Level, Position};
 use omnis_data::{Ability, Data};
-use omnis_rules::{DeathSaves, level_up, modifier, ready, spell_point_pool};
+use omnis_rules::{level_up, modifier, ready, spell_point_pool};
 use serde::{Deserialize, Serialize};
 
 /// A debugging edit. Ids are strings, as a `Draft` names its race and class.
@@ -374,12 +374,9 @@ fn set_hp(
     let was_down = member.is_down();
     member.hp = hp;
     if hp == 0 && !was_down {
-        member.death_saves = DeathSaves::default();
-        events.push(Event::Down { target: member.id });
-        party::set_condition(member, data, "unconscious", true, events);
+        party::down(member, data, events);
     } else if hp > 0 && was_down {
-        member.death_saves = DeathSaves::default();
-        party::set_condition(member, data, "unconscious", false, events);
+        party::rise(member, data, events);
         party::set_condition(member, data, "dead", false, events);
     }
     Ok(())

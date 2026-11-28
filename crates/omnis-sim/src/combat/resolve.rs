@@ -14,7 +14,7 @@ use alloc::vec::Vec;
 use omnis_core::CharacterId;
 use omnis_data::{Ability, Attack, BuffOn, Data, Monster};
 use omnis_rules::{
-    AttackBonus, Character, DeathSaveResult, DeathSaves, RollMode, RuleError, Weapon, armor_class,
+    AttackBonus, Character, DeathSaveResult, RollMode, RuleError, Weapon, armor_class,
     attack_bonus, attack_roll, attack_roll_with, choose_target, concentration_dc, damage_roll,
     death_save, flags, member_defenses, monster_defenses, roll_bonus, save, wound_at_zero,
 };
@@ -484,9 +484,7 @@ fn hurt_member(
         if remaining >= member.hp_max {
             die(member, data, events);
         } else {
-            member.death_saves = DeathSaves::default();
-            events.push(Event::Down { target: member.id });
-            set_condition(member, data, "unconscious", true, events);
+            party::down(member, data, events);
         }
         return;
     }
@@ -529,7 +527,7 @@ pub(crate) fn death_save_member(
     match result {
         DeathSaveResult::Revived => {
             member.hp = 1;
-            set_condition(member, data, "unconscious", false, events);
+            party::rise(member, data, events);
         }
         DeathSaveResult::Died => die(member, data, events),
         _ => {}
