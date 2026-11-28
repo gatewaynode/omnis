@@ -7,7 +7,7 @@
 use crate::combat::Roller;
 use crate::combat::cast::Target;
 use crate::command::Rejection;
-use crate::deed::Told;
+use crate::deed::{self, Act, Edge, Told};
 use crate::event::{Event, ItemPlace};
 use crate::names::id_of;
 use crate::objects;
@@ -272,6 +272,13 @@ pub(crate) fn strike(
                 amount,
                 left: whole - damage,
             });
+            if amount > 0 {
+                events.did(Act::ObjectDamaged {
+                    thing: deed::Thing::of(map, &p.id),
+                    amount,
+                    left: whole - damage,
+                });
+            }
             if damage >= whole {
                 shatter(world, data, p, kind, landed.kind, events);
             }
@@ -308,7 +315,22 @@ pub(crate) fn strike(
                 amount,
                 left: whole - damage,
             });
+            let edge = Edge {
+                map,
+                level,
+                x,
+                y,
+                facing,
+            };
+            if amount > 0 {
+                events.did(Act::DoorDamaged {
+                    edge,
+                    amount,
+                    left: whole - damage,
+                });
+            }
             if broken {
+                events.did(Act::DoorBroken { edge, collapsed });
                 events.push(Event::DoorBroken {
                     map: id_of(&data.registry.maps, map),
                     level,
@@ -377,6 +399,15 @@ pub(crate) fn clear(world: &mut World, data: &Data, events: &mut Told) -> Result
         y,
         facing,
     });
+    events.did(Act::DoorCleared {
+        edge: Edge {
+            map: pos.map,
+            level: pos.level,
+            x,
+            y,
+            facing,
+        },
+    });
     let minutes = data.rules.value("rubble_clear_minutes");
     let minutes = minutes.map_or(CLEAR_MINUTES, |v| u32::try_from(v).unwrap_or(0));
     crate::apply::advance(world, data, minutes, events);
@@ -407,6 +438,9 @@ fn shatter(
     });
     events.push(Event::ObjectBroken {
         object: p.id.clone(),
+    });
+    events.did(Act::ObjectBroken {
+        thing: deed::Thing::of(map, &p.id),
     });
     for (item, count) in held {
         let fragile = data.items.get(&item).is_some_and(|def| def.fragile);

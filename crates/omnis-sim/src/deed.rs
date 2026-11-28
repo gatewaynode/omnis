@@ -9,9 +9,11 @@
 //! 2026-11-28: "Each writer raises"), into the [`Told`] that is passed where the events were.
 
 use crate::event::Event;
+use alloc::string::String;
 use alloc::vec::Vec;
 use core::ops::{Deref, DerefMut};
 use omnis_core::{CharacterId, Facing, FlagId, Level, MapId};
+use omnis_data::Verb;
 use serde::{Deserialize, Serialize};
 
 /// Who did it.
@@ -23,6 +25,38 @@ pub enum Actor {
     Member(CharacterId),
     /// A dev command: an edit no rule made.
     Dev,
+}
+
+/// A door, by the tile and the edge of it that it was named by.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct Edge {
+    /// The map.
+    pub map: MapId,
+    /// The level.
+    pub level: Level,
+    /// The tile.
+    pub x: u16,
+    /// The tile.
+    pub y: u16,
+    /// The edge of it.
+    pub facing: Facing,
+}
+
+/// An object of a map, by its placement's id.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct Thing {
+    /// The map.
+    pub map: MapId,
+    /// The placement's id in it.
+    pub id: String,
+}
+
+impl Thing {
+    /// The placement `id` of `map`.
+    #[must_use]
+    pub fn of(map: MapId, id: &str) -> Thing {
+        Thing { map, id: id.into() }
+    }
 }
 
 /// What was done, to what. Ids are the engine's own, as in the journal.
@@ -39,20 +73,80 @@ pub enum Act {
         /// The cell.
         y: u16,
     },
-    /// A door was opened or shut, by the edge it was named by.
+    /// A door was opened or shut.
     Door {
-        /// The map.
-        map: MapId,
-        /// The level.
-        level: Level,
-        /// The tile.
-        x: u16,
-        /// The tile.
-        y: u16,
-        /// The edge of it.
-        facing: Facing,
+        /// The door.
+        edge: Edge,
         /// Open now.
         open: bool,
+    },
+    /// A door lost hit points to a blow. A blow that took none is no deed.
+    DoorDamaged {
+        /// The door.
+        edge: Edge,
+        /// How many it lost.
+        amount: u16,
+        /// How many it has left.
+        left: u16,
+    },
+    /// A door broke; its doorway fell in with it when `collapsed`.
+    DoorBroken {
+        /// The door.
+        edge: Edge,
+        /// Whether the doorway is rubble.
+        collapsed: bool,
+    },
+    /// A fallen doorway was cleared.
+    DoorCleared {
+        /// The doorway.
+        edge: Edge,
+    },
+    /// A door was made whole.
+    DoorRepaired {
+        /// The door.
+        edge: Edge,
+    },
+    /// An interaction of an object was tried: the checks were rolled and the time spent.
+    Use {
+        /// The object.
+        thing: Thing,
+        /// The verb.
+        verb: Verb,
+        /// Which of the kind's interactions.
+        index: u8,
+        /// Whether it succeeded; a `once` interaction that did is spent.
+        success: bool,
+    },
+    /// An object went into another of its kind's states.
+    ObjectState {
+        /// The object.
+        thing: Thing,
+        /// The state it is in now.
+        state: String,
+    },
+    /// An object was taken away for good.
+    ObjectRemoved {
+        /// The object.
+        thing: Thing,
+    },
+    /// An object lost hit points to a blow. A blow that took none is no deed.
+    ObjectDamaged {
+        /// The object.
+        thing: Thing,
+        /// How many it lost.
+        amount: u16,
+        /// How many it has left.
+        left: u16,
+    },
+    /// An object broke.
+    ObjectBroken {
+        /// The object.
+        thing: Thing,
+    },
+    /// An object was made whole.
+    ObjectRepaired {
+        /// The object.
+        thing: Thing,
     },
     /// A flag took another value.
     Flag {

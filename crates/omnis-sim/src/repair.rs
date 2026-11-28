@@ -12,7 +12,7 @@ use crate::breaking;
 use crate::combat::cast::Target;
 use crate::combat::{Roller, state};
 use crate::command::Rejection;
-use crate::deed::Told;
+use crate::deed::{Act, Edge, Thing, Told};
 use crate::event::{ActorRef, CheckKind, Event, ItemPlace};
 use crate::items::take_from;
 use crate::objects;
@@ -248,6 +248,9 @@ pub(crate) fn restore(
                 by,
                 mended,
             });
+            events.did(Act::ObjectRepaired {
+                thing: Thing::of(map, &placement.id),
+            });
         }
         What::Door { edge } => {
             let (x, y, facing) = edge;
@@ -263,6 +266,15 @@ pub(crate) fn restore(
                 facing,
                 by,
                 mended,
+            });
+            events.did(Act::DoorRepaired {
+                edge: Edge {
+                    map,
+                    level,
+                    x,
+                    y,
+                    facing,
+                },
             });
             if open {
                 let at = omnis_core::Position {

@@ -11,7 +11,7 @@ use crate::checks::{self, CheckSpec};
 use crate::combat::Roller;
 use crate::combat::state::can_fight;
 use crate::command::Rejection;
-use crate::deed::Told;
+use crate::deed::{Act, Thing, Told};
 use crate::event::{ActorRef, CheckKind, Event, ItemPlace};
 use crate::items::{count_of, take_from};
 use crate::world::World;
@@ -60,6 +60,12 @@ pub(super) fn resolve(
     events.push(Event::ObjectUsed {
         object: object.clone(),
         verb: interaction.verb,
+        success,
+    });
+    events.did(Act::Use {
+        thing: Thing::of(world.position.map, &object),
+        verb: interaction.verb,
+        index,
         success,
     });
     if success {
@@ -259,6 +265,10 @@ fn effect_of(
                 object: object(),
                 state: state.clone(),
             });
+            events.did(Act::ObjectState {
+                thing: Thing::of(map, &placement.id),
+                state: state.clone(),
+            });
         }
         ObjectEffect::SetFlag { name, value } => {
             if let Some(flag) = data.registry.flags.get(name) {
@@ -281,6 +291,9 @@ fn effect_of(
         ObjectEffect::Remove => {
             edit(world, map, &placement.id, |s| s.removed = true);
             events.push(Event::ObjectRemoved { object: object() });
+            events.did(Act::ObjectRemoved {
+                thing: Thing::of(map, &placement.id),
+            });
         }
     }
 }

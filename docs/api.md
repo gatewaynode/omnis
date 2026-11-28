@@ -1317,7 +1317,9 @@ Additive (§13), so `PROTOCOL` stays 2:
 - 2026-11-28 (actions on the bus, step B2 begun): Tier 1 gains `omnis_sim::enact(world, data, command)
   -> Result<Told, Rejection>`: `Told { events, deeds }`, the events as `apply` returns them and the
   command's deeds, `Deed { actor, act }` (`Actor`: `Party`, `Member(id)`, `Dev`; `Act`: `Enter`, `Door`,
-  `Flag`, `Gold` so far, by the engine's own ids). `apply` is unchanged. Tier 2 does not carry deeds
+  `Flag`, `Gold`, `Use`, `ObjectState`, `ObjectRemoved`, `ObjectDamaged`, `ObjectBroken`, `ObjectRepaired`,
+  `DoorDamaged`, `DoorBroken`, `DoorCleared`, `DoorRepaired` so far, by the engine's own ids: a door is an
+  `Edge`, an object a `Thing`). `apply` is unchanged. Tier 2 does not carry deeds
   yet. The public functions that took a list of events to fill (`combat::start`, `party::heal`) take a
   `Told` (`Told::default()`; it reads as the list).
 - 2026-11-28 (actions on the bus, step B1, doors): a repair or a mend that hangs shut a door which was

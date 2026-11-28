@@ -1299,9 +1299,18 @@ the documentation alone.
           returns events and deeds, `apply` the events. Raised: `Enter`, `Door`, `Flag`, `Gold`.
           The dev command's echo now goes first into the same list (a refusal drops it all). Events
           unchanged. `tests/deeds.rs`; eight mutants caught.
-    - [ ] 4b: the rest of the table's deeds, family by family (objects, items, wear and repair,
-          encounters, casts and item use, equip, heal, conditions, down, death, experience, level,
-          rest, trade, noticed, the fight's cues); the actor within a fight.
+    - [ ] 4b: the rest of the table's deeds, family by family; the actor within a fight.
+      - [x] Objects and door wear (2026-11-28): `Use` (the try, with success and the interaction's
+            index), `ObjectState`, `ObjectRemoved`, `ObjectDamaged`, `ObjectBroken`,
+            `ObjectRepaired`, `DoorDamaged`, `DoorBroken { collapsed }`, `DoorCleared`,
+            `DoorRepaired`; `Edge` and `Thing` name a door and an object. A blow that takes nothing
+            is no deed. Not a deed of its own: the state a break or a repair sets (it is in
+            `ObjectBroken`, `ObjectRepaired`). Thirteen mutants, four caught only after tests were
+            added.
+      - [ ] Items (moved, spent, destroyed; from where to where), equip and unequip, item used.
+      - [ ] Encounters (approach, opening strike, begun, cleared), cast, rest, a trade at a service.
+      - [ ] Members: healed, condition set or ended, down, death, experience, level.
+      - [ ] Noticed; the fight's five cues (step 8 moves them; here only if cheap).
     - [ ] 4c: topics and `Signal::Deed`; raise after on the bus; ask before at the attempts.
     - [ ] 4d: complete (journal diff, gold, items, experience) and light (ceiling, measured cost).
         Owner's choice (2026-11-28, asked): **each writer raises its deed**, as the plan was

@@ -1,7 +1,7 @@
 //! `apply(&mut World, &Data, Command) -> Result<Vec<Event>, Rejection>` (ARCHITECTURE.md §4.2).
 
 use crate::command::{Command, Rejection};
-use crate::deed::{Act, Actor, Told};
+use crate::deed::{Act, Actor, Edge, Told};
 use crate::event::{BlockReason, Event, MessageKey};
 use crate::journal::{Entry, Held};
 use crate::names::{Place, id_of};
@@ -563,11 +563,13 @@ pub(crate) fn toggle_door(world: &mut World, data: &Data, at: Position, events: 
     } = at;
     let open = world.map_state(map).toggle_door(level, x, y, facing);
     events.did(Act::Door {
-        map,
-        level,
-        x,
-        y,
-        facing,
+        edge: Edge {
+            map,
+            level,
+            x,
+            y,
+            facing,
+        },
         open,
     });
     events.push(Event::Door {

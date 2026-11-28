@@ -2,15 +2,32 @@
 //! the bus, step B2; `tasks/plans/actions-on-the-bus.md`). The events are for a client; the
 //! deeds are the short list a mediator checks and the bus carries.
 
+use crate::breaking_doors::{FIGHTER, TORCH, attack, door};
 use crate::objects::{in_yard, objects, yard};
+use crate::opening_strike::at;
 use omnis_core::{Direction, Facing, Level, Rotation};
 use omnis_data::Verb;
-use omnis_sim::{Act, Actor, Command, Deed, DevCommand, Event, Rejection, Settings, World};
+use omnis_sim::{
+    Act, Actor, Command, Deed, DevCommand, Edge, Event, Rejection, Settings, Target, Thing, World,
+};
 use omnis_sim::{apply, enact};
 
 fn deeds(world: &mut World, data: &omnis_data::Data, command: Command) -> Vec<Deed> {
     enact(world, data, command).expect("done").deeds
 }
+
+/// The yard's door south of (6, 3).
+fn torch_door(data: &omnis_data::Data) -> Edge {
+    Edge {
+        map: yard(data),
+        level: Level(0),
+        x: 6,
+        y: 3,
+        facing: Facing::South,
+    }
+}
+
+const WIZARD: usize = 2;
 
 fn dev(data: &omnis_data::Data) -> World {
     let mut world = in_yard(data, 0, 1, 1, Facing::North);
@@ -44,11 +61,7 @@ fn a_door_opened_and_a_cell_entered_are_the_party_s_deeds() {
     let door = |open| Deed {
         actor: Actor::Party,
         act: Act::Door {
-            map: yard(&data),
-            level: Level(0),
-            x: 6,
-            y: 3,
-            facing: Facing::South,
+            edge: torch_door(&data),
             open,
         },
     };
@@ -108,21 +121,198 @@ fn a_flag_an_object_set_is_a_deed_with_what_it_was_and_is() {
         option: 0,
     };
     let flag = data.registry.flags.get("objects:flag:lever").unwrap();
-    let flags: Vec<Deed> = deeds(&mut world, &data, pull)
-        .into_iter()
-        .filter(|d| matches!(d.act, Act::Flag { .. }))
-        .collect();
+    let lever = Thing::of(yard(&data), "lever_1");
+    let by_party = |act| Deed {
+        actor: Actor::Party,
+        act,
+    };
+    // The use, then what it did, in the order of the kind's effects. Its message is no deed.
     assert_eq!(
-        flags,
-        [Deed {
-            actor: Actor::Party,
-            act: Act::Flag {
+        deeds(&mut world, &data, pull),
+        [
+            by_party(Act::Use {
+                thing: lever.clone(),
+                verb: Verb::Pull,
+                index: 0,
+                success: true,
+            }),
+            by_party(Act::ObjectState {
+                thing: lever,
+                state: "down".into(),
+            }),
+            by_party(Act::Flag {
                 flag,
                 from: 0,
                 to: 1
-            },
+            }),
+        ]
+    );
+}
+
+/// The blows of one command at a thing, among its events: `(amount, left)` each.
+fn blows(events: &[Event]) -> Vec<(u16, u16)> {
+    events
+        .iter()
+        .filter_map(|e| match e {
+            Event::ObjectDamaged { amount, left, .. } | Event::DoorDamaged { amount, left, .. } => {
+                Some((*amount, *left))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_blow_that_harms_a_thing_is_the_member_s_deed_and_so_are_its_breaking_and_mending() {
+    let data = objects();
+    // South of the chest at (5, 3): Small and wood.
+    let mut world = at(&data, 5, 4, Facing::North);
+    let fighter = world.party.members[FIGHTER].id;
+    let chest = Thing::of(yard(&data), "chest_1");
+    let strike = Command::Attack {
+        member: fighter,
+        target: Target::Object {
+            object: "chest_1".into(),
+        },
+    };
+    let by = |member, act| Deed {
+        actor: Actor::Member(member),
+        act,
+    };
+    let (mut harmed, mut missed, mut broke) = (0, 0, false);
+    for _ in 0..200 {
+        let told = enact(&mut world, &data, strike.clone()).expect("a blow");
+        let [(amount, left)] = blows(&told.events)[..] else {
+            panic!("one blow a command: {:?}", told.events);
+        };
+        let mut want = Vec::new();
+        if amount > 0 {
+            harmed += 1;
+            want.push(by(
+                fighter,
+                Act::ObjectDamaged {
+                    thing: chest.clone(),
+                    amount,
+                    left,
+                },
+            ));
+        } else {
+            missed += 1;
+        }
+        if left == 0 {
+            want.push(by(
+                fighter,
+                Act::ObjectBroken {
+                    thing: chest.clone(),
+                },
+            ));
+            broke = true;
+        }
+        // What the chest held is laid out when it breaks: those deeds are the items' own.
+        let got: Vec<Deed> = told
+            .deeds
+            .into_iter()
+            .filter(|d| {
+                matches!(
+                    d.act,
+                    Act::ObjectDamaged { .. } | Act::ObjectBroken { .. } | Act::ObjectState { .. }
+                )
+            })
+            .collect();
+        assert_eq!(got, want);
+        if broke {
+            break;
+        }
+    }
+    assert!(broke && harmed > 0, "{harmed} harmed, {missed} missed");
+    // Mended by the wizard's cantrip: the deed is the caster's.
+    let wizard = world.party.members[WIZARD].id;
+    let mending = data.registry.spells.get("base:spell:mending").unwrap();
+    world.party.members[WIZARD].known_spells.push(mending);
+    let mend = Command::Cast {
+        caster: wizard,
+        spell: "base:spell:mending".into(),
+        target: Target::Object {
+            object: "chest_1".into(),
+        },
+    };
+    let got = deeds(&mut world, &data, mend);
+    assert!(
+        got.contains(&by(wizard, Act::ObjectRepaired { thing: chest })),
+        "{got:?}"
+    );
+}
+
+#[test]
+fn a_door_s_harm_its_fall_its_clearing_and_its_repair_are_deeds() {
+    let mut data = objects();
+    let map = yard(&data);
+    data.maps
+        .get_mut(&map)
+        .unwrap()
+        .def
+        .door_make
+        .collapse_percent = 100;
+    let mut world = at(&data, 6, 3, Facing::South);
+    let fighter = world.party.members[FIGHTER].id;
+    let edge = torch_door(&data);
+    let by = |act| Deed {
+        actor: Actor::Member(fighter),
+        act,
+    };
+    let strike = attack(&world, FIGHTER, TORCH);
+    let mut broke = false;
+    for _ in 0..200 {
+        let told = enact(&mut world, &data, strike.clone()).expect("a blow");
+        let [(amount, left)] = blows(&told.events)[..] else {
+            panic!("one blow a command: {:?}", told.events);
+        };
+        let mut want = Vec::new();
+        if amount > 0 {
+            want.push(by(Act::DoorDamaged { edge, amount, left }));
+        }
+        if left == 0 {
+            want.push(by(Act::DoorBroken {
+                edge,
+                collapsed: true,
+            }));
+            broke = true;
+        }
+        assert_eq!(told.deeds, want);
+        if broke {
+            break;
+        }
+    }
+    assert!(broke);
+    assert_eq!(
+        deeds(&mut world, &data, Command::Clear),
+        [Deed {
+            actor: Actor::Party,
+            act: Act::DoorCleared { edge },
         }]
     );
+    // Rebuilt with the tool and timber: a failed try is no repair, and no deed of one.
+    let item = |id: &str| data.registry.items.get(id).unwrap();
+    let pack = &mut world.party.members[FIGHTER].equipment;
+    pack.push((item("base:item:carpenters_tools"), 1));
+    pack.push((item("base:item:timber"), 80));
+    let repair = Command::Repair {
+        member: fighter,
+        target: door(TORCH),
+    };
+    for _ in 0..40 {
+        let told = enact(&mut world, &data, repair.clone()).expect("a try");
+        let done = told
+            .events
+            .iter()
+            .any(|e| matches!(e, Event::DoorRepaired { .. }));
+        let deed = told.deeds.contains(&by(Act::DoorRepaired { edge }));
+        assert_eq!(deed, done, "{:?}", told.deeds);
+        if done {
+            return;
+        }
+    }
+    panic!("never repaired");
 }
 
 #[test]
@@ -174,4 +364,85 @@ fn a_refused_command_has_no_deeds_and_changes_nothing() {
         Err(Rejection::DevOnly)
     );
     assert_eq!(world, before);
+}
+
+#[test]
+fn a_use_that_fails_is_a_deed_of_the_try_alone_and_a_thing_taken_away_is_one() {
+    let data = objects();
+    let chest = Thing::of(yard(&data), "chest_1");
+    let force = Command::Act {
+        object: "chest_1".into(),
+        verb: Verb::Open,
+        option: 0,
+    };
+    // Athletics 15 at +4: some seed fails, and the try is all that happened.
+    let failed = (0..20).any(|seed| {
+        let mut world = in_yard(&data, 0, 5, 4, Facing::North);
+        world.seed = seed;
+        let got = deeds(&mut world, &data, force.clone());
+        let tried = |success| Deed {
+            actor: Actor::Party,
+            act: Act::Use {
+                thing: chest.clone(),
+                verb: Verb::Open,
+                index: 0,
+                success,
+            },
+        };
+        assert!(
+            got.first() == Some(&tried(true)) || got == [tried(false)],
+            "{got:?}"
+        );
+        got == [tried(false)]
+    });
+    assert!(failed, "no seed failed");
+    // The stone is taken and is gone.
+    let mut world = in_yard(&data, 0, 0, 2, Facing::East);
+    let take = Command::Act {
+        object: "stone_1".into(),
+        verb: Verb::Take,
+        option: 0,
+    };
+    let got = deeds(&mut world, &data, take);
+    let stone = Thing::of(yard(&data), "stone_1");
+    assert!(
+        got.contains(&Deed {
+            actor: Actor::Party,
+            act: Act::ObjectRemoved { thing: stone },
+        }),
+        "{got:?}"
+    );
+}
+
+#[test]
+fn a_blow_that_takes_nothing_is_told_and_is_no_deed() {
+    let mut data = objects();
+    let map = yard(&data);
+    // Nothing under 255 in one blow harms the chest or a door of the yard.
+    let kind = data.registry.objects.get("objects:object:chest").unwrap();
+    let chest = data.objects.get_mut(&kind).unwrap();
+    chest.attributes.durability.as_mut().unwrap().threshold = 255;
+    let doors = &mut data.maps.get_mut(&map).unwrap().def.door_make;
+    doors
+        .durability
+        .as_mut()
+        .expect("doors that wear")
+        .threshold = 255;
+    let mut world = at(&data, 5, 4, Facing::North);
+    let strike = Command::Attack {
+        member: world.party.members[FIGHTER].id,
+        target: Target::Object {
+            object: "chest_1".into(),
+        },
+    };
+    let told = enact(&mut world, &data, strike).expect("a blow");
+    assert_eq!(blows(&told.events).len(), 1, "{:?}", told.events);
+    assert_eq!(blows(&told.events)[0].0, 0);
+    assert_eq!(told.deeds, []);
+    let mut world = at(&data, 6, 3, Facing::South);
+    let strike = attack(&world, FIGHTER, TORCH);
+    let told = enact(&mut world, &data, strike).expect("a blow");
+    assert_eq!(blows(&told.events).len(), 1, "{:?}", told.events);
+    assert_eq!(blows(&told.events)[0].0, 0);
+    assert_eq!(told.deeds, []);
 }

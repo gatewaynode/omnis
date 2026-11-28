@@ -1,5 +1,33 @@
 # Continuity notes
 
+**2026-11-28, later.** **Universal hooks and the actions on the bus: step 3 is done, step 4 is under way.**
+Read `tasks/plans/universal-hooks.md`, `tasks/plans/actions-on-the-bus.md` and step 4's sub-items in
+`tasks/TODO.md` before going on. The standard controls' try by the owner is still open (see the next
+section); nothing new was reported.
+- Step 3 commits: flags `b26b318a`, doors `6789d48f` (a repair that hangs an open door shut tells `Door`),
+  movement and object state `d73adab3` (`apply::go`), gold `b56a4c04` (`Party::gain`, `pay`), down and
+  rise `af6bbb92` (`party::down`, `party::rise`). Object state, items and experience needed no code.
+- **The owner's choice for step 4, asked: "Each writer raises"** (not deeds mapped from events, which I
+  had recommended, nor from the state diff). So: `deed.rs` has `Deed { actor, act }`, `Actor` (`Party`,
+  `Member`, `Dev`), `Act`, `Edge`, `Thing` and `Told { events, deeds }`, which derefs to the list of events
+  and is what all 142 engine functions now take as `events: &mut Told`; a writer calls `events.did(Act::..)`
+  beside its `events.push(..)`. `apply::actor(&command)` picks the actor; `enact` returns `Told`, `apply`
+  the events. Tests that call public engine functions pass `&mut omnis_sim::Told::default()`.
+- 4a `b0557ddf`: the carrier, `Enter`, `Door`, `Flag`, `Gold`. 4b first family (this commit): objects and
+  door wear. `tests/deeds.rs` holds the tests; they are written after the code and proven by mutants
+  (replace `events.did(` with `let _ = (` and run `cargo test -p omnis-sim --locked --test integration deeds::`).
+- **Next, in order:** 4b's other families (items with from and to, equip, item used; encounters, cast, rest,
+  trade; healed, conditions, down, death, experience, level; noticed). Within a fight the actor changes
+  (a monster's turn runs inside the member's command): `Told` needs a way to set the actor, and `Actor`
+  a variant for a foe; not designed yet. Then 4c: topics (`Thing`, `Kind`, `Cell`, `Edge`, `Member`, `Map`),
+  `Signal::Deed`, drain after `run` in `apply.rs`, and the before-asks at the attempts (use, door, enter,
+  cast, equip). Then 4d: every `journal::Change` and every change of gold, items and experience matched to
+  a deed on the golden replays and the object tests; a ceiling of deeds a command; the measured cost.
+- Not yet deeds and known: the bank (`service::settle`), food, the dev commands other than gold, flag
+  and teleport.
+- Counts: 19 commands, 89 events, 83 rejections, SAVE_SCHEMA 9, protocol 2. Gate 1637 at this
+  commit (1633 at 4a), 18 ignored. Nothing pushed.
+
 **2026-11-28.** Two things in hand.
 
 **(1) Standard controls: the owner is part-way through the try** (`tasks/acceptance/controls.md`; "I
