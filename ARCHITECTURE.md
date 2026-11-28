@@ -376,6 +376,11 @@ pub const MAX_DEPTH: u8 = 4;
 pub const MAX_SIGNALS: u32 = 64;
 ```
 
+**Asking, and topics within topics (2026-11-28; universal hooks, step 2; `tasks/plans/universal-hooks.md`).** The owner's direction is that a before-hook may refuse or rewrite, which reverses the 2026-10-06 note below. The mechanism has it; the simulation does not ask yet (steps 4 to 8).
+- `enum Verdict<S, R> { Pass, Refuse(R), Rewrite(S) }`; `Host::judge(&mut self, to, &Signal) -> Verdict` (default: pass) and `type Refusal`; `ask(host, signal) -> Result<Asked<Signal>, Refusal>`. Each listener is asked in order about the signal as it then stands; the first refusal ends the ask; a rewrite stands for those asked after. When the rewrites moved the signal to another topic, that topic's listeners are asked once more and may refuse; a rewrite offered there is not taken and is counted (`Asked.ignored`), so an ask is two rounds at most.
+- `Host::parent(&topic) -> Option<Topic>` (default: none) and `listeners(host, topic)`: a signal is heard on its own topic, then on each it lies within, at most `MAX_CHAIN` (8) topics, and one who listens at two levels is called once, at the nearest. `drain` and `ask` both use it.
+- `Host::subscribers(&topic)` (default: the saved subscriptions): a host adds the listeners that are not saved (a pack's declared hooks) after the saved ones.
+
 `omnis-sim/src/bus.rs` holds the vocabulary: `Topic { Region(RegionId), Battle }`, `Subscriber { Reconcile, Reactions }`, `Signal { Entered { region, from }, Battle(Cue) }` with `Cue { Attack, Missile, EnemyCast, Wound, Cast }`, and `type Bus = omnis_bus::Bus<Topic, Subscriber>` in `World.bus`. A host is the simulation at a moment: time's `Sim` (the world, the data, the events) and combat's `Fight` (those plus the fight's state, its roller and the attack roll a reaction may change). Each host matches a (subscriber, signal) pair to its handler; a pair it does not handle is a no-op written out in the match.
 
 **Subscriptions today.** Every region's topic goes to `Reconcile` from the world's start (`time::subscriptions`). `Battle` goes to `Reactions` from a fight's start to its end. Save schema 7 writes the defaults into older saves, and subscribes a fight saved mid-way.

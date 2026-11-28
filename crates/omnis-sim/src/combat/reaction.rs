@@ -140,6 +140,8 @@ struct Fight<'a> {
 impl Host for Fight<'_> {
     type Signal = Signal;
     type Subscriber = Subscriber;
+    /// Nothing is asked of these subscribers yet (universal hooks, step 4).
+    type Refusal = core::convert::Infallible;
 
     fn bus(&self) -> &Bus {
         &self.world.bus

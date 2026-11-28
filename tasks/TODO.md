@@ -1249,7 +1249,14 @@ the documentation alone.
         step's encounter check, a rest's ambush, a fight's attack, damage and turn budget): every
         refusal leaves `world == before`. Six mutants caught. Not covered by a replay: a cast's
         failure after its points are paid (no replay casts); the restore is the same code.
-  - [ ] 2. The bus can be asked: `Verdict`, `judge`, `ask`, `parent` in `omnis-bus`.
+  - [x] 2. The bus can be asked (2026-11-28): in `omnis-bus`, `Verdict { Pass, Refuse, Rewrite }`,
+        `Host::judge` and `type Refusal`, `ask` (the first refusal ends it; a rewrite stands for
+        those asked after; a rewrite to another topic is asked once more and no further:
+        `Asked.ignored`), `Host::parent` and `listeners` (a signal is heard on its topic, then
+        outward, 8 topics at most, each listener once), `Host::subscribers` (where a host adds
+        listeners that are not saved). `drain` hears the same chain; with no parent it is as it
+        was. The simulation's two hosts ask nothing yet. Twelve mutants caught. ARCHITECTURE §4.8
+        has the mechanism; its "not in the design" note is closed in step 9.
   - [ ] 3. One writer for each important change (B1): flags (+`FlagChanged`), doors, object state,
         movement, gold, items, progression, down and death.
   - [ ] 4. Deeds raised (B2), the list proven complete against the journal's diff and light (B3).
