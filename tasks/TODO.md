@@ -1257,8 +1257,16 @@ the documentation alone.
         listeners that are not saved). `drain` hears the same chain; with no parent it is as it
         was. The simulation's two hosts ask nothing yet. Twelve mutants caught. ARCHITECTURE §4.8
         has the mechanism; its "not in the design" note is closed in step 9.
-  - [ ] 3. One writer for each important change (B1): flags (+`FlagChanged`), doors, object state,
-        movement, gold, items, progression, down and death.
+  - [ ] 3. One writer for each important change (B1), a family a commit:
+    - [x] Flags (2026-11-28): `World::set_flag` is the one writer in play (an object's `SetFlag`,
+          the dev command); new event `FlagChanged { flag, from, to }` (89 events). Said: setting
+          a flag to the value it has, or an unset flag to 0, changes nothing now (it used to
+          store the 0). `tests/flags.rs`; five mutants caught.
+    - [ ] Doors (a repair hangs a door shut without telling).
+    - [ ] Object state (`objects::edit` stays the writer; the `once` mark, each meaning).
+    - [ ] Movement (five writers of the party's place).
+    - [ ] Gold, then items (moved, spent, destroyed).
+    - [ ] Progression (experience, level), down and death.
   - [ ] 4. Deeds raised (B2), the list proven complete against the journal's diff and light (B3).
   - [ ] 5. Hooks on things: the data shape, the loader's checks, traps, plates, linked objects; the
         client's collision mirror reads hooked cells. Owner's try.

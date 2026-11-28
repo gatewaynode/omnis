@@ -988,7 +988,7 @@ verb for logs (`party`, `item`, `cast`, `dev` for those without a word of their 
 
 ## 9. Events
 
-`Event` has 88 variants. Events carry ids, numbers and roll traces, never text: a member is its
+`Event` has 89 variants. Events carry ids, numbers and roll traces, never text: a member is its
 `CharacterId`, a definition its string id, a place a `Place`. Most commands end with a
 `Visible` event. Groups as in ARCHITECTURE.md §4.2.
 
@@ -1088,6 +1088,7 @@ verb for logs (`party`, `item`, `cast`, `dev` for those without a word of their 
 | `ObjectState` | `object`, `state` | The object moved to a state. |
 | `ObjectRemoved` | `object` | The object was taken away for good. |
 | `ObjectMessage` | `object`, `key` (a text key) | Text for the player. |
+| `FlagChanged` | `flag` (`pack:flag:name`), `from`, `to` | A flag took another value, by an object's `SetFlag` effect or the dev command (2026-11-28). Not raised when the value set is the one it had; a flag never set reads 0. Not text for the player. |
 | `GoldFound` | `amount` (copper) | Coin went to the party. |
 | `ItemFound` | `item`, `count` | Items went into the stores from the world. Not produced since 2026-11-13 (see the changelog); kept so protocol 2 loses no name. |
 | `ItemSpent` | `item`, `count`, `from` (`{"Member": CharacterId}` or `"Stores"`) | Items were used up. |
@@ -1313,6 +1314,11 @@ As of protocol 2:
 
 Additive (§13), so `PROTOCOL` stays 2:
 
+- 2026-11-28 (actions on the bus, step B1, flags; `tasks/plans/actions-on-the-bus.md`): event
+  `FlagChanged { flag, from, to }` (89 events), additive. A flag now has one writer: setting a flag to
+  the value it has, or an unset flag to 0, changes nothing (it used to store the 0) and raises nothing.
+  The same day, with no change to the protocol: a rejected command leaves the world untouched in every
+  case (`apply` puts the world back; a `Rule` rejection could come after the command had begun).
 - 2026-11-27 (latest, cracks on the side that was struck; the owner: "the damage should always show up
   from the physical interaction direction"; `tasks/plans/cracks-where-struck.md`): a thing remembers where
   it is cracked. `damage_degree(damage, whole)` (0 whole, 1 any loss, 2 at or below half its hit points

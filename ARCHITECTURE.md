@@ -197,7 +197,7 @@ pub enum Command {                  // 19 variants
     Repair { member, target },      // a damaged or broken object or door in touch, by tools (combat in feet, step 10)
 }
 
-pub enum Event {                    // 88 variants, integers, ids and roll traces only
+pub enum Event {                    // 89 variants, integers, ids and roll traces only
     // Exploration and time: Moved, Blocked, Visible, Door, Message { key: MessageKey }, PartyChanged,
     //   TimeAdvanced { holder, minutes, day_rolled }, Reconciled { a, b, delta_a, delta_b, era_b } (M8),
     //   SignalsDropped { count } (M8, §4.8)
@@ -211,6 +211,7 @@ pub enum Event {                    // 88 variants, integers, ids and roll trace
     //   Treated, Raised, Bought, Sold, Banked, Rested, HitDiceSpent, RestInterrupted, RestEvent, LevelUp, SpellLearned
     // Objects (M8.5 2): ObjectUsed, ObjectState, ObjectRemoved, ObjectMessage, GoldFound, ItemFound, ItemSpent, Noticed,
     //   Searched, Lore
+    // Flags (2026-11-28): FlagChanged { flag, from, to }
     // Saves (M8.5 7e): Folded { interactions }
     // Dev { command }
 }

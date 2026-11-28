@@ -226,7 +226,7 @@ pub(crate) fn apply(
                 .flags
                 .get(flag)
                 .ok_or_else(|| Rejection::UnknownId { id: flag.clone() })?;
-            world.flags.insert(id, *value);
+            world.set_flag(data, id, *value, events);
         }
         DevCommand::Teleport {
             map,

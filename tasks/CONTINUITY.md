@@ -1,5 +1,44 @@
 # Continuity notes
 
+**2026-11-28.** Two things in hand.
+
+**(1) Standard controls: the owner is part-way through the try** (`tasks/acceptance/controls.md`; "I
+haven't finished the QA script yet"). One fault reported and fixed, `ef6ed1d5`: with the mouse look on, the
+hidden system pointer still pressed the control it rested on (the log opened). Fix: `shell/cursor.rs::Veil`,
+a clear node over the window that takes the picking while `Intent.looking`; red test through Bevy's real
+picking on the new `tests/common/app.rs::ui_game_app`. Not seen on screen by me. More reports may come: fix
+directly, red test, lesson. The parent TODO item is ticked only on the owner's acceptance.
+
+**(2) Universal hooks and the actions on the bus: plans approved, steps 1, 2 and the first family of 3
+built.** Plans: `tasks/plans/universal-hooks.md` (A, nine steps and the "said plainly" list) and
+`tasks/plans/actions-on-the-bus.md` (B, the boundary rule and the deeds table). Read both before going on.
+The owner's words: "before, during and after hooks on actions, characters and objects"; "Before hooks may
+refuse or rewrite"; "a clear boundary ... future multiplayer mediation and fraud control". The owner's
+choices: a during-hook adds to the action (one all-or-nothing change); entering a cell is on the bus by the
+destination cell's topic; first users are traps, plates and linked objects, noticing (the reticle leaves
+the mouse for what a member notices), character hooks, and combat.
+- Step 1, `2674029e`: `apply` is all or nothing (`apply.rs::Kept` keeps the world without its records and
+  puts it back on any rejection). Copy cost 5 to 6 microseconds on the fixtures; the owner's pack not
+  measured. `tests/atomic.rs`, `tests/measure/snapshot.rs` (ignored; its clock lines carry `lint-sim: allow`).
+- Step 2, `bb3f9c3c`: `omnis-bus` has `Verdict`, `Host::judge` + `type Refusal`, `ask` (two rounds at
+  most, `Asked.ignored`), `Host::parent`, `listeners` (8 topics, each listener once), `Host::subscribers`
+  (where pack hooks will be added after the saved ones). The sim's two hosts use `Infallible` and ask nothing.
+- Step 3, flags (this commit): `World::set_flag` the one writer, `Event::FlagChanged` (89 events).
+- **Next: step 3's other families, a commit each**: doors (`repair.rs:255-257` toggles a door directly
+  with no `Door` event; `apply::toggle_door` is the telling one), object state (`objects::edit` is the
+  writer; the `once` mark has no event), movement (five writers: `apply.rs` move, climb, portal, retreat,
+  `dev.rs` teleport), gold (five), items (six), progression, down and death. Each: one function that
+  changes, tells and (from step 4) returns its deed; compare event lists before and after. Then step 4:
+  `Deed`, topics, raise after and ask before, the completeness test against `journal.rs::Change`.
+- Facts the survey found that the plans rest on: `world.mode` reads `Explore` during a fight's turn (the
+  state is moved out); member reactions roll their probe on the live stream, the monsters' shield on a copy
+  (step 8 makes them one and re-baselines the golden fight replay, said to the owner); `save/remap.rs:556`
+  drops every region subscription but `Reconcile` (pack hooks are derived from data, never saved, partly
+  for this); the client's `collide.rs` mirrors the step's refusals (step 5 gives it the hooked cells);
+  `crates/omnis-mcp/tests/api_doc.rs` pins the variant lists and the counts in ARCHITECTURE and `docs/api.md`.
+- Counts now: 19 commands, 89 events, 83 rejections, SAVE_SCHEMA 9, protocol 2. Gate 1627 passed, 18
+  ignored. Nothing pushed.
+
 **2026-11-27, night.** **Standard controls (`tasks/plans/standard-controls.md`) is built whole, six
 steps, client only, and reported to the owner as built, please try.** Steps 1 and 2 (`90c214c7`, `cf45e6c5`)
 are accepted by the owner. **Awaiting the owner's try: step 3** (`2196eb32`, the pointer: `cursor.rs`,

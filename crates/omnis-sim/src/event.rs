@@ -839,6 +839,16 @@ pub enum Event {
         /// The placement's id in the party's map.
         object: String,
     },
+    /// A flag took another value (actions on the bus, 2026-11-28): by an object's effect or a
+    /// dev command. Not raised when the value set is the one it had (a flag never set reads 0).
+    FlagChanged {
+        /// The flag's id, `pack:flag:name`.
+        flag: String,
+        /// What it was.
+        from: i64,
+        /// What it is.
+        to: i64,
+    },
     /// An object's text for the player.
     ObjectMessage {
         /// The placement's id in the party's map.

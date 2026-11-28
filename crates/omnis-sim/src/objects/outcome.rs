@@ -261,7 +261,7 @@ fn effect_of(
         }
         ObjectEffect::SetFlag { name, value } => {
             if let Some(flag) = data.registry.flags.get(name) {
-                world.flags.insert(flag, *value);
+                world.set_flag(data, flag, *value, events);
             }
         }
         ObjectEffect::Message(key) => events.push(Event::ObjectMessage {

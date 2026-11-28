@@ -569,6 +569,27 @@ impl World {
         self.maps.retain(|_, s| *s != MapState::default());
     }
 
+    /// Set a flag: the one writer of `flags` in play (actions on the bus, B1). A flag never set
+    /// reads 0; a value it already has changes nothing and tells nothing.
+    pub(crate) fn set_flag(
+        &mut self,
+        data: &Data,
+        flag: FlagId,
+        value: i64,
+        events: &mut Vec<Event>,
+    ) {
+        let from = self.flags.get(&flag).copied().unwrap_or(0);
+        if from == value {
+            return;
+        }
+        self.flags.insert(flag, value);
+        events.push(Event::FlagChanged {
+            flag: data.registry.flags.name(flag).unwrap_or_default().into(),
+            from,
+            to: value,
+        });
+    }
+
     /// Append events to the bounded log, stamped with the party's clock and map now.
     pub fn record(&mut self, events: &[Event]) {
         let (minute, map) = (self.party_clock().elapsed, self.position.map);

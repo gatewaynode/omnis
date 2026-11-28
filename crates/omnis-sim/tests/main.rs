@@ -22,6 +22,7 @@ mod elevation;
 mod encounter;
 mod feet;
 mod feet_members;
+mod flags;
 mod fold;
 mod ground;
 mod history;
