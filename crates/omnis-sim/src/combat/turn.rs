@@ -7,7 +7,7 @@ use super::{budget, cast, feature, monster_cast, opportunity, reaction, resolve}
 use crate::apply::{advance, retreat};
 use crate::bus::{Subscriber, Topic};
 use crate::checks::{self, CheckSpec};
-use crate::deed::Told;
+use crate::deed::{Act, Actor, Told};
 use crate::effects;
 use crate::encounter::{EncounterState, clear_once};
 use crate::event::{ActorRef, CheckKind, CombatOutcome, EffectEnd, Event, Loot, Surprise};
@@ -32,6 +32,7 @@ pub(crate) fn start(
     events: &mut Told,
 ) -> Result<(), RuleError> {
     events.push(Event::CombatStarted { surprised });
+    events.did(Act::FightBegun);
     let (order, rolls) = roll_initiative(world, data, &encounter, roller)?;
     events.push(Event::Initiative {
         order: order.iter().map(|i| (i.actor, i.total)).collect(),
@@ -347,6 +348,9 @@ fn step_current(
     roller: &mut Roller,
     events: &mut Told,
 ) -> Result<(), RuleError> {
+    // A turn is over: what follows is nobody's in particular (the round's end, a death save)
+    // until a stack takes its turn or a member's command comes.
+    events.acting(Actor::Party);
     state.current = state.current.saturating_add(1);
     if usize::from(state.current) >= state.order.len() {
         end_of_round(world, data, state, roller, events)?;
@@ -412,6 +416,7 @@ pub(crate) fn run_until_member(
                     monster_cast::drop_shields(state, i);
                     budget::refresh_reactions(world, data, state, actor, roller)?;
                     events.push(Event::Turn { actor });
+                    events.acting(Actor::Foe(i));
                     resolve::monster_turn(world, data, state, i, roller, events)?;
                 }
             }
@@ -476,21 +481,24 @@ fn finish(
     outcome: CombatOutcome,
     events: &mut Told,
 ) {
+    // The end of a fight is the party's, whoever struck last.
+    events.acting(Actor::Party);
     let (mut xp, mut gold, mut loot) = (0, 0, Vec::new());
     match outcome {
         CombatOutcome::Victory => {
-            xp = award_xp(world, data, state);
+            xp = award_xp(world, data, state, events);
             gold = state.gold;
             world.party.gain(gold, events);
             ground::lay(world, data, &state.loot, events);
             loot = Loot::of(data, &state.loot);
-            clear_once(world, data, &state.encounter.source);
+            clear_once(world, data, &state.encounter.source, events);
         }
         CombatOutcome::Fled => retreat(world, data, state.encounter.retreat, events),
         CombatOutcome::Defeat => {}
     }
     effects::clear_next_turn(world, data, None, EffectEnd::FightOver, events);
     let fallen = resolve::bury(world, data, events);
+    events.did(Act::FightEnded { outcome });
     events.push(Event::CombatEnded {
         outcome,
         xp,
@@ -504,7 +512,7 @@ fn finish(
 
 /// The monsters' experience for every individual killed, split equally among the members
 /// who are not dead, rounded down; each gets the share.
-fn award_xp(world: &mut World, data: &Data, state: &CombatState) -> u32 {
+fn award_xp(world: &mut World, data: &Data, state: &CombatState, events: &mut Told) -> u32 {
     let total: u32 = state
         .encounter
         .stacks
@@ -531,7 +539,14 @@ fn award_xp(world: &mut World, data: &Data, state: &CombatState) -> u32 {
     let share = total / count;
     for i in survivors {
         let member = &mut world.party.members[i];
+        let had = member.xp;
         member.xp = member.xp.saturating_add(share);
+        if member.xp != had {
+            events.did(Act::Experience {
+                member: member.id,
+                by: i64::from(member.xp) - i64::from(had),
+            });
+        }
     }
     share
 }

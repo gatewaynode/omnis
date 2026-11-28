@@ -187,7 +187,7 @@ pub(crate) fn apply(
             world.party.gain(gold.saturating_sub(had), events);
             world.party.pay(had.saturating_sub(*gold), events);
         }
-        DevCommand::SetFood { food } => world.party.food = *food,
+        DevCommand::SetFood { food } => world.party.larder(*food, events),
         DevCommand::SetXp { member, xp } => set_xp(world, data, *member, *xp, events)?,
         DevCommand::SetScore {
             member,
@@ -400,10 +400,20 @@ fn set_xp(
 ) -> Result<(), Rejection> {
     let mut roller = Roller::take_stream(world, "dev");
     let mut after = member_mut(world, member)?.clone();
+    if after.xp != xp {
+        events.did(crate::deed::Act::Experience {
+            member,
+            by: i64::from(xp) - i64::from(after.xp),
+        });
+    }
     after.xp = xp;
     let mut ups = Vec::new();
     while ready(&after, data).map_err(Rejection::Rule)? {
         let gains = level_up(&mut after, data, &mut roller.rng).map_err(Rejection::Rule)?;
+        events.did(crate::deed::Act::Level {
+            member,
+            level: after.level,
+        });
         ups.push(Event::LevelUp {
             member: after.id,
             level: after.level,

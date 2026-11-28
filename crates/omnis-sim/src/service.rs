@@ -8,7 +8,7 @@ use crate::apply::advance;
 use crate::combat::Roller;
 use crate::combat::state::is_dead;
 use crate::command::Rejection;
-use crate::deed::Told;
+use crate::deed::{Act, Told};
 use crate::event::Event;
 use crate::items::{add_to, count_of, take_from};
 use crate::names::id_of;
@@ -533,11 +533,13 @@ fn sell(
 
 /// Carry out a validated deal.
 fn settle(world: &mut World, data: &Data, service: ServiceId, deal: Deal, events: &mut Told) {
+    events.did(Act::Trade { service });
     let party = &mut world.party;
     match deal {
         Deal::Room { cost, minutes } => {
             party.pay(cost, events);
             events.push(Event::RoomTaken { cost });
+            events.did(Act::Rest { long: true });
             advance(world, data, minutes, events);
             rest::long_rest_restore(world, data, events);
             world.party.last_long_rest = Some(world.party_clock().elapsed);
@@ -550,7 +552,7 @@ fn settle(world: &mut World, data: &Data, service: ServiceId, deal: Deal, events
         }),
         Deal::Food { count, cost } => {
             party.pay(cost, events);
-            party.food += u32::from(count);
+            party.larder(party.food + u32::from(count), events);
             events.push(Event::FoodBought { count, cost });
         }
         Deal::Heal {
@@ -610,14 +612,14 @@ fn settle(world: &mut World, data: &Data, service: ServiceId, deal: Deal, events
         }
         Deal::Deposit { amount } => {
             party.pay(amount, events);
-            party.bank += amount;
+            party.banked(party.bank + amount, events);
             events.push(Event::Banked {
                 amount,
                 deposit: true,
             });
         }
         Deal::Withdraw { amount } => {
-            party.bank -= amount;
+            party.banked(party.bank - amount, events);
             party.gain(amount, events);
             events.push(Event::Banked {
                 amount,
@@ -633,6 +635,10 @@ fn settle(world: &mut World, data: &Data, service: ServiceId, deal: Deal, events
             party.pay(cost, events);
             party.members[index] = *after;
             let member = &party.members[index];
+            events.did(Act::Level {
+                member: member.id,
+                level: member.level,
+            });
             events.push(Event::LevelUp {
                 member: member.id,
                 level: member.level,
@@ -649,6 +655,10 @@ fn settle(world: &mut World, data: &Data, service: ServiceId, deal: Deal, events
             party.pay(cost, events);
             let member = &mut party.members[index];
             member.known_spells.push(spell);
+            events.did(Act::SpellLearned {
+                member: member.id,
+                spell,
+            });
             events.push(Event::SpellLearned {
                 member: member.id,
                 spell: id_of(&data.registry.spells, spell),

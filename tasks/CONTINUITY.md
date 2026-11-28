@@ -22,10 +22,14 @@ section); nothing new was reported.
   checks items, worn slots and gold against the deeds on every command. A new deed family that the books
   could check goes into `Books`. Mutants: replace `events` with `crate::deed::Told::default()` at a raise
   (a `let _ = (..)` mutant fails to compile where `None` is passed) and run the lib and integration suite.
-- **Next, in order:** 4b's other families (encounters, cast, rest,
-  trade; healed, conditions, down, death, experience, level; noticed). Within a fight the actor changes
-  (a monster's turn runs inside the member's command): `Told` needs a way to set the actor, and `Actor`
-  a variant for a foe; not designed yet. Then 4c: topics (`Thing`, `Kind`, `Cell`, `Edge`, `Member`, `Map`),
+- 4b second family done (2026-11-28): `Encounter`, `GroupCleared`, `FightBegun`, `FightEnded`, `Cast`,
+  `Rest`, `Trade`, `Food` (`Party::larder`), `Bank` (`Party::banked`); `Actor::Foe(stack)` and
+  `Told::acting` (member's action, stack's turn, party for the rest; a cast always its caster's).
+- **Next, in order:** 4b's last family: noticed (and the fight's cues only if cheap; step 8
+  moves them). Members are done: `Joined`, `Left`, `Down`, `Up`, `Death`, `Healed`, `Condition`,
+  `Experience`, `Level`, `SpellLearned`; the hand-back to the party is in `turn::step_current`, a
+  reaction's window in `reaction::react`. **Before a mutation run, run the suite and see it green**
+  (`mut2.py` in the scratchpad asserts it). Then 4c: topics (`Thing`, `Kind`, `Cell`, `Edge`, `Member`, `Map`),
   `Signal::Deed`, drain after `run` in `apply.rs`, and the before-asks at the attempts (use, door, enter,
   cast, equip). Then 4d: every `journal::Change` and every change of gold, items and experience matched to
   a deed on the golden replays and the object tests; a ceiling of deeds a command; the measured cost.

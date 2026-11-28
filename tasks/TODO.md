@@ -1316,11 +1316,29 @@ the documentation alone.
             Part of 4d came with it: `tests/ledger.rs` is the `apply` of every integration test and
             checks each command's deeds against what the kits, stores, piles, containers, worn
             slots and purse came to. 26 mutants, all caught. `items::consume` takes a `Told`.
-      - [ ] Encounters (approach, opening strike, begun, cleared), cast, rest, a trade at a service.
-      - [ ] Members: healed, condition set or ended, down, death, experience, level.
+      - [x] Encounters, fights, cast, rest, trade, food, the bank; the actor within a fight
+            (2026-11-28): `Encounter { map, source }` (come upon, struck from the road, an ambush),
+            `GroupCleared` (in `clear_once`, only when newly cleared), `FightBegun`, `FightEnded`,
+            `Cast { caster, spell, points }`, `Rest { long }` (a room is one), `Trade { service }`
+            (first, before what the deal cost and gave), `Food { by }` (`Party::larder`), `Bank { by }`
+            (`Party::banked`). `Actor::Foe(stack)` and `Told::acting`: a member's action is the
+            member's (`apply::actor` reads whose turn it is), a stack's turn the stack's, and once a turn passes
+            (`step_current`) and at the fight's end the party's; a reaction and what it does are
+            the reactor's (`reaction::react`). Item commands that name a member are that member's deeds. The books check food
+            and the bank too. 18 mutants, one caught only after a test was added. An approach and
+            an opening strike have no deed of their own: `Encounter` covers both (said in the
+            commit).
+      - [x] Members (2026-11-28, one commit with the family above): `Joined`, `Left` (the dead
+            under permadeath), `Down`, `Up`, `Death`, `Healed { amount, hp }` (none when it gave
+            nothing), `Condition { applied }`, `Experience { by }`, `Level`, `SpellLearned`. The
+            books check conditions, experience, level and known spells too. A test that a rising
+            by a death save is the party's deed found it credited to the member who had just
+            acted; the hand-back moved to where a turn passes. 31 mutants over both families, all
+            caught at last; the first run was made on a red baseline (my slip, caught by the
+            gate) and is not counted.
       - [ ] Noticed; the fight's five cues (step 8 moves them; here only if cheap).
     - [ ] 4c: topics and `Signal::Deed`; raise after on the bus; ask before at the attempts.
-    - [ ] 4d: complete (journal diff, experience; gold and items are done by `tests/ledger.rs`) and light (ceiling, measured cost).
+    - [ ] 4d: complete (journal diff; gold, items, members are done by `tests/ledger.rs`) and light (ceiling, measured cost).
         Owner's choice (2026-11-28, asked): **each writer raises its deed**, as the plan was
         written. Offered and not taken: deeds mapped from the events after a command (my
         recommendation, no signatures changed) and deeds from the state diff. So a second list is

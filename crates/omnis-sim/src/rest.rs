@@ -9,7 +9,7 @@ use crate::apply::advance;
 use crate::combat::Roller;
 use crate::combat::state::is_dead;
 use crate::command::Rejection;
-use crate::deed::Told;
+use crate::deed::{Act, Told};
 use crate::encounter;
 use crate::event::Event;
 use crate::names::id_of;
@@ -172,8 +172,10 @@ pub(crate) fn apply(
         minutes,
         food,
     });
+    events.did(Act::Rest { long });
     if long {
-        world.party.food -= food;
+        let left = world.party.food - food;
+        world.party.larder(left, events);
         long_rest_restore(world, data, events);
         world.party.last_long_rest = Some(world.party_clock().elapsed);
     } else {

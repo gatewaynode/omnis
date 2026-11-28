@@ -465,3 +465,63 @@ fn a_refusal_names_a_price_to_the_copper() {
         "that costs 16 gp 4 sp 5 cp; the party has 16 gp 0 sp 9 cp"
     );
 }
+
+#[test]
+fn a_deal_is_a_trade_at_its_service_beside_what_it_cost_and_gave() {
+    use omnis_sim::{Act, Holder};
+    let data = data();
+    let acts = |world: &mut World, command: ServiceCommand| -> Vec<Act> {
+        let told = crate::ledger::enacted(world, &data, Command::Service(command)).expect("done");
+        told.deeds.into_iter().map(|d| d.act).collect()
+    };
+    let service = |name: &str| {
+        let id = format!("base:service:{name}");
+        Act::Trade {
+            service: data.registry.services.get(&id).expect("a service"),
+        }
+    };
+    let mut world = inside(&data, "bank");
+    assert_eq!(
+        acts(&mut world, ServiceCommand::Deposit { amount: 1234 }),
+        [
+            service("bank"),
+            Act::Gold { by: -1234 },
+            Act::Bank { by: 1234 }
+        ]
+    );
+    assert_eq!(
+        acts(&mut world, ServiceCommand::Withdraw { amount: 234 }),
+        [
+            service("bank"),
+            Act::Bank { by: -234 },
+            Act::Gold { by: 234 }
+        ]
+    );
+    let mut world = inside(&data, "tavern");
+    let bought = acts(&mut world, ServiceCommand::BuyFood { count: 3 });
+    assert_eq!(bought[0], service("tavern"));
+    assert_eq!(bought[2..], [Act::Food { by: 3 }]);
+    let mut world = inside(&data, "smith");
+    let dagger = data.registry.items.get("base:item:dagger").unwrap();
+    let buy = ServiceCommand::Buy {
+        item: "base:item:dagger".to_owned(),
+        count: 2,
+    };
+    assert_eq!(
+        acts(&mut world, buy),
+        [
+            service("smith"),
+            Act::Gold { by: -400 },
+            Act::ItemGained {
+                item: dagger,
+                count: 2,
+                to: Holder::Stores,
+            },
+        ]
+    );
+    let mut world = inside(&data, "inn");
+    let night = acts(&mut world, ServiceCommand::Room);
+    assert_eq!(night[0], service("inn"));
+    assert!(night.contains(&Act::Rest { long: true }), "{night:?}");
+    assert_eq!(acts(&mut world, ServiceCommand::Leave), []);
+}

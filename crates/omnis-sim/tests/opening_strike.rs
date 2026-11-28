@@ -373,3 +373,34 @@ fn a_strike_that_fells_the_group_ends_the_fight() {
         "no one left to strike"
     );
 }
+
+#[test]
+fn a_strike_from_the_road_is_the_caster_s_cast_a_meeting_and_a_fight_begun() {
+    use omnis_sim::{Act, Actor};
+    let data = objects();
+    let mut world = at(&data, 3, 1, Facing::East);
+    let caster = world.party.members[WIZARD].id;
+    let command = cast(&world, MISSILE, rat());
+    let told = crate::ledger::enacted(&mut world, &data, command).unwrap();
+    let story: Vec<(Actor, &Act)> = told
+        .deeds
+        .iter()
+        .filter(|d| {
+            matches!(
+                d.act,
+                Act::Cast { .. } | Act::Encounter { .. } | Act::FightBegun
+            )
+        })
+        .map(|d| (d.actor, &d.act))
+        .collect();
+    let by = Actor::Member(caster);
+    let met = Act::Encounter {
+        map: yard(&data),
+        source: EncounterSource::Fixed("rat".into()),
+    };
+    assert!(
+        matches!(story[0], (actor, Act::Cast { caster: who, .. }) if actor == by && *who == caster),
+        "{story:?}"
+    );
+    assert_eq!(story[1..], [(by, &met), (by, &Act::FightBegun)]);
+}

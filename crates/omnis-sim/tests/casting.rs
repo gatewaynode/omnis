@@ -534,3 +534,48 @@ fn cast_words_and_saves_round_trip() {
     assert_eq!(loaded.party.members[WIZARD].spell_points, 3);
     assert_eq!(loaded.to_ron().unwrap(), text);
 }
+
+#[test]
+fn a_cast_is_the_caster_s_deed_with_what_it_cost() {
+    use omnis_sim::{Act, Actor, Deed, Holder};
+    let mut data = data();
+    data.rules.insert_value("component_threshold", 1);
+    let gem = item_id(&data, "gem").unwrap();
+    let id = data
+        .registry
+        .spells
+        .get("base:spell:magic_missile")
+        .unwrap();
+    data.spells.get_mut(&id).unwrap().components = vec![("base:item:gem".to_owned(), 1)];
+    let mut world = world(&data);
+    party_of(&mut world, &data, 6);
+    start(&mut world, &data, &[("goblin", 2)]);
+    assert!(until_turn_of(&mut world, &data, WIZARD));
+    world.party.inventory.push((gem, 2));
+    let missile = spell_index(&world, &data, WIZARD, "magic_missile");
+    let caster = world.party.members[WIZARD].id;
+    let points = world.party.members[WIZARD].spell_points;
+    let told =
+        crate::ledger::enacted(&mut world, &data, cast(&missile, Target::Stack(0))).expect("cast");
+    let paid = points - world.party.members[WIZARD].spell_points;
+    assert!(paid > 0);
+    let by = |act| Deed {
+        actor: Actor::Member(caster),
+        act,
+    };
+    assert_eq!(
+        told.deeds[..2],
+        [
+            by(Act::ItemLost {
+                item: gem,
+                count: 1,
+                from: Holder::Stores,
+            }),
+            by(Act::Cast {
+                caster,
+                spell: id,
+                points: paid,
+            }),
+        ]
+    );
+}

@@ -2,16 +2,17 @@
 //! step B3: nothing of value moves without a deed). What the party and the map it stands in
 //! hold before a command, with the command's deeds applied, must be what they hold after it:
 //! the items of each kit, of the stores, of each pile and of each container, what each member
-//! wears, and the purse. A change with no deed, or a deed with no change, fails the test that
+//! wears, the purse, the food and the balance at the bank, and each member's conditions, experience,
+//! level and known spells. A change with no deed, or a deed with no change, fails the test that
 //! made it.
 //!
 //! The tests take their `apply` from here in place of the engine's own.
 
-use omnis_core::{CharacterId, ItemId, MapId};
+use omnis_core::{CharacterId, ConditionId, ItemId, MapId, SpellId};
 use omnis_data::{Data, EquipSlot};
 use omnis_sim::ground::pile_at;
 use omnis_sim::{Act, Command, Deed, Event, Holder, Rejection, Thing, Told, World, enact};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// What is held, worn and owned.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -19,6 +20,12 @@ pub struct Books {
     items: BTreeMap<(Holder, ItemId), i64>,
     worn: BTreeMap<(CharacterId, EquipSlot), ItemId>,
     gold: i64,
+    food: i64,
+    bank: i64,
+    conditions: BTreeSet<(CharacterId, ConditionId)>,
+    xp: BTreeMap<CharacterId, i64>,
+    level: BTreeMap<CharacterId, u8>,
+    spells: BTreeSet<(CharacterId, SpellId)>,
 }
 
 impl Books {
@@ -37,6 +44,8 @@ impl Books {
     pub fn of(world: &World, data: &Data, map: MapId) -> Books {
         let mut books = Books {
             gold: i64::from(world.party.gold),
+            food: i64::from(world.party.food),
+            bank: i64::from(world.party.bank),
             ..Books::default()
         };
         for &(item, count) in &world.party.inventory {
@@ -49,6 +58,14 @@ impl Books {
             for (&slot, &item) in &member.equipped {
                 books.worn.insert((member.id, slot), item);
             }
+            for &condition in &member.conditions {
+                books.conditions.insert((member.id, condition));
+            }
+            for &spell in &member.known_spells {
+                books.spells.insert((member.id, spell));
+            }
+            books.xp.insert(member.id, i64::from(member.xp));
+            books.level.insert(member.id, member.level);
         }
         let saved = world.maps.get(&map);
         let placed = data.maps.get(&map);
@@ -56,7 +73,7 @@ impl Books {
             .into_iter()
             .flat_map(|m| m.ground.keys())
             .chain(saved.into_iter().flat_map(|s| s.ground.keys()));
-        for &cell in cells.collect::<std::collections::BTreeSet<_>>() {
+        for &cell in cells.collect::<BTreeSet<_>>() {
             let pile = pile_at(world, data, map, cell);
             for &(item, count) in pile.map_or(&[][..], |p| &p.items) {
                 books.add(Holder::ground(map, cell), item, i64::from(count));
@@ -77,7 +94,7 @@ impl Books {
 
     /// These books after `deeds`.
     #[must_use]
-    pub fn after(mut self, deeds: &[Deed]) -> Books {
+    pub fn after(mut self, deeds: &[Deed], now: &World) -> Books {
         for deed in deeds {
             match deed.act.clone() {
                 Act::ItemMoved {
@@ -98,18 +115,51 @@ impl Books {
                     let was = self.worn.remove(&(member, slot));
                     assert_eq!(was, Some(item), "taken off what was not worn: {deed:?}");
                 }
+                Act::Condition {
+                    member,
+                    condition,
+                    applied,
+                } => {
+                    let changed = if applied {
+                        self.conditions.insert((member, condition))
+                    } else {
+                        self.conditions.remove(&(member, condition))
+                    };
+                    assert!(changed, "a condition set as it was: {deed:?}");
+                }
+                Act::Joined { member } => {
+                    // Who they are is not a change: taken as they stand. Their kit and what
+                    // they wear are deeds of their own.
+                    let new = now.party.members.iter().find(|m| m.id == member);
+                    let new = new.unwrap_or_else(|| panic!("nobody joined: {deed:?}"));
+                    assert!(!self.level.contains_key(&member), "joined twice: {deed:?}");
+                    self.conditions
+                        .extend(new.conditions.iter().map(|c| (member, *c)));
+                    self.spells
+                        .extend(new.known_spells.iter().map(|s| (member, *s)));
+                    self.xp.insert(member, i64::from(new.xp));
+                    self.level.insert(member, new.level);
+                }
+                Act::Left { member } => {
+                    self.worn.retain(|(m, _), _| *m != member);
+                    self.conditions.retain(|(m, _)| *m != member);
+                    self.spells.retain(|(m, _)| *m != member);
+                    self.xp.remove(&member);
+                    self.level.remove(&member);
+                }
+                Act::Experience { member, by } => *self.xp.entry(member).or_default() += by,
+                Act::Level { member, level } => {
+                    self.level.insert(member, level);
+                }
+                Act::SpellLearned { member, spell } => {
+                    self.spells.insert((member, spell));
+                }
                 Act::Gold { by } => self.gold += by,
+                Act::Food { by } => self.food += by,
+                Act::Bank { by } => self.bank += by,
                 _ => {}
             }
         }
-        self
-    }
-
-    /// Without what members who are no longer of the party wore: a member who leaves takes off
-    /// nothing, and their kit is moved by deeds.
-    fn of_the_party(mut self, world: &World) -> Books {
-        self.worn
-            .retain(|(member, _), _| world.party.members.iter().any(|m| m.id == *member));
         self
     }
 }
@@ -125,7 +175,7 @@ pub fn enacted(world: &mut World, data: &Data, command: Command) -> Result<Told,
     let map = world.position.map;
     let before = Books::of(world, data, map);
     let told = enact(world, data, command.clone())?;
-    let expected = before.after(&told.deeds).of_the_party(world);
+    let expected = before.after(&told.deeds, world);
     let after = Books::of(world, data, map);
     assert_eq!(
         expected, after,

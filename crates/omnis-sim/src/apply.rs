@@ -90,10 +90,19 @@ impl Records {
     }
 }
 
-/// Whose deeds a command's are: the member it names, the party, or a dev edit.
-fn actor(command: &Command) -> Actor {
+/// Whose deeds a command's are at its start: the member it names or whose turn it is in a
+/// fight, the party, or a dev edit.
+fn actor(world: &World, command: &Command) -> Actor {
     match command {
         Command::Dev(_) => Actor::Dev,
+        Command::Item(item) => item.member().map_or(Actor::Party, Actor::Member),
+        Command::Combat(_) => match &world.mode {
+            Mode::Combat(state) => match state.current_actor() {
+                Some(crate::event::ActorRef::Member(id)) => Actor::Member(id),
+                _ => Actor::Party,
+            },
+            _ => Actor::Party,
+        },
         Command::Repair { member, .. } | Command::Attack { member, .. } => Actor::Member(*member),
         Command::Cast { caster, .. } => Actor::Member(*caster),
         _ => Actor::Party,
@@ -102,7 +111,7 @@ fn actor(command: &Command) -> Actor {
 
 fn run(world: &mut World, data: &Data, command: Command) -> Result<Told, Rejection> {
     let held = Held::of(world, data);
-    let mut events = Told::by(actor(&command));
+    let mut events = Told::by(actor(world, &command));
     match (&world.mode, &command) {
         (_, Command::Dev(edit)) => dev::apply(world, data, edit, &mut events)?,
         (Mode::Explore, Command::Step(direction)) => step(world, data, *direction, &mut events)?,

@@ -13,11 +13,14 @@ use omnis_sim::event::ItemPlace;
 use omnis_sim::items::item_id;
 use omnis_sim::{Act, Actor, Command, Deed, DevCommand, Holder, ItemCommand, Settings, World};
 
+/// The acts of an item command, each the deed of the member it names, or of the party when it
+/// names none.
 fn acts(world: &mut World, data: &Data, command: ItemCommand) -> Vec<Act> {
+    let by = command.member().map_or(Actor::Party, Actor::Member);
     let told = enacted(world, data, Command::Item(command)).expect("done");
     assert!(
-        told.deeds.iter().all(|d| d.actor == Actor::Party),
-        "the party's deeds: {:?}",
+        told.deeds.iter().all(|d| d.actor == by),
+        "the deeds of {by:?}: {:?}",
         told.deeds
     );
     told.deeds.into_iter().map(|d| d.act).collect()
@@ -60,6 +63,7 @@ fn items_that_move_name_where_they_were_and_where_they_are() {
         item: ARROWS.into(),
         count: 2,
     };
+    assert_eq!(stash.member(), None, "the stores need no hands");
     assert_eq!(
         acts(&mut world, &data, stash),
         [moved(arrows, 2, ground(2), Holder::Stores)]
@@ -171,8 +175,14 @@ fn wearing_taking_off_and_using_are_deeds_and_what_is_used_up_is_lost() {
                 count: 1,
                 from: Holder::Kit(brenna),
             },
+            Act::Healed {
+                member: durin,
+                amount: world.party.members[1].hp - 1,
+                hp: world.party.members[1].hp,
+            },
         ]
     );
+    assert!(world.party.members[1].hp > 1);
 }
 
 #[test]

@@ -7,7 +7,7 @@ use crate::checks::{self, CheckSpec};
 use crate::combat::state::can_fight;
 use crate::combat::{self, Roller, run_dc};
 use crate::command::Rejection;
-use crate::deed::Told;
+use crate::deed::{Act, Told};
 use crate::event::{ActorRef, CheckKind, Event, Surprise};
 use crate::names::id_of;
 use crate::world::{Mode, World};
@@ -405,6 +405,10 @@ pub(crate) fn struck(
     let start = feet_off(world, data, tiles_to(world, e.x, e.y));
     let built = build(data, &e.stacks, start, &mut roller)?;
     let stacks = e.stacks.iter();
+    events.did(Act::Encounter {
+        map: world.position.map,
+        source: EncounterSource::Fixed(e.id.clone()),
+    });
     events.push(Event::EncounterStarted {
         source: EncounterSource::Fixed(e.id.clone()),
         stacks: stacks
@@ -473,6 +477,10 @@ fn begin(
         let noticed = roll.total < perception;
         (Some(roll), noticed)
     };
+    events.did(Act::Encounter {
+        map: world.position.map,
+        source: source.clone(),
+    });
     events.push(Event::EncounterStarted {
         source: source.clone(),
         stacks: stacks
@@ -521,7 +529,12 @@ fn take(world: &mut World) -> Option<EncounterState> {
 }
 
 /// A cleared placement stays cleared when the map file says `once`.
-pub(crate) fn clear_once(world: &mut World, data: &Data, source: &EncounterSource) {
+pub(crate) fn clear_once(
+    world: &mut World,
+    data: &Data,
+    source: &EncounterSource,
+    events: &mut Told,
+) {
     let EncounterSource::Fixed(id) = source else {
         return;
     };
@@ -531,8 +544,11 @@ pub(crate) fn clear_once(world: &mut World, data: &Data, source: &EncounterSourc
         .get(&map)
         .and_then(|m| m.encounter(id))
         .is_some_and(|e| e.once);
-    if once {
-        world.map_state(map).cleared.insert(id.clone());
+    if once && world.map_state(map).cleared.insert(id.clone()) {
+        events.did(Act::GroupCleared {
+            map,
+            group: id.clone(),
+        });
     }
 }
 
@@ -633,7 +649,7 @@ fn bribe(world: &mut World, data: &Data, events: &mut Told) -> Result<(), Reject
     world.party.pay(cost, events);
     events.push(Event::Bribed { cost });
     if let Some(state) = take(world) {
-        clear_once(world, data, &state.source);
+        clear_once(world, data, &state.source, events);
     }
     Ok(())
 }

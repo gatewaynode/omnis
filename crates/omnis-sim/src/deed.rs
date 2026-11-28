@@ -8,11 +8,15 @@
 //! Each writer of such a change raises its deed where it tells its event (the owner's choice,
 //! 2026-11-28: "Each writer raises"), into the [`Told`] that is passed where the events were.
 
+use crate::encounter::EncounterSource;
+use crate::event::CombatOutcome;
 use crate::event::Event;
 use alloc::string::String;
 use alloc::vec::Vec;
 use core::ops::{Deref, DerefMut};
-use omnis_core::{CharacterId, Facing, FlagId, ItemId, Level, MapId};
+use omnis_core::{
+    CharacterId, ConditionId, Facing, FlagId, ItemId, Level, MapId, ServiceId, SpellId,
+};
 use omnis_data::{EquipSlot, Verb};
 use serde::{Deserialize, Serialize};
 
@@ -25,6 +29,8 @@ pub enum Actor {
     Member(CharacterId),
     /// A dev command: an edit no rule made.
     Dev,
+    /// A group of monsters on its turn in a fight, by its stack in the encounter.
+    Foe(u8),
 }
 
 /// A door, by the tile and the edge of it that it was named by.
@@ -251,6 +257,120 @@ pub enum Act {
         /// Whom it went to, when it went to someone.
         receiver: Option<CharacterId>,
     },
+    /// A group of monsters and the party met: come upon, struck from the road, or an ambush.
+    Encounter {
+        /// The map.
+        map: MapId,
+        /// Where the group came from; a placed one by its id.
+        source: EncounterSource,
+    },
+    /// A group placed once is cleared from its map for good: beaten or paid off.
+    GroupCleared {
+        /// The map.
+        map: MapId,
+        /// The placement's id.
+        group: String,
+    },
+    /// A fight began.
+    FightBegun,
+    /// A fight ended.
+    FightEnded {
+        /// How.
+        outcome: CombatOutcome,
+    },
+    /// A member cast a spell and paid for it. Components it used up are `ItemLost` beside this.
+    Cast {
+        /// Who.
+        caster: CharacterId,
+        /// The spell.
+        spell: SpellId,
+        /// The spell points paid.
+        points: u32,
+    },
+    /// The party rested: a short rest, a long one, or a night in a room.
+    Rest {
+        /// A long rest.
+        long: bool,
+    },
+    /// A deal was done at a service; what it cost and gave are the deeds beside this.
+    Trade {
+        /// The service.
+        service: ServiceId,
+    },
+    /// The party's food changed, in units: bought or given when positive, eaten when negative.
+    Food {
+        /// By how much.
+        by: i64,
+    },
+    /// The party's balance at the bank changed, in copper.
+    Bank {
+        /// By how much.
+        by: i64,
+    },
+    /// A member joined the party. Their kit and what they wear are the deeds beside this.
+    Joined {
+        /// Who.
+        member: CharacterId,
+    },
+    /// A member left the party for good: the dead under permadeath, their kit moved before.
+    Left {
+        /// Who.
+        member: CharacterId,
+    },
+    /// A member at no hit points went down.
+    Down {
+        /// Who.
+        member: CharacterId,
+    },
+    /// A downed member got up.
+    Up {
+        /// Who.
+        member: CharacterId,
+    },
+    /// A member died.
+    Death {
+        /// Who.
+        member: CharacterId,
+    },
+    /// A member got hit points back. Healing that gave none is no deed.
+    Healed {
+        /// Who.
+        member: CharacterId,
+        /// How many they got.
+        amount: i32,
+        /// How many they have.
+        hp: i32,
+    },
+    /// A condition came upon a member or left them.
+    Condition {
+        /// Who.
+        member: CharacterId,
+        /// The condition.
+        condition: ConditionId,
+        /// Upon them now.
+        applied: bool,
+    },
+    /// A member's experience changed.
+    Experience {
+        /// Who.
+        member: CharacterId,
+        /// By how much.
+        by: i64,
+    },
+    /// A member reached a level.
+    Level {
+        /// Who.
+        member: CharacterId,
+        /// The level they are.
+        level: u8,
+    },
+    /// A member learned a spell.
+    SpellLearned {
+        /// Who.
+        member: CharacterId,
+        /// The spell.
+        spell: SpellId,
+    },
     /// A flag took another value.
     Flag {
         /// The flag.
@@ -318,7 +438,13 @@ impl Told {
         }
     }
 
-    /// Raise a deed by the actor of this command.
+    /// From here on the deeds are `actor`'s; returns whose they were. A fight changes hands
+    /// within one command: the member's action, each stack's turn, the fight's own end.
+    pub fn acting(&mut self, actor: Actor) -> Actor {
+        core::mem::replace(&mut self.actor, actor)
+    }
+
+    /// Raise a deed by whoever is acting.
     pub fn did(&mut self, act: Act) {
         self.deeds.push(Deed {
             actor: self.actor,

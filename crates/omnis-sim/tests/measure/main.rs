@@ -17,6 +17,7 @@ mod common;
 /// measured here is the engine's own.
 mod ledger {
     pub use omnis_sim::apply;
+    pub use omnis_sim::enact as enacted;
 }
 
 mod boss;

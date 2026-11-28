@@ -544,3 +544,74 @@ fn a_placed_group_starts_the_quiet_is_met_during_it_and_a_save_keeps_it() {
     );
     assert_eq!(world.quiet, 8, "and the quiet starts over");
 }
+
+#[test]
+fn a_meeting_a_fight_and_a_group_cleared_are_deeds() {
+    use omnis_sim::{Act, CombatOutcome};
+    let data = data();
+    let mut world = world(&data);
+    party_of(&mut world, &data, 6);
+    let mut deeds = Vec::new();
+    for command in walk_to_the_rats() {
+        let told = crate::ledger::enacted(&mut world, &data, command).expect("walked");
+        deeds.extend(told.deeds);
+        common::settle_with_deeds(&mut world, &data, &mut Vec::new(), &mut deeds);
+    }
+    assert!(
+        deeds
+            .iter()
+            .filter(|d| matches!(d.act, Act::FightEnded { .. } | Act::GroupCleared { .. }))
+            .all(|d| d.actor == omnis_sim::Actor::Party),
+        "a fight's end is nobody's in particular, though a member's blow brought it"
+    );
+    let acts: Vec<Act> = deeds.into_iter().map(|d| d.act).collect();
+    let map = dungeon(&data);
+    let group = data.maps[&map].encounters[0].id.clone();
+    let met = Act::Encounter {
+        map,
+        source: EncounterSource::Fixed(group.clone()),
+    };
+    let ended = Act::FightEnded {
+        outcome: CombatOutcome::Victory,
+    };
+    let cleared = Act::GroupCleared { map, group };
+    let story: Vec<&Act> = acts
+        .iter()
+        .filter(|a| {
+            matches!(
+                a,
+                Act::Encounter { .. }
+                    | Act::FightBegun
+                    | Act::FightEnded { .. }
+                    | Act::GroupCleared { .. }
+            )
+        })
+        .collect();
+    assert!(
+        story.ends_with(&[&met, &Act::FightBegun, &cleared, &ended]),
+        "the placed rats: met, fought, cleared, over: {story:?}"
+    );
+    let count = |of: fn(&Act) -> bool| story.iter().filter(|a| of(a)).count();
+    assert_eq!(
+        count(|a| matches!(a, Act::Encounter { .. })),
+        count(|a| matches!(a, Act::FightBegun)),
+        "no fight on this walk without its meeting"
+    );
+    assert_eq!(
+        count(|a| matches!(a, Act::GroupCleared { .. })),
+        1,
+        "what the table sends is not a group to clear"
+    );
+    // Paid off, a group placed once is cleared too, and the fee is the purse's deed.
+    let mut world = facing_encounter(&data, 1, 0, &[("goblin", 3)], Disposition::Hostile);
+    world.party.gold = 100_000;
+    let cost = i64::from(omnis_sim::encounter::bribe_cost(&world, &data).expect("a price"));
+    let told = crate::ledger::enacted(
+        &mut world,
+        &data,
+        Command::Encounter(EncounterChoice::Bribe),
+    )
+    .expect("paid");
+    let acts: Vec<Act> = told.deeds.into_iter().map(|d| d.act).collect();
+    assert_eq!(acts, [Act::Gold { by: -cost }, cleared]);
+}

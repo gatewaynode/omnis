@@ -183,6 +183,27 @@ enum Place {
     Stores,
 }
 
+impl ItemCommand {
+    /// The member whose deed the command is: the one who wears, uses, gives or carries. None
+    /// for what the party does with no hands (`Stash`, `Destroy`).
+    #[must_use]
+    pub fn member(&self) -> Option<CharacterId> {
+        match *self {
+            ItemCommand::Equip { member, .. }
+            | ItemCommand::Unequip { member, .. }
+            | ItemCommand::Stow { member, .. }
+            | ItemCommand::Take { member, .. }
+            | ItemCommand::Use { member, .. }
+            | ItemCommand::Drop { member, .. }
+            | ItemCommand::PickUp { member, .. }
+            | ItemCommand::TakeOut { member, .. }
+            | ItemCommand::PutIn { member, .. } => Some(member),
+            ItemCommand::Give { giver, .. } => Some(giver),
+            ItemCommand::Stash { .. } | ItemCommand::Destroy { .. } => None,
+        }
+    }
+}
+
 /// Apply an item command while exploring.
 pub(crate) fn apply(
     world: &mut World,

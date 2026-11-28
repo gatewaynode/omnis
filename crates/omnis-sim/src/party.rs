@@ -63,6 +63,26 @@ impl Party {
         Self::purse(had, self.gold, told);
     }
 
+    /// Set the food the party carries, with its deed; none when it is what it was.
+    pub(crate) fn larder(&mut self, food: u32, told: &mut Told) {
+        if food != self.food {
+            told.did(Act::Food {
+                by: i64::from(food) - i64::from(self.food),
+            });
+            self.food = food;
+        }
+    }
+
+    /// Set the balance at the bank, with its deed; none when it is what it was.
+    pub(crate) fn banked(&mut self, bank: u32, told: &mut Told) {
+        if bank != self.bank {
+            told.did(Act::Bank {
+                by: i64::from(bank) - i64::from(self.bank),
+            });
+            self.bank = bank;
+        }
+    }
+
     /// The deed of a purse that changed; none when it holds what it held.
     fn purse(had: u32, has: u32, told: &mut Told) {
         if had != has {
@@ -172,8 +192,9 @@ fn create_member(
         .unwrap_or(0);
     let party = &mut world.party;
     party.gain(gold, events);
-    party.food = party.food.saturating_add(food);
+    party.larder(party.food.saturating_add(food), events);
     party.next_character = party.next_character.saturating_add(1);
+    events.did(Act::Joined { member: id });
     for &(item, count) in &character.equipment {
         events.items(item, count, None, Some(crate::deed::Holder::Kit(id)));
     }
@@ -241,6 +262,11 @@ pub(crate) fn set_condition_id(
         }
         _ => return,
     }
+    events.did(Act::Condition {
+        member: member.id,
+        condition,
+        applied,
+    });
     events.push(Event::Condition {
         target: ActorRef::Member(member.id),
         condition: id_of(&data.registry.conditions, condition),
@@ -261,7 +287,15 @@ pub fn heal(
     let member = &mut world.party.members[index];
     let was_down = member.is_down();
     let gain = i32::try_from(amount.max(0)).unwrap_or(i32::MAX);
+    let had = member.hp;
     member.hp = member.hp.saturating_add(gain).min(member.hp_max);
+    if member.hp != had {
+        events.did(Act::Healed {
+            member: member.id,
+            amount: member.hp - had,
+            hp: member.hp,
+        });
+    }
     events.push(Event::Healed {
         target: member.id,
         rolls,
@@ -279,6 +313,7 @@ pub fn heal(
 pub(crate) fn down(member: &mut Character, data: &Data, events: &mut Told) {
     member.death_saves = DeathSaves::default();
     events.push(Event::Down { target: member.id });
+    events.did(Act::Down { member: member.id });
     set_condition(member, data, "unconscious", true, events);
 }
 
@@ -287,5 +322,6 @@ pub(crate) fn down(member: &mut Character, data: &Data, events: &mut Told) {
 /// points and tells why (`Healed`, a death save).
 pub(crate) fn rise(member: &mut Character, data: &Data, events: &mut Told) {
     member.death_saves = DeathSaves::default();
+    events.did(Act::Up { member: member.id });
     set_condition(member, data, "unconscious", false, events);
 }

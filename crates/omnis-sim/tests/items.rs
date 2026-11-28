@@ -623,6 +623,34 @@ fn a_potion_in_a_fight_is_the_turn_and_a_spyglass_is_not_used_there() {
     );
     let row = kit_row(&world, 0, potion);
     let hp = world.party.members[0].hp;
+    // In a fight a deed is the acting member's: the same use on a copy of the world.
+    let quaff = Command::Combat(CombatCommand::Use {
+        item: row.clone(),
+        receiver: None,
+    });
+    let told = crate::ledger::enacted(&mut world.clone(), &data, quaff).unwrap();
+    let by = omnis_sim::Actor::Member(brenna);
+    assert_eq!(
+        told.deeds[..2],
+        [
+            omnis_sim::Deed {
+                actor: by,
+                act: omnis_sim::Act::ItemUsed {
+                    member: brenna,
+                    item: potion,
+                    receiver: Some(brenna),
+                },
+            },
+            omnis_sim::Deed {
+                actor: by,
+                act: omnis_sim::Act::ItemLost {
+                    item: potion,
+                    count: 1,
+                    from: omnis_sim::Holder::Kit(brenna),
+                },
+            },
+        ]
+    );
     let events = act(
         &mut world,
         &data,

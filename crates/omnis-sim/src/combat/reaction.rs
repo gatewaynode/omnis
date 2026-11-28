@@ -324,6 +324,8 @@ fn react(
         target: Aim::Member(subject),
         advance: 0,
     };
+    // A reaction and what it does are the reactor's deeds, on whoever's turn it answers.
+    let was = events.acting(crate::deed::Actor::Member(id));
     cast::pay(world, data, &plan, events)?;
     match (effect, probe) {
         (SpellEffect::Reaction { .. }, Some((rejudged, bonus))) => {
@@ -352,6 +354,7 @@ fn react(
         }
         _ => {}
     }
+    events.acting(was);
     Ok(true)
 }
 

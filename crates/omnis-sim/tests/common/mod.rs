@@ -227,6 +227,22 @@ pub fn act(world: &mut World, data: &Data, command: Command) -> Result<Vec<Event
 }
 
 pub fn settle(world: &mut World, data: &Data, commands: &mut Vec<Command>) -> Vec<Event> {
+    settle_with_deeds(world, data, commands, &mut Vec::new())
+}
+
+/// [`settle`], with the deeds of every command it took added to `deeds`.
+pub fn settle_with_deeds(
+    world: &mut World,
+    data: &Data,
+    commands: &mut Vec<Command>,
+    deeds: &mut Vec<omnis_sim::Deed>,
+) -> Vec<Event> {
+    let mut apply = |world: &mut World, data: &Data, command: Command| {
+        crate::ledger::enacted(world, data, command).map(|told| {
+            deeds.extend(told.deeds);
+            told.events
+        })
+    };
     let mut events = Vec::new();
     for _ in 0..1000 {
         let command = match &world.mode {

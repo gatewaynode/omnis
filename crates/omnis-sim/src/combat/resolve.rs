@@ -541,6 +541,7 @@ fn die(member: &mut Character, data: &Data, events: &mut Told) {
     member.death_saves.failures = 3;
     set_condition(member, data, "unconscious", false, events);
     set_condition(member, data, "dead", true, events);
+    events.did(crate::deed::Act::Death { member: member.id });
     events.push(Event::Death {
         target: ActorRef::Member(member.id),
         gold: None,
@@ -563,6 +564,7 @@ pub(crate) fn bury(world: &mut World, data: &Data, events: &mut Told) -> Vec<Cha
                 let from = crate::deed::Holder::Kit(member.id);
                 events.items(item, count, Some(from), Some(crate::deed::Holder::Stores));
             }
+            events.did(crate::deed::Act::Left { member: member.id });
             fallen.push(member.id);
         } else {
             world.party.members.push(member);

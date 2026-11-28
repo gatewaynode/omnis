@@ -628,3 +628,68 @@ fn the_protocol_reports_the_fight() {
         "swap"
     );
 }
+
+#[test]
+fn a_fight_s_falls_deaths_and_spoils_are_deeds_and_the_buried_leave() {
+    use omnis_sim::{Act, Actor, Deed};
+    let data = data();
+    let mut seen = (false, false, false, false, false);
+    for seed in 0..120u64 {
+        let settings = Settings {
+            permadeath: true,
+            ..Settings::default()
+        };
+        let mut world = common::new_world(&data, seed, settings);
+        party_of(&mut world, &data, 2);
+        world.party.members[0].hp = 2;
+        world.party.members[0].hp_max = 5;
+        let (fragile, other) = (world.party.members[0].id, world.party.members[1].id);
+        start(&mut world, &data, &[("goblin", 3)], Surprise::None);
+        let mut deeds: Vec<Deed> = Vec::new();
+        common::settle_with_deeds(&mut world, &data, &mut Vec::new(), &mut deeds);
+        let by = |act: &Act| deeds.iter().find(|d| d.act == *act).map(|d| d.actor);
+        if let Some(actor) = by(&Act::Down { member: fragile }) {
+            seen.0 = true;
+            assert!(matches!(actor, Actor::Foe(0)), "seed {seed}: {actor:?}");
+        }
+        // Nobody heals here: who gets up does so by their own death save, which is nobody's
+        // deed in particular, whoever acted just before.
+        for deed in deeds
+            .iter()
+            .filter(|d| d.act == Act::Up { member: fragile })
+        {
+            seen.1 = true;
+            assert_eq!(deed.actor, Actor::Party, "seed {seed}");
+        }
+        if by(&Act::Death { member: fragile }).is_some() {
+            seen.2 = true;
+            let won = deeds.contains(&Deed {
+                actor: Actor::Party,
+                act: Act::FightEnded {
+                    outcome: CombatOutcome::Victory,
+                },
+            });
+            assert_eq!(
+                by(&Act::Left { member: fragile }),
+                Some(Actor::Party),
+                "seed {seed}: the dead are buried when the fight ends"
+            );
+            seen.3 |= won;
+        }
+        let gained = deeds.iter().find_map(|d| match d.act {
+            Act::Experience { member, by } if member == other => Some((d.actor, by)),
+            _ => None,
+        });
+        if let Some((actor, by)) = gained {
+            seen.4 = true;
+            assert_eq!(actor, Actor::Party, "the spoils are the party's");
+            let now = world.party.members.iter().find(|m| m.id == other).unwrap();
+            assert_eq!(by, i64::from(now.xp));
+        }
+    }
+    assert_eq!(
+        seen,
+        (true, true, true, true, true),
+        "not every deed of a fight was seen"
+    );
+}

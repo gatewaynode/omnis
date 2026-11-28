@@ -6,7 +6,7 @@ use super::Roller;
 use super::resolve::{hurt_individual, monster};
 use super::state::CombatState;
 use crate::command::Rejection;
-use crate::deed::Told;
+use crate::deed::{Act, Told};
 use crate::effects;
 use crate::event::{ActorRef, CheckKind, Event};
 use crate::items::{consume, has_all};
@@ -252,6 +252,11 @@ pub(crate) fn pay(
         .map_err(|_| RuleError::new("cast", "components left the stores mid-cast"))?;
     let member = &mut world.party.members[plan.own];
     member.spell_points = member.spell_points.saturating_sub(plan.cost);
+    events.did(Act::Cast {
+        caster: member.id,
+        spell: plan.spell,
+        points: plan.cost,
+    });
     events.push(Event::SpellCast {
         caster: member.id,
         spell: id_of(&data.registry.spells, plan.spell),

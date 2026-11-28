@@ -50,6 +50,7 @@ pub enum Actor {
     Party,                  // the party as one: a step, a door, a purchase
     Member(CharacterId),    // the member the command names: a caster, the one who strikes or repairs
     Dev,                    // a dev command: an edit no rule made
+    Foe(u8),                // a group of monsters on its turn in a fight, by its stack
 }
 
 pub enum Act {
@@ -145,8 +146,12 @@ events.push(Event::Door { map, level, x, y, facing, open });
 events.did(Act::Door { edge, open });
 ```
 
-The actor is set once, from the command (`apply::actor`): the member a `Cast`, an `Attack` or a
-`Repair` names, `Dev` for a dev command, the party otherwise.
+The actor is set from the command (`apply::actor`): the member a `Cast`, an `Attack`, a `Repair` or
+an item command names, the member whose turn it is for a command in a fight, `Dev` for a dev command,
+the party otherwise. Within a fight it changes hands (`Told::acting`): a member's action is the
+member's; once a turn has passed, what follows (the round's end, a death save) is the party's; a
+stack's turn is `Foe(stack)`; the fight's end is the party's. A reaction and what it does (the cast,
+the healing, the ally who gets up) are the reactor's, on whoever's turn it answers.
 
 Two entry points return what a command came to:
 
@@ -234,21 +239,42 @@ Deeds raised today:
 | `Unequipped { member, slot, item }` | `items::unequip`, `items::drop_worn` | Also when the last of a worn item leaves the kit, before its move. |
 | `ItemUsed { member, item, receiver }` | `items::use_item` | On the road and in a fight. One used up is an `ItemLost` beside it. |
 
+| `Encounter { map, source }` | `encounter::begin`, `encounter::struck` | A group met: come upon, struck from the road, an ambush at rest. A placed group is named by its id in `source`. |
+| `GroupCleared { map, group }` | `encounter::clear_once` | A group placed once, beaten or paid off. None when it was cleared already. |
+| `FightBegun`, `FightEnded { outcome }` | `combat::turn` | The end is the party's deed, whoever struck last. |
+| `Cast { caster, spell, points }` | `combat::cast::pay` | On the road, in a fight, as a reaction. Components are `ItemLost` before it. |
+| `Rest { long }` | `rest`, a room at an inn | A rest broken by an ambush is none; the `Encounter` is. |
+| `Trade { service }` | `service::settle` | First of a deal's deeds; what it cost and gave follow (`Gold`, `ItemGained`, `Food`, `Bank`, `Rest`). |
+| `Food { by }` | `Party::larder` | Bought, eaten at a long rest, a new member's share, a dev edit. |
+| `Bank { by }` | `Party::banked` | A deposit or a withdrawal, beside its `Gold`. |
+| `Joined { member }` | `party::create_member` | The kit and what is worn follow as `ItemGained` and `Equipped`. |
+| `Left { member }` | `combat::resolve::bury` | The dead under permadeath, after their kit moved to the stores. |
+| `Down { member }`, `Up { member }` | `party::down`, `party::rise` | Down is the deed of the foe whose turn it was. |
+| `Death { member }` | `combat::resolve::die` | |
+| `Healed { member, amount, hp }` | `party::heal` | What was really gained; none when nothing was. |
+| `Condition { member, condition, applied }` | `party::set_condition_id` | None when it was already so. |
+| `Experience { member, by }` | a fight's spoils, the dev edit | |
+| `Level { member, level }` | training at a service, the dev edit | |
+| `SpellLearned { member, spell }` | a service | |
+
 The item deeds are raised where each change is made, not inside the list helpers `add_to` and
 `take_from`, which also serve scratch lists. What holds them to the truth is the books: the
 integration tests take their `apply` from `tests/ledger.rs`, which compares what every kit, the
 stores, every pile and container of the party's map, every worn slot and the purse held before a
-command, with the command's deeds applied, against what they hold after it.
+command, with the command's deeds applied, against what they hold after it. The books hold the food, the bank balance and each member's conditions, experience,
+level and known spells as well.
 
-Not yet deeds, and on the list: an approach, an opening strike, an encounter begun and cleared; a cast; a
-rest; a trade at a service; a member healed, a condition, down, death; experience and a level; a
-thing noticed; the fight's five moments. Also not yet deeds: the bank, food, and the dev commands
-other than gold, flag and teleport.
+Not yet deeds, and on the list: a
+thing noticed; the fight's five moments. Also not yet deeds: the dev commands other than gold,
+food, flag, items, experience and teleport (a dev edit of hit points, a score or a monster is no deed
+yet), hit points lost (a wound is told, not raised), and spell points restored by a rest.
 
 ## Open points
 
-- **The actor inside a fight.** A monster's turn runs inside the member's command, so the actor must
-  change part-way through a command, and `Actor` needs a variant for a foe. Not designed yet.
+- **A foe is named by its stack.** `Actor::Foe(stack)` is the stack's place in the fight, which means
+  nothing once the fight is over. A mediator that keeps deeds needs the fight they belong to.
+- **An approach and an opening strike have no deed of their own.** `Encounter` is raised for both; how
+  the group was met is in the events.
 - **The ids are the engine's own.** They are cheap and make good topics, and they are not stable when
   a pack changes. A deed on the wire or in a saved ledger needs string ids, as the events have.
 - **`Party` is a coarse actor.** With one party it is enough. For more than one, the actor must say

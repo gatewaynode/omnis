@@ -507,3 +507,23 @@ fn the_rest_words_parse_and_print() {
         assert_eq!(parse_word(bad), None, "{bad}");
     }
 }
+
+#[test]
+fn a_rest_and_the_food_it_eats_are_deeds_and_a_broken_rest_is_none() {
+    use omnis_sim::Act;
+    let data = data();
+    let mut world = at(&data, 5, 3, "meadow", 16, 16);
+    world.party.food = 5;
+    let acts = |world: &mut World, command: RestCommand| -> Vec<Act> {
+        let told = crate::ledger::enacted(world, &data, Command::Rest(command)).expect("rested");
+        told.deeds.into_iter().map(|d| d.act).collect()
+    };
+    assert_eq!(
+        acts(&mut world, short(&[0, 0, 0])),
+        [Act::Rest { long: false }]
+    );
+    assert_eq!(
+        acts(&mut world, RestCommand::Long),
+        [Act::Rest { long: true }, Act::Food { by: -3 }]
+    );
+}

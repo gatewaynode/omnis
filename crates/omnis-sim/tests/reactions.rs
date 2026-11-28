@@ -629,3 +629,84 @@ fn a_heal_declared_for_a_falling_ally_answers_the_fall_only() {
     }
     assert!(fired >= 2, "ward answered {fired} falls in 40 fights");
 }
+
+#[test]
+fn a_fall_is_the_foe_s_deed_and_the_answer_to_it_the_reactor_s() {
+    use omnis_sim::{Act, Actor, Deed};
+    let data = data();
+    let ward = spell(&data, "test:spell:ward");
+    let (mut answered, mut after) = (0, 0);
+    for seed in 0..40u64 {
+        let mut world = party(&data, seed);
+        let durin = world.party.members[usize::from(DURIN)].id;
+        world.party.members[usize::from(DURIN)].spell_points = 50;
+        let falling = set(
+            ActionRef::Spell(ward),
+            Trigger::MemberDying,
+            Criteria::Always,
+        );
+        apply(&mut world, &data, put(DURIN, None, falling)).unwrap();
+        let here = world.position;
+        let foes = encounter(
+            &data,
+            &[("goblin", 3), ("goblin", 3)],
+            Disposition::Hostile,
+            here,
+        );
+        let mut events = omnis_sim::Told::default();
+        combat::start(&mut world, &data, foes, Surprise::None, &mut events).unwrap();
+        let mut deeds: Vec<Deed> = Vec::new();
+        for _ in 0..400 {
+            if !matches!(world.mode, Mode::Combat(_)) {
+                break;
+            }
+            let dodge = Command::Combat(CombatCommand::Dodge);
+            deeds.extend(
+                crate::ledger::enacted(&mut world, &data, dodge)
+                    .unwrap()
+                    .deeds,
+            );
+        }
+        for (i, deed) in deeds.iter().enumerate() {
+            match deed.act {
+                Act::Down { .. } => assert!(
+                    matches!(deed.actor, Actor::Foe(_)),
+                    "seed {seed}: nobody dodging falls but to a foe: {deed:?}"
+                ),
+                Act::Cast { caster, spell, .. } if spell == ward => {
+                    assert_eq!((caster, deed.actor), (durin, Actor::Member(durin)));
+                    let Act::Healed { member, .. } = deeds[i + 1].act else {
+                        panic!("seed {seed}: a ward heals: {:?}", deeds[i + 1]);
+                    };
+                    assert_eq!(
+                        deeds[i + 1].actor,
+                        Actor::Member(durin),
+                        "the ward's healing"
+                    );
+                    assert_eq!(
+                        deeds[i + 2],
+                        Deed {
+                            actor: Actor::Member(durin),
+                            act: Act::Up { member },
+                        },
+                        "seed {seed}: and gets them up"
+                    );
+                    answered += 1;
+                    // What the foes do after the answer is theirs again.
+                    let next = deeds[i + 1..]
+                        .iter()
+                        .find(|d| matches!(d.act, Act::Down { .. } | Act::Death { .. }));
+                    if let Some(next) = next {
+                        assert!(matches!(next.actor, Actor::Foe(_)), "seed {seed}: {next:?}");
+                        after += 1;
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    assert!(
+        answered >= 2 && after >= 1,
+        "{answered} answers, {after} falls after one"
+    );
+}
