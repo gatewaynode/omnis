@@ -211,8 +211,9 @@ As of 2026-11-28 (`omnis-sim/src/deed.rs`; tests in `crates/omnis-sim/tests/deed
 | Deeds raised by their writers (B2) | Done: the list below. The fight's five moments wait for step 8 |
 | Deeds raised on the bus after a command | Done (`raise.rs`): a deed's topic (`bus::topic_of`), the topics it is heard on outward (`raise::within`, `chain`), who hears it (`hearers`). Nobody who hears a deed can answer it until a pack's hooks exist, so the delivery itself is proven with them |
 | Attempts asked before | Not yet: built with the hooks that prove each (a ward that refuses, a slide that rewrites) |
-| The completeness test (B3) | Part: items, worn slots and gold, on every command of the engine's integration tests (`tests/ledger.rs`). The journal's diff and experience: not yet |
-| The ceiling of deeds a command, and the measured cost (B3) | Not yet |
+| The completeness test (B3) | Done, on every command of the engine's integration tests (`tests/ledger.rs`): the books (items, worn slots, gold, food, the bank, conditions, experience, level, spells, things found), and every change the journal writes (a door, a door's wear, a group cleared, an object, a pile, a flag) explained by a deed about the same thing. The journal's clocks, contacts and dice are off the bus |
+| The ceiling of deeds a command (B3) | Pinned on the golden replays (`tests/raise.rs`): the walk 2 at most (38 deeds in 46 commands), the fight 8 at most and 15 for a member made with their kit (130 in 52) |
+| The measured cost (B3) | About half a microsecond a deed that is heard and not answered, on commands of 16 to 46 microseconds (`tests/measure/snapshot.rs::deeds_cost`, 2026-11-28, this machine) |
 | Hooks declared by a pack | Not yet |
 
 Deeds raised today:

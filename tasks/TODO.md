@@ -1293,7 +1293,8 @@ the documentation alone.
           Events unchanged. Experience has one writer in play (`turn::award_xp`); a level is gained
           on a copy that replaces the member (training, the dev command), told by `LevelUp`. Five
           mutants caught, one only after a test was added (the saves reset on going down).
-  - [ ] 4. Deeds raised (B2), the list proven complete against the journal's diff and light (B3).
+  - [x] 4. Deeds raised (B2), the list proven complete against the journal's diff and light (B3).
+        Done 2026-11-28, except the before-asks, which are built in step 5 with the hooks that prove them.
     - [x] 4a (2026-11-28): `deed.rs` (`Deed`, `Actor`, `Act`, `Told`); the 142 functions that took
           the list of events take `Told` (it reads as the list, so no body changed); `enact`
           returns events and deeds, `apply` the events. Raised: `Enter`, `Door`, `Flag`, `Gold`.
@@ -1348,7 +1349,13 @@ the documentation alone.
           **Departure, said in the commit: the before-asks at the attempts move to step 5**, each
           built red-first with the hook that proves it (a ward that refuses, a slide that
           rewrites); built now they could not be tested. Step 5 must also prove the delivery.
-    - [ ] 4d: complete (journal diff; gold, items, members are done by `tests/ledger.rs`) and light (ceiling, measured cost).
+    - [x] 4d (2026-11-28): complete: `tests/ledger.rs` also requires a deed about the same thing
+          for every change the journal writes, on every integration-test command (wider than the
+          plan's replays and object tests); no engine change was needed. Clocks, contacts and
+          dice are exempt (off the bus). Light: the ceiling pinned on the golden replays (walk 2;
+          fight 8, and 15 for a member made with their kit: over the plan's "under 8", said in
+          the commit); the raise costs about 0.5 microseconds a heard deed
+          (`measure/snapshot.rs::deeds_cost`).
         Owner's choice (2026-11-28, asked): **each writer raises its deed**, as the plan was
         written. Offered and not taken: deeds mapped from the events after a command (my
         recommendation, no signatures changed) and deeds from the state diff. So a second list is

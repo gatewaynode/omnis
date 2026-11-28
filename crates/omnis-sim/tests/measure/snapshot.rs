@@ -73,3 +73,43 @@ fn snapshot_cost() {
         );
     }
 }
+
+/// What raising a command's deeds on the bus costs when nobody answers them (actions on the
+/// bus, B3: light): a command with the subscriptions as they are (every region's, so every
+/// deed is heard and drained) against the same command with none (nothing is raised).
+/// `cargo test -p omnis-sim --test measure deeds_cost -- --ignored --nocapture`.
+#[test]
+#[ignore = "a measurement, run deliberately"]
+fn deeds_cost() {
+    let data = data();
+    for name in ["walk", "fight"] {
+        let mut world = ended(name);
+        world.log.clear();
+        let mut silent = world.clone();
+        silent.bus = omnis_sim::bus::Bus::default();
+        for (label, command) in [
+            ("a turn", Command::Turn(Rotation::Around)),
+            ("a step back", Command::Step(Direction::Back)),
+        ] {
+            let deeds = omnis_sim::enact(&mut world.clone(), &data, command.clone())
+                .map_or(0, |told| told.deeds.len());
+            let cost = |of: &World| {
+                nanos(|| {
+                    let mut copy = of.clone();
+                    let _ = black_box(apply(&mut copy, &data, command.clone()));
+                })
+            };
+            // Alternated, so a drift of the machine falls on both.
+            let (mut heard, mut unheard) = (u128::MAX, u128::MAX);
+            for _ in 0..5 {
+                heard = heard.min(cost(&world));
+                unheard = unheard.min(cost(&silent));
+            }
+            println!(
+                "{name}, {label} ({deeds} deeds): raised {heard} ns, not raised {unheard} ns, \
+                 the raise {} ns",
+                heard.saturating_sub(unheard)
+            );
+        }
+    }
+}

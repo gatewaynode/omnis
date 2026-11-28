@@ -4,14 +4,17 @@
 //! the items of each kit, of the stores, of each pile and of each container, what each member
 //! wears, the purse, the food and the balance at the bank, and each member's conditions, experience,
 //! level and known spells, and the hidden objects the party has found. A change with no deed, or a deed with no change, fails the test that
-//! made it.
+//! made it. And every change the journal writes for a command (a door, a door's wear, a group
+//! cleared, an object, a pile, a flag) must be explained by a deed about the same thing.
 //!
 //! The tests take their `apply` from here in place of the engine's own.
 
-use omnis_core::{CharacterId, ConditionId, ItemId, MapId, SpellId};
+use omnis_core::{CharacterId, ConditionId, Facing, ItemId, Level, MapId, SpellId};
 use omnis_data::{Data, EquipSlot};
 use omnis_sim::ground::pile_at;
-use omnis_sim::{Act, Command, Deed, Event, Holder, Rejection, Thing, Told, World, enact};
+use omnis_sim::journal::Change;
+use omnis_sim::world::door_key;
+use omnis_sim::{Act, Command, Deed, Edge, Event, Holder, Rejection, Thing, Told, World, enact};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// What is held, worn and owned.
@@ -170,6 +173,70 @@ impl Books {
     }
 }
 
+/// Whether `deed` is about what `change` changed. The journal's clocks, contacts and dice are
+/// time's and chance's: off the bus by the boundary, and explained by nothing.
+fn explains(deed: &Deed, change: &Change) -> bool {
+    let same_door = |edge: &Edge, map: MapId, level: Level, key: (u16, u16, Facing)| {
+        edge.map == map && edge.level == level && door_key(edge.x, edge.y, edge.facing) == key
+    };
+    let holds = |holder: &Holder| match (holder, change) {
+        (Holder::Thing(thing), Change::Object { map, id, .. }) => {
+            thing.map == *map && thing.id == *id
+        }
+        (Holder::Ground { map, level, x, y }, Change::Ground { map: m, at, .. }) => {
+            (*map, (*level, *x, *y)) == (*m, *at)
+        }
+        _ => false,
+    };
+    match (&deed.act, change) {
+        (Act::Door { edge, .. }, Change::Door { map, edge: key, .. }) => {
+            same_door(edge, *map, Level(0), *key)
+        }
+        (Act::Door { edge, .. }, Change::LevelDoor { map, edge: key, .. }) => {
+            same_door(edge, *map, key.0, (key.1, key.2, key.3))
+        }
+        (
+            Act::DoorDamaged { edge, .. }
+            | Act::DoorBroken { edge, .. }
+            | Act::DoorCleared { edge }
+            | Act::DoorRepaired { edge },
+            Change::DoorWear { map, edge: key, .. },
+        ) => same_door(edge, *map, key.0, (key.1, key.2, key.3)),
+        (Act::GroupCleared { map, group }, Change::Cleared { map: m, id, .. }) => {
+            (map, group) == (m, id)
+        }
+        (
+            Act::Use { thing, .. }
+            | Act::ObjectState { thing, .. }
+            | Act::ObjectRemoved { thing }
+            | Act::ObjectDamaged { thing, .. }
+            | Act::ObjectBroken { thing }
+            | Act::ObjectRepaired { thing },
+            Change::Object { map, id, .. },
+        ) => thing.map == *map && thing.id == *id,
+        (Act::ItemMoved { from, to, .. }, _) => holds(from) || holds(to),
+        (Act::ItemGained { to: holder, .. } | Act::ItemLost { from: holder, .. }, _) => {
+            holds(holder)
+        }
+        (Act::Flag { flag, .. }, Change::Flag { flag: f, .. }) => flag == f,
+        _ => false,
+    }
+}
+
+/// Every change the journal wrote for a command is explained by one of its deeds.
+fn account(command: &Command, deeds: &[Deed], changes: &[Change]) {
+    for change in changes {
+        let off_the_bus = matches!(
+            change,
+            Change::Clock { .. } | Change::Contact { .. } | Change::Stream { .. }
+        );
+        assert!(
+            off_the_bus || deeds.iter().any(|deed| explains(deed, change)),
+            "no deed of {command:?} explains {change:?}: {deeds:?}"
+        );
+    }
+}
+
 /// `enact`, with the books checked.
 ///
 /// # Errors
@@ -180,7 +247,13 @@ impl Books {
 pub fn enacted(world: &mut World, data: &Data, command: Command) -> Result<Told, Rejection> {
     let map = world.position.map;
     let before = Books::of(world, data, map);
+    let written = world.journal.len();
     let told = enact(world, data, command.clone())?;
+    // A fold at a safe point puts the journal away; what it held is checked no further.
+    if world.journal.len() == written + 1 {
+        let entry = world.journal.entries().last().expect("just written");
+        account(&command, &told.deeds, &entry.changes);
+    }
     let expected = before.after(&told.deeds, world);
     let after = Books::of(world, data, map);
     assert_eq!(

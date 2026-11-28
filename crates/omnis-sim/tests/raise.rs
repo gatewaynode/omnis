@@ -154,3 +154,43 @@ fn those_on_a_deed_s_topics_hear_it_the_nearest_first_and_each_once() {
     let dropped = |e: &Event| matches!(e, Event::SignalsDropped { .. });
     assert!(!heard.events.iter().any(dropped));
 }
+
+/// The most deeds one command of the golden replay `name` makes: by a command that makes a
+/// member (their kit comes with them), and by any other; with the deeds of the replay in all.
+fn most(name: &str) -> (usize, usize, usize) {
+    let data = crate::common::data();
+    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/replays")
+        .join(format!("{name}.ron"));
+    let replay: omnis_sim::replay::Replay =
+        omnis_data::ron_io::read_ron(&path, &path).unwrap_or_else(|e| panic!("{e}"));
+    let mut world = omnis_sim::World::new(&data, replay.seed, replay.settings).expect("a world");
+    let (mut making, mut other, mut all) = (0, 0, 0);
+    for command in &replay.commands {
+        let told = enacted(&mut world, &data, command.clone()).expect("as recorded");
+        let count = told.deeds.len();
+        all += count;
+        if matches!(command, Command::Party(omnis_sim::PartyCommand::Create(_))) {
+            making = making.max(count);
+        } else {
+            other = other.max(count);
+        }
+    }
+    (making, other, all)
+}
+
+/// The deeds are a short list (actions on the bus, B3: light). Pinned, so a writer that begins
+/// to raise a deed a tile or a deed a roll is seen here.
+#[test]
+fn a_command_makes_few_deeds_on_the_golden_replays() {
+    assert_eq!(
+        most("walk"),
+        (0, 2, 38),
+        "46 commands: a step is one deed, a door two"
+    );
+    assert_eq!(
+        most("fight"),
+        (15, 8, 130),
+        "52 commands: a member made with their kit is 15, the fight's last blow 8"
+    );
+}
