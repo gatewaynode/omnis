@@ -174,6 +174,16 @@ fn create_member(
     party.gain(gold, events);
     party.food = party.food.saturating_add(food);
     party.next_character = party.next_character.saturating_add(1);
+    for &(item, count) in &character.equipment {
+        events.items(item, count, None, Some(crate::deed::Holder::Kit(id)));
+    }
+    for (&slot, &item) in &character.equipped {
+        events.did(Act::Equipped {
+            member: id,
+            slot,
+            item,
+        });
+    }
     party.members.push(character);
     Ok(())
 }

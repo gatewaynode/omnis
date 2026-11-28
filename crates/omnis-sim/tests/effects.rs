@@ -4,6 +4,7 @@
 //! fight with its minutes and refusals.
 
 use crate::common;
+use crate::ledger::apply;
 
 use common::{act, data, encounter, party_of, six, world};
 use omnis_core::{CharacterId, Direction, Facing, StreamName};
@@ -16,7 +17,7 @@ use omnis_sim::tactics::TacticsCommand;
 use omnis_sim::{
     ActorRef, CheckKind, CombatCommand, Command, DevCommand, EffectEnd, EffectTarget,
     EncounterChoice, Event, Mode, PartyCommand, Pay, Rejection, Settings, Surprise, Target, World,
-    apply, combat, query,
+    combat, query,
 };
 
 const CLERIC: usize = 1;

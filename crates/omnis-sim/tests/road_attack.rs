@@ -2,6 +2,7 @@
 //! step 6): the party rolls Stealth as a group for surprise, the strike of an unseen party has
 //! advantage, and a weapon may open a fight from the road as a spell does.
 
+use crate::ledger::apply;
 use crate::objects::{objects, yard};
 use crate::opening_strike::at;
 use omnis_core::Facing;
@@ -9,7 +10,7 @@ use omnis_data::{DamageType, Data, EquipSlot};
 use omnis_rules::RollMode;
 use omnis_sim::{
     ActorRef, CheckKind, Chosen, CombatCommand, Command, DevCommand, Event, Mode, Rejection, Sight,
-    Surprise, Target, World, apply, targets,
+    Surprise, Target, World, targets,
 };
 
 const FIGHTER: usize = 0;

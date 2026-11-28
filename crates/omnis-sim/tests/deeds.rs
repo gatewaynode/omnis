@@ -3,14 +3,15 @@
 //! deeds are the short list a mediator checks and the bus carries.
 
 use crate::breaking_doors::{FIGHTER, TORCH, attack, door};
+use crate::ledger::apply;
 use crate::objects::{in_yard, objects, yard};
 use crate::opening_strike::at;
 use omnis_core::{Direction, Facing, Level, Rotation};
 use omnis_data::Verb;
+use omnis_sim::enact;
 use omnis_sim::{
     Act, Actor, Command, Deed, DevCommand, Edge, Event, Rejection, Settings, Target, Thing, World,
 };
-use omnis_sim::{apply, enact};
 
 fn deeds(world: &mut World, data: &omnis_data::Data, command: Command) -> Vec<Deed> {
     enact(world, data, command).expect("done").deeds

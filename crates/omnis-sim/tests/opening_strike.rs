@@ -4,12 +4,13 @@
 //! starts with the monsters surprised and the caster's action for the first round spent.
 
 use crate::common::{self, party_of};
+use crate::ledger::apply;
 use crate::objects::{objects, yard};
 use omnis_core::{Facing, Level};
 use omnis_data::{Data, Disposition, Range, Targeting};
 use omnis_sim::{
     ActorRef, Chosen, CombatCommand, Command, DevCommand, EncounterSource, Event, Mode, Pay,
-    Rejection, Settings, Sight, Surprise, Target, TargetView, World, apply, targets,
+    Rejection, Settings, Sight, Surprise, Target, TargetView, World, targets,
 };
 
 /// Ilvara's slot in the six drafts.

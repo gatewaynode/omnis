@@ -5,6 +5,7 @@
 //! fighter), Durin (dwarf cleric), Ilvara (elf wizard), Pip (halfling rogue).
 
 use crate::common;
+use crate::ledger::apply;
 
 use common::{act, data, encounter, inside, new_world, party_of, world};
 use omnis_data::{Ability, Data, Disposition, EquipSlot, ServiceKind, Skill};
@@ -13,8 +14,8 @@ use omnis_sim::omnis_rules::Expiry;
 use omnis_sim::query::{door_open, flags, here, map_text};
 use omnis_sim::{
     ActorRef, ChoiceKind, CombatCommand, Command, EncounterChoice, Event, Mode, PARTY, Rejection,
-    SaveRule, ServiceCommand, Settings, Surprise, Target, World, apply, cast_view, combat,
-    combat_view, ops, party_view, service_view,
+    SaveRule, ServiceCommand, Settings, Surprise, Target, World, cast_view, combat, combat_view,
+    ops, party_view, service_view,
 };
 
 const BRENNA: usize = 0;

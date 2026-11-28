@@ -5,13 +5,14 @@
 //! the party neither sees nor knows of is not there for it.
 
 use crate::common::{self, party_of};
+use crate::ledger::apply;
 use crate::objects::{objects, yard};
 use omnis_core::{Facing, Level};
 use omnis_data::{Data, Range, Targeting};
 use omnis_sim::objects::Refusal;
 use omnis_sim::{
     Chosen, Command, DevCommand, Event, Pay, Rejection, Settings, Sight, Target, TargetView, World,
-    apply, targets,
+    targets,
 };
 
 /// Ilvara's slot in the six drafts, and Durin's.

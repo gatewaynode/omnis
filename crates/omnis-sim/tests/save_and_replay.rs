@@ -2,6 +2,7 @@
 //! schema, and replays reproduce the golden fingerprint under `tests/replays/`.
 
 use crate::common;
+use crate::ledger::apply;
 
 use common::{data, interact, play, six, step, turn, walk_to_the_rats, world};
 use omnis_core::{Direction, Facing, Position, Rotation};
@@ -11,7 +12,7 @@ use omnis_sim::Event;
 use omnis_sim::omnis_rules::DeathSaves;
 use omnis_sim::{
     Command, EncounterChoice, LoadError, Mode, PartyCommand, Replay, ReplayError, SaveRule,
-    Settings, World, apply, query,
+    Settings, World, query,
 };
 use std::path::PathBuf;
 
@@ -816,7 +817,7 @@ fn capture_schema_7_fixture() {
 fn capture_schema_6_fixture() {
     use omnis_sim::omnis_rules::{ActionRef, Criteria, CriteriaSet, Named, Predicate, Trigger};
     use omnis_sim::tactics::TacticsCommand;
-    use omnis_sim::{PartyCommand, Surprise, apply, combat};
+    use omnis_sim::{PartyCommand, Surprise, combat};
     let data = data();
     let mut world = world(&data);
     common::party_of(&mut world, &data, 3);

@@ -589,6 +589,7 @@ fn settle(world: &mut World, data: &Data, service: ServiceId, deal: Deal, events
         Deal::Buy { item, count, cost } => {
             party.pay(cost, events);
             add_to(&mut party.inventory, item, count);
+            events.items(item, count, None, Some(crate::deed::Holder::Stores));
             events.push(Event::Bought {
                 item: id_of(&data.registry.items, item),
                 count,
@@ -597,7 +598,9 @@ fn settle(world: &mut World, data: &Data, service: ServiceId, deal: Deal, events
         }
         Deal::Sell { item, count, price } => {
             // Validated: the stores hold `count`.
-            let _ = take_from(&mut party.inventory, item, count);
+            if take_from(&mut party.inventory, item, count).is_ok() {
+                events.items(item, count, Some(crate::deed::Holder::Stores), None);
+            }
             party.gain(price, events);
             events.push(Event::Sold {
                 item: id_of(&data.registry.items, item),

@@ -4,6 +4,7 @@
 //! Durin (cleric), Ilvara (wizard) in front, Pip (rogue) behind.
 
 use crate::common;
+use crate::ledger::apply;
 
 use common::{act, data, encounter, party_of};
 use omnis_core::CharacterId;
@@ -16,7 +17,7 @@ use omnis_sim::omnis_rules::{
 use omnis_sim::tactics::TacticsCommand;
 use omnis_sim::{
     ActorRef, CombatCommand, Command, Event, Mode, PartyCommand, Rejection, Settings, Surprise,
-    World, apply, combat,
+    World, combat,
 };
 
 const DURIN: u8 = 1;

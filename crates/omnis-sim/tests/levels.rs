@@ -4,11 +4,12 @@
 //! `levels:map:tower`, four levels), loaded after the base and test packs.
 
 use crate::common::{base_pack, step, test_pack, turn};
+use crate::ledger::apply;
 use omnis_core::{Direction, Facing, Level, Position, Rotation, Vertical};
 use omnis_data::{Data, Disposition, ResolvedEncounter, load_packs};
 use omnis_sim::ops::{Op, Reply, dispatch};
 use omnis_sim::{
-    BlockReason, Command, EncounterChoice, Event, Mode, Rejection, Settings, World, apply, query,
+    BlockReason, Command, EncounterChoice, Event, Mode, Rejection, Settings, World, query,
 };
 use std::path::PathBuf;
 

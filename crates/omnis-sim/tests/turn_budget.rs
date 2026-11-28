@@ -6,13 +6,14 @@
 //! stand in front.
 
 use crate::common;
+use crate::ledger::apply;
 
 use common::{act, data, encounter, party_of, script_for_six, world};
 use omnis_data::{Cost, Data, Disposition};
 use omnis_sim::omnis_rules::RollMode;
 use omnis_sim::{
     ActorRef, Budget, CheckKind, CombatCommand, Command, Event, FeatureChoice, Mode, PartyCommand,
-    Pay, Rejection, RestCommand, Settings, Surprise, Target, World, apply, combat,
+    Pay, Rejection, RestCommand, Settings, Surprise, Target, World, combat,
 };
 
 const BRENNA: usize = 0;

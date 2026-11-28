@@ -3,6 +3,7 @@
 //! loses hit points and breaks; broken, it blocks and offers nothing, and what it held is
 //! spilled, less the fragile items a destructive kind of damage destroys.
 
+use crate::ledger::apply;
 use crate::objects::{objects, yard};
 use crate::opening_strike::at;
 use omnis_core::{Direction, Facing};
@@ -10,8 +11,7 @@ use omnis_data::{DamageType, Data, SpellEffect, Verb};
 use omnis_sim::api::objects_view;
 use omnis_sim::event::ItemPlace;
 use omnis_sim::{
-    Chosen, Command, Event, Mode, Rejection, Target, World, apply, objects as sim_objects, query,
-    targets,
+    Chosen, Command, Event, Mode, Rejection, Target, World, objects as sim_objects, query, targets,
 };
 
 const FIGHTER: usize = 0;

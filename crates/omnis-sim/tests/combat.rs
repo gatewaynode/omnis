@@ -3,6 +3,7 @@
 //! flight, and the protocol view.
 
 use crate::common;
+use crate::ledger::apply;
 
 use common::{act, data, encounter, party_of, script_for_six, word, world};
 use omnis_core::{CharacterId, Direction, Facing, Position};
@@ -11,8 +12,7 @@ use omnis_data::{Data, Disposition};
 use omnis_sim::omnis_rules::{RollMode, condition_id};
 use omnis_sim::{
     ActorRef, CheckKind, CombatCommand, CombatOutcome, Command, Event, LoadError, Mode, ModeKind,
-    Op, OpError, Place, Rejection, Reply, Settings, Surprise, World, apply, combat, combat_view,
-    dispatch,
+    Op, OpError, Place, Rejection, Reply, Settings, Surprise, World, combat, combat_view, dispatch,
 };
 
 fn here(world: &World) -> Position {

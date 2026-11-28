@@ -11,7 +11,7 @@ use crate::checks::{self, CheckSpec};
 use crate::combat::Roller;
 use crate::combat::state::can_fight;
 use crate::command::Rejection;
-use crate::deed::{Act, Thing, Told};
+use crate::deed::{Act, Holder, Thing, Told};
 use crate::event::{ActorRef, CheckKind, Event, ItemPlace};
 use crate::items::{count_of, take_from};
 use crate::world::World;
@@ -236,6 +236,7 @@ fn spend(world: &mut World, data: &Data, requires: &[Requirement], events: &mut 
             ItemPlace::Ground | ItemPlace::Object(_) => continue,
         };
         if take_from(list, item, 1).is_ok() {
+            events.items(item, 1, Holder::carried(&from), None);
             events.push(Event::ItemSpent {
                 item: id.clone(),
                 count: 1,
@@ -285,7 +286,8 @@ fn effect_of(
         }
         ObjectEffect::GiveItem { id, count } => {
             if let Some(item) = data.registry.items.get(id) {
-                crate::ground::found(world, data, placement, item, *count, events);
+                let to = crate::ground::found(world, data, placement, item, *count, events);
+                events.items(item, *count, None, Some(to));
             }
         }
         ObjectEffect::Remove => {

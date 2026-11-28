@@ -3,6 +3,7 @@
 //! the objects and piles in sight. Every verb the view lists is sent as `Act`: the command must
 //! refuse it exactly as the view says, or take it when the view says nothing.
 
+use crate::ledger::apply;
 use crate::objects::{in_yard, objects, yard};
 use omnis_core::{Facing, Level};
 use omnis_data::{Ability, Data, Shape, Skill, Verb};
@@ -11,7 +12,7 @@ use omnis_sim::objects::{ObjectState, Refusal};
 use omnis_sim::objects_view::{
     CheckView, ItemCount, PileView, SeenObject, VerbView, objects_view, on_level,
 };
-use omnis_sim::{Command, ItemCommand, Rejection, World, apply, query};
+use omnis_sim::{Command, ItemCommand, Rejection, World, query};
 
 fn set_state(world: &mut World, data: &Data, id: &str, state: &str) {
     world.map_state(yard(data)).objects.insert(

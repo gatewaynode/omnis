@@ -3,13 +3,14 @@
 //! the protocol knows the choices.
 
 use crate::common;
+use crate::ledger::apply;
 
 use common::{data, encounter, party_of, play, script_for_six, walk_to_the_rats, world};
 use omnis_core::{Direction, Facing, Position, StreamName};
 use omnis_data::{Data, Disposition};
 use omnis_sim::{
     ActorRef, CheckKind, Command, EncounterChoice, EncounterSource, Event, Mode, ModeKind, Op,
-    Rejection, Reply, Settings, Surprise, World, apply, dispatch,
+    Rejection, Reply, Settings, Surprise, World, dispatch,
 };
 
 fn dungeon(data: &Data) -> omnis_core::MapId {

@@ -4,6 +4,7 @@
 //! forgets them.
 
 use crate::breaking_doors::{FIGHTER, TORCH, attack, door};
+use crate::ledger::apply;
 use crate::objects::{objects, yard};
 use crate::opening_strike::at;
 use omnis_core::{Facing, Level};
@@ -12,7 +13,7 @@ use omnis_data::ron_io::{parse, to_compact};
 use omnis_sim::api::{damage_degree, door_scars, objects_on_level};
 use omnis_sim::dev::DevCommand;
 use omnis_sim::objects::ObjectState;
-use omnis_sim::{Command, Event, Target, World, apply, objects as sim_objects};
+use omnis_sim::{Command, Event, Target, World, objects as sim_objects};
 
 const CRATE: &str = "crate_1";
 const TOOLS: &str = "base:item:carpenters_tools";

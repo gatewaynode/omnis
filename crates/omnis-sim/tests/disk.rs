@@ -5,11 +5,12 @@
 //! would write and read them.
 
 use crate::common;
+use crate::ledger::apply;
 use common::{data, step, world};
 use omnis_data::Data;
 use omnis_data::ron_io::read_ron;
 use omnis_sim::save::{Manifest, NameTable, PackFit, Restored, load_save, save_files, world_id};
-use omnis_sim::{Command, LoadError, Mode, Replay, SaveRule, Settings, World, apply};
+use omnis_sim::{Command, LoadError, Mode, Replay, SaveRule, Settings, World};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 

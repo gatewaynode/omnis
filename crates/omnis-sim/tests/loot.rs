@@ -2,6 +2,7 @@
 //! chance, what the dead drop laid on the fight's cell on victory, and left behind on a flight.
 
 use crate::common::{settle, six};
+use crate::ledger::apply;
 use crate::objects::{in_yard, objects, yard};
 use omnis_core::{Facing, ItemId, Level, Pcg32, StreamName};
 use omnis_data::{Data, Disposition};
@@ -9,7 +10,7 @@ use omnis_sim::combat::{self, loot};
 use omnis_sim::ground::pile_at;
 use omnis_sim::{
     CombatCommand, CombatOutcome, Command, EncounterSource, EncounterState, Event, Loot, Mode,
-    PartyCommand, Stack, Surprise, World, apply,
+    PartyCommand, Stack, Surprise, World,
 };
 
 fn item(data: &Data, id: &str) -> ItemId {

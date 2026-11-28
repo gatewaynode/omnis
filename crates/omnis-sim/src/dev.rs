@@ -177,7 +177,7 @@ pub(crate) fn apply(
             member,
             item,
             count,
-        } => give_item(world, data, *member, item, *count)?,
+        } => give_item(world, data, *member, item, *count, events)?,
         DevCommand::SetHp { member, hp } => set_hp(world, data, *member, *hp, events)?,
         DevCommand::SetSpellPoints { member, points } => {
             member_mut(world, *member)?.spell_points = *points;
@@ -343,6 +343,7 @@ fn give_item(
     member: Option<CharacterId>,
     item: &str,
     count: u16,
+    events: &mut Told,
 ) -> Result<(), Rejection> {
     if count == 0 {
         return Err(Rejection::OutOfRange);
@@ -355,10 +356,17 @@ fn give_item(
         .ok_or_else(|| Rejection::UnknownId {
             id: String::from(item),
         })?;
-    match member {
-        Some(index) => add_to(&mut member_mut(world, index)?.equipment, id, count),
-        None => add_to(&mut world.party.inventory, id, count),
-    }
+    let to = match member {
+        Some(index) => {
+            add_to(&mut member_mut(world, index)?.equipment, id, count);
+            crate::deed::Holder::Kit(index)
+        }
+        None => {
+            add_to(&mut world.party.inventory, id, count);
+            crate::deed::Holder::Stores
+        }
+    };
+    events.items(id, count, None, Some(to));
     Ok(())
 }
 

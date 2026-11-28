@@ -3,6 +3,7 @@
 //! view changes nothing; and the party view and status carry the town and rest numbers.
 
 use crate::common;
+use crate::ledger::apply;
 
 use common::{data, inside, inside_with, script};
 use omnis_core::CharacterId;
@@ -10,8 +11,8 @@ use omnis_data::ServiceKind;
 use omnis_sim::ops::party_view;
 use omnis_sim::rest::HitDiceSpend;
 use omnis_sim::{
-    Command, OfferView, Op, OpError, Rejection, Reply, RestCommand, ServiceCommand, apply,
-    dispatch, service_view,
+    Command, OfferView, Op, OpError, Rejection, Reply, RestCommand, ServiceCommand, dispatch,
+    service_view,
 };
 
 fn offer(offers: &[OfferView], command: ServiceCommand) -> &OfferView {

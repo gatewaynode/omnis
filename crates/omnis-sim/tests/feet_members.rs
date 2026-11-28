@@ -4,13 +4,14 @@
 //! upon the attacker has disadvantage.
 
 use crate::common::{self, data, party_of, world};
+use crate::ledger::apply;
 use crate::targets::{fight, listed};
 use omnis_data::{Data, Disposition, EquipSlot, ItemKind, Range, Targeting};
 use omnis_rules::RollMode;
 use omnis_sim::combat::{Strike, strike_for};
 use omnis_sim::{
     ActorRef, Chosen, CombatCommand, CombatState, Command, EncounterSource, EncounterState, Event,
-    Mode, Pay, Rejection, Settings, Stack, Surprise, Target, World, apply, combat, combat_view,
+    Mode, Pay, Rejection, Settings, Stack, Surprise, Target, World, combat, combat_view,
 };
 
 const FIGHTER: usize = 0;

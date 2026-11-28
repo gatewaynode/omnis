@@ -6,12 +6,13 @@
 
 use crate::by_name::{Disk, after, armed, before, look, named, read, views, write};
 use crate::common::{inside, party_of, play, walk_to_the_rats, world};
+use crate::ledger::apply;
 use crate::save_check::{edited, rock, saved_in_the_yard, spot};
 use omnis_core::Facing;
 use omnis_data::Data;
 use omnis_sim::ops::reload;
 use omnis_sim::save::{Archived, NameKind, PackFit, PlaceFix, SaveCheck, Verdict};
-use omnis_sim::{Command, EncounterChoice, ModeKind, OpError, World, apply};
+use omnis_sim::{Command, EncounterChoice, ModeKind, OpError, World};
 
 /// Reload `world`, running on `old`, onto `new`, which must take it.
 fn reloaded(world: &World, old: &Data, new: &Data, what: &str) -> (World, SaveCheck) {

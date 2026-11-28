@@ -4,6 +4,7 @@
 //! layer rules (a direct sighting clears the remote mark, the visited bit sticks).
 
 use crate::common;
+use crate::ledger::apply;
 
 use common::{data, party_of, world};
 use omnis_core::{Edges, Facing, ItemId, MapId, Position};
@@ -11,7 +12,7 @@ use omnis_data::{Data, Fidelity, Geometry, SenseSource, UseEffect};
 use omnis_sim::items::{count_of, item_id};
 use omnis_sim::visibility::{cone, ray};
 use omnis_sim::world::{Known, layer};
-use omnis_sim::{Command, Event, ItemCommand, LayerCheck, World, apply};
+use omnis_sim::{Command, Event, ItemCommand, LayerCheck, World};
 
 fn dungeon(data: &Data) -> MapId {
     data.registry.maps.get("test:map:dungeon").unwrap()

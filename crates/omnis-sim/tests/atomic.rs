@@ -5,9 +5,10 @@
 //! Proven by playing the golden replays' commands with one rule broken at a time.
 
 use crate::common::data;
+use crate::ledger::apply;
 use omnis_data::ron_io::read_ron;
 use omnis_sim::replay::Replay;
-use omnis_sim::{Command, Rejection, RestCommand, World, apply};
+use omnis_sim::{Command, Rejection, RestCommand, World};
 use std::path::PathBuf;
 
 fn commands(name: &str) -> (u64, omnis_sim::Settings, Vec<Command>) {

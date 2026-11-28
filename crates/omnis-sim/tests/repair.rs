@@ -5,6 +5,7 @@
 //! only damaged needs no supplies; a fallen doorway is cleared, then rebuilt as a broken door.
 
 use crate::breaking_doors::{FIGHTER, TORCH, attack, door};
+use crate::ledger::apply;
 use crate::objects::{objects, yard};
 use crate::opening_strike::at;
 use omnis_core::{Direction, Facing, ItemId, Level};
@@ -12,8 +13,8 @@ use omnis_data::{Data, Material};
 use omnis_sim::event::ItemPlace;
 use omnis_sim::query::EdgeView;
 use omnis_sim::{
-    BlockReason, Chosen, Command, Event, Rejection, Target, World, apply, objects as sim_objects,
-    query, targets,
+    BlockReason, Chosen, Command, Event, Rejection, Target, World, objects as sim_objects, query,
+    targets,
 };
 
 const WIZARD: usize = 2;

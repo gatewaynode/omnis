@@ -3,6 +3,7 @@
 //! the retreat where the party stood; once beaten for good, it is gone.
 
 use crate::common::{party_of, settle};
+use crate::ledger::apply;
 use crate::objects::{objects, yard};
 use omnis_core::{Facing, Level, Position};
 use omnis_data::{Data, Look, Shape};
@@ -10,7 +11,7 @@ use omnis_sim::api::{BeingView, Op, Reply, beings_on_level, dispatch, objects_vi
 use omnis_sim::encounter::EncounterSource;
 use omnis_sim::objects::Choice;
 use omnis_sim::world::Mode;
-use omnis_sim::{Command, Event, Rejection, Settings, World, apply, query};
+use omnis_sim::{Command, Event, Rejection, Settings, World, query};
 
 /// Four of the six in the yard at `(x, y)`, facing `facing`.
 fn four_at(data: &Data, x: u16, y: u16, facing: Facing) -> World {

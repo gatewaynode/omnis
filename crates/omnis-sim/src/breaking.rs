@@ -442,6 +442,7 @@ fn shatter(
     events.did(Act::ObjectBroken {
         thing: deed::Thing::of(map, &p.id),
     });
+    let within = || deed::Holder::Thing(deed::Thing::of(map, &p.id));
     for (item, count) in held {
         let fragile = data.items.get(&item).is_some_and(|def| def.fragile);
         if fragile && shatters(kind) {
@@ -450,8 +451,10 @@ fn shatter(
                 count,
                 from: ItemPlace::Object(p.id.clone()),
             });
+            events.items(item, count, Some(within()), None);
         } else {
-            crate::ground::found(world, data, p, item, count, events);
+            let to = crate::ground::found(world, data, p, item, count, events);
+            events.items(item, count, Some(within()), Some(to));
         }
     }
 }

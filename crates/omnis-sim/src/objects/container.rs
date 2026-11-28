@@ -5,9 +5,10 @@
 
 use super::{Refusal, act::in_reach, edit, saved, state_of};
 use crate::command::Rejection;
-use crate::deed::Told;
+use crate::deed::{Holder, Thing, Told};
 use crate::event::ItemPlace;
 use crate::ground::moved;
+use crate::items::Lifted;
 use crate::items::{actor, add_to, from_kit, from_list, out_of_kit, take_from};
 use crate::world::{Mode, World};
 use alloc::string::String;
@@ -36,8 +37,12 @@ pub(crate) fn take_out(
 ) -> Result<(), Rejection> {
     open(world, data, object)?;
     let own = actor(world, data, member)?;
-    let id = take(world, data, object, item, count)?;
+    let lifted = take(world, data, object, item, count)?;
+    let id = lifted.item;
     add_to(&mut world.party.members[own].equipment, id, count);
+    for (from, taken) in lifted.from {
+        events.items(id, taken, Some(from), Some(Holder::Kit(member)));
+    }
     let from = ItemPlace::Object(String::from(object));
     events.push(moved(data, id, count, from, ItemPlace::Member(member)));
     Ok(())
@@ -51,7 +56,7 @@ pub(crate) fn take(
     object: &str,
     item: &str,
     count: u16,
-) -> Result<ItemId, Rejection> {
+) -> Result<Lifted, Rejection> {
     let (placement, _) = open(world, data, object)?;
     let mut held = Vec::from(contents(world, placement));
     let id = from_list(data, &held, item, count, |item| Rejection::NotInObject {
@@ -61,7 +66,11 @@ pub(crate) fn take(
         return Err(Rejection::NotInObject { item: item.into() });
     }
     keep(world, placement, held);
-    Ok(id)
+    let from = Holder::Thing(Thing::of(world.position.map, &placement.id));
+    Ok(Lifted {
+        item: id,
+        from: Vec::from([(from, count)]),
+    })
 }
 
 /// Put `count` of a kit's item into an open container in reach.
@@ -86,6 +95,8 @@ pub(crate) fn put_in(
     out_of_kit(world, data, own, id, count, events);
     add_to(&mut held, id, count);
     keep(world, placement, held);
+    let to = Holder::Thing(Thing::of(world.position.map, &placement.id));
+    events.items(id, count, Some(Holder::Kit(member)), Some(to));
     let to = ItemPlace::Object(placement.id.clone());
     events.push(moved(data, id, count, ItemPlace::Member(member), to));
     Ok(())

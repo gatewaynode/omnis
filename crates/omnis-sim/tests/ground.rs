@@ -1,6 +1,7 @@
 //! Items on the ground and in containers on the yard fixture (M8.5 step 2a, item 11): Drop,
 //! PickUp, TakeOut and PutIn, the piles and contents the save keeps, and every refusal.
 
+use crate::ledger::apply;
 use crate::objects::{in_yard, objects, yard};
 use omnis_core::{CharacterId, Facing, ItemId, Level};
 use omnis_data::Data;
@@ -8,7 +9,7 @@ use omnis_data::placement::Pile;
 use omnis_sim::event::ItemPlace;
 use omnis_sim::ground::pile_at;
 use omnis_sim::objects::{ObjectState, Refusal};
-use omnis_sim::{Command, Event, ItemCommand, Rejection, World, apply};
+use omnis_sim::{Command, Event, ItemCommand, Rejection, World};
 
 pub const DAGGER: &str = "base:item:dagger";
 pub const ARROWS: &str = "base:item:arrows";

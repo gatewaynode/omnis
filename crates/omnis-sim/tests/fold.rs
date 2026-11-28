@@ -4,6 +4,7 @@
 //! holds `fold_interactions`.
 
 use crate::common::{self, data, party_of};
+use crate::ledger::apply;
 use crate::objects::{in_yard, objects, yard};
 use omnis_core::{Facing, Level, Position};
 use omnis_data::{Data, Verb};
@@ -13,7 +14,7 @@ use omnis_sim::save::{
 };
 use omnis_sim::{
     Command, DevCommand, Event, Journal, LoadError, Mode, Rejection, RestCommand, ServiceCommand,
-    Settings, World, apply,
+    Settings, World,
 };
 use std::collections::BTreeMap;
 

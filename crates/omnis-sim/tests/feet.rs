@@ -2,13 +2,13 @@
 //! stands at a distance in feet from the party's front line, five being engaged.
 
 use crate::common::{self, data, party_of};
+use crate::ledger::apply;
 use crate::objects::objects;
 use crate::save_and_replay::save_path;
 use omnis_core::{Facing, Level};
 use omnis_data::Data;
 use omnis_sim::{
-    Command, DevCommand, EncounterState, Mode, RestCommand, Settings, Target, World, apply,
-    combat_view,
+    Command, DevCommand, EncounterState, Mode, RestCommand, Settings, Target, World, combat_view,
 };
 
 const WIZARD: usize = 2;

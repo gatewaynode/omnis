@@ -4,15 +4,14 @@
 //! it.
 
 use crate::common;
+use crate::ledger::apply;
 use crate::objects::{in_yard, objects, yard};
 use common::{data, step, turn};
 use omnis_core::{Facing, Rotation};
 use omnis_data::Verb;
 use omnis_data::ron_io::read_ron;
 use omnis_sim::api::{Bases, Change, apply_changes, split};
-use omnis_sim::{
-    Command, DevCommand, EncounterChoice, Replay, Settings, World, apply, journal_len,
-};
+use omnis_sim::{Command, DevCommand, EncounterChoice, Replay, Settings, World, journal_len};
 use std::path::PathBuf;
 
 fn golden(name: &str) -> Replay {

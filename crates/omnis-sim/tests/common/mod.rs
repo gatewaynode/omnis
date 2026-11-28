@@ -1,12 +1,13 @@
 //! Shared setup for the simulation's integration tests: real pack data, no mocks.
 #![allow(dead_code)]
 
+use crate::ledger::apply;
 use omnis_core::{Direction, Facing, Pcg32, Position, Rotation, StreamName};
 use omnis_data::{Alignment, Data, Disposition, Skill, load_packs};
 use omnis_sim::omnis_rules::{Draft, monster_hit_points};
 use omnis_sim::{
     ActorRef, CombatCommand, Command, EncounterChoice, EncounterSource, EncounterState, Event,
-    Mode, ModeKind, PartyCommand, Rejection, Settings, Stack, Word, World, apply, combat_view,
+    Mode, ModeKind, PartyCommand, Rejection, Settings, Stack, Word, World, combat_view,
     parse_script,
 };
 use std::path::PathBuf;

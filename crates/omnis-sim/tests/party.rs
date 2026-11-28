@@ -2,14 +2,15 @@
 //! rejections that leave the world untouched, saves and replays that carry members.
 
 use crate::common;
+use crate::ledger::apply;
 
 use common::{data, step, world};
 use omnis_core::{CharacterId, Direction};
 use omnis_data::{Alignment, EquipSlot, Skill};
 use omnis_rules::{CreationError, Draft};
 use omnis_sim::{
-    Command, Event, Op, OpError, PartyCommand, Rejection, Replay, Reply, Settings, World, apply,
-    dispatch, query, tactics::TacticsCommand,
+    Command, Event, Op, OpError, PartyCommand, Rejection, Replay, Reply, Settings, World, dispatch,
+    query, tactics::TacticsCommand,
 };
 
 fn draft(name: &str, race: &str, class: &str, scores: [u8; 6], skills: &[Skill]) -> Draft {

@@ -4,10 +4,11 @@
 //! party's line back when half its front row fails ("Line driven back").
 
 use crate::common::{self, data, party_of};
+use crate::ledger::apply;
 use crate::targets::fight;
 use omnis_data::Data;
 use omnis_sim::{
-    ActorRef, CombatCommand, CombatState, Command, Event, Mode, Pay, Settings, Target, World, apply,
+    ActorRef, CombatCommand, CombatState, Command, Event, Mode, Pay, Settings, Target, World,
 };
 
 const WIZARD: usize = 2;

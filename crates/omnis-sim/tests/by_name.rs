@@ -6,6 +6,7 @@
 //! the yard's objects.
 
 use crate::common::{base_pack, inside, party_of, play, test_pack, walk_to_the_rats, world};
+use crate::ledger::apply;
 use omnis_core::{Facing, HolderId, Level, MapId, Pcg32, StreamName};
 use omnis_data::{Data, load_packs};
 use omnis_sim::bus::Topic;
@@ -16,7 +17,7 @@ use omnis_sim::save::{
     Archived, Manifest, NameKind, PackFit, Restored, load_save, save_files, tidy_list, world_id,
 };
 use omnis_sim::{
-    CombatCommand, Command, EncounterChoice, LoadError, Mode, ModeKind, Op, World, apply, dispatch,
+    CombatCommand, Command, EncounterChoice, LoadError, Mode, ModeKind, Op, World, dispatch,
 };
 use std::collections::BTreeMap;
 use std::path::PathBuf;

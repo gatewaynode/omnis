@@ -2,10 +2,11 @@
 //! pack `tests/packs/objects`, loaded after the base and test packs.
 
 use crate::common::{base_pack, party_of, test_pack};
+use crate::ledger::apply;
 use omnis_core::{Direction, Facing, Level, MapId, Position};
 use omnis_data::{Data, ObjectEffect, Requirement, Shape, Verb, load_packs};
 use omnis_sim::objects::ObjectState;
-use omnis_sim::{BlockReason, Command, Event, Settings, World, apply, query};
+use omnis_sim::{BlockReason, Command, Event, Settings, World, query};
 use std::path::PathBuf;
 
 /// The base and test packs with the object fixtures on top.

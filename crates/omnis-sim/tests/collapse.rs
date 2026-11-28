@@ -7,12 +7,13 @@
 use crate::breaking_doors::{
     BOLT, FIGHTER, GATE, HAND, TORCH, attack, door, rows, spell, the_bolt, until_broken,
 };
+use crate::ledger::apply;
 use crate::objects::{objects, yard};
 use crate::opening_strike::at;
 use omnis_core::{Direction, Facing, Level, StreamName};
 use omnis_data::Data;
 use omnis_sim::query::EdgeView;
-use omnis_sim::{BlockReason, Chosen, Command, Event, Rejection, World, apply, query};
+use omnis_sim::{BlockReason, Chosen, Command, Event, Rejection, World, query};
 
 /// The yard with doorways that fall in `percent` times in a hundred.
 fn falling(percent: u8) -> Data {

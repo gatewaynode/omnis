@@ -3,8 +3,9 @@
 //! with no items, so a map whose ground was never touched saves nothing new.
 
 use crate::command::Rejection;
-use crate::deed::Told;
+use crate::deed::{Holder, Told};
 use crate::event::{Event, ItemPlace};
+use crate::items::Lifted;
 use crate::items::{actor, add_to, count_of, from_kit, from_list, out_of_kit, take_from};
 use crate::names::id_of;
 use crate::objects::reach;
@@ -56,6 +57,8 @@ pub(crate) fn drop(
     out_of_kit(world, data, own, id, count, events);
     add_to(&mut pile.items, id, count);
     keep(world, data, map, cell, pile);
+    let (from, to) = (Holder::Kit(member), Holder::ground(map, cell));
+    events.items(id, count, Some(from), Some(to));
     events.push(moved(
         data,
         id,
@@ -103,8 +106,12 @@ pub(crate) fn pick_up(
 ) -> Result<(), Rejection> {
     here(world)?;
     let own = actor(world, data, member)?;
-    let id = take(world, data, item, count)?;
+    let lifted = take(world, data, item, count)?;
+    let id = lifted.item;
     add_to(&mut world.party.members[own].equipment, id, count);
+    for (from, taken) in lifted.from {
+        events.items(id, taken, Some(from), Some(Holder::Kit(member)));
+    }
     events.push(moved(
         data,
         id,
@@ -123,7 +130,7 @@ pub(crate) fn take(
     data: &Data,
     item: &str,
     count: u16,
-) -> Result<ItemId, Rejection> {
+) -> Result<Lifted, Rejection> {
     let (map, _) = here(world)?;
     let id = from_list(data, &in_reach(world, data), item, count, |item| {
         Rejection::NotOnGround {
@@ -131,6 +138,7 @@ pub(crate) fn take(
         }
     })?;
     let mut left = count;
+    let mut from = Vec::new();
     for cell in cells(world, data) {
         let Some(mut pile) = pile_at(world, data, map, cell).cloned() else {
             continue;
@@ -139,14 +147,15 @@ pub(crate) fn take(
         if taken > 0 && take_from(&mut pile.items, id, taken).is_ok() {
             keep(world, data, map, cell, pile);
             left -= taken;
+            from.push((Holder::ground(map, cell), taken));
         }
     }
-    Ok(id)
+    Ok(Lifted { item: id, from })
 }
 
 /// Lay items on the ground of the party's cell, where a pile already lies or at its centre: the
 /// spoils of a fight won there.
-pub(crate) fn lay(world: &mut World, data: &Data, items: &[(ItemId, u16)]) {
+pub(crate) fn lay(world: &mut World, data: &Data, items: &[(ItemId, u16)], events: &mut Told) {
     if items.is_empty() {
         return;
     }
@@ -157,6 +166,7 @@ pub(crate) fn lay(world: &mut World, data: &Data, items: &[(ItemId, u16)]) {
         .unwrap_or_default();
     for &(item, count) in items {
         add_to(&mut pile.items, item, count);
+        events.items(item, count, None, Some(Holder::ground(pos.map, cell)));
     }
     keep(world, data, pos.map, cell, pile);
 }
@@ -174,7 +184,7 @@ pub(crate) fn found(
     item: ItemId,
     count: u16,
     events: &mut Told,
-) {
+) -> Holder {
     let pos = world.position;
     let (cell, at) = found_at(
         &cells(world, data),
@@ -198,6 +208,7 @@ pub(crate) fn found(
         ItemPlace::Object(object.id.clone()),
         ItemPlace::Ground,
     ));
+    Holder::ground(pos.map, cell)
 }
 
 /// The cell a found item is laid on and where a new pile lies in it: the object's `anchor`

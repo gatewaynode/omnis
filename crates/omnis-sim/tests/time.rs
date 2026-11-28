@@ -4,11 +4,12 @@
 //! the jitter comes from the pair's own stream; routes in different orders replay.
 
 use crate::common;
+use crate::ledger::apply;
 
 use common::data;
 use omnis_core::{Direction, HolderId, StreamName};
 use omnis_data::Data;
-use omnis_sim::{Command, DevCommand, Event, PARTY, Replay, Settings, World, apply};
+use omnis_sim::{Command, DevCommand, Event, PARTY, Replay, Settings, World};
 
 const YEAR: i64 = 360 * 1440;
 

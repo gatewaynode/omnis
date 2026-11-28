@@ -248,7 +248,7 @@ pub(crate) fn pay(
         .get(&plan.spell)
         .map(|s| component_ids(data, s))
         .unwrap_or_default();
-    consume(&mut world.party, &components)
+    consume(&mut world.party, &components, events)
         .map_err(|_| RuleError::new("cast", "components left the stores mid-cast"))?;
     let member = &mut world.party.members[plan.own];
     member.spell_points = member.spell_points.saturating_sub(plan.cost);

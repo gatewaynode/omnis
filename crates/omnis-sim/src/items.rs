@@ -8,7 +8,7 @@
 use crate::apply::advance;
 use crate::combat::{Roller, state};
 use crate::command::Rejection;
-use crate::deed::Told;
+use crate::deed::{Act, Holder, Told};
 use crate::event::{Event, ItemPlace};
 use crate::names::id_of;
 use crate::party::{self, Party};
@@ -251,8 +251,12 @@ pub(crate) fn apply(
             ref item,
             count,
         } => {
-            let id = lift(world, data, from, item, count)?;
+            let lifted = lift(world, data, from, item, count)?;
+            let id = lifted.item;
             add_to(&mut world.party.inventory, id, count);
+            for (from, taken) in lifted.from {
+                events.items(id, taken, Some(from), Some(Holder::Stores));
+            }
             events.push(ground::moved(
                 data,
                 id,
@@ -267,7 +271,11 @@ pub(crate) fn apply(
             ref item,
             count,
         } => {
-            let id = lift(world, data, from, item, count)?;
+            let lifted = lift(world, data, from, item, count)?;
+            let id = lifted.item;
+            for (from, taken) in lifted.from {
+                events.items(id, taken, Some(from), None);
+            }
             events.push(Event::ItemDestroyed {
                 item: id_of(&data.registry.items, id),
                 count,
@@ -306,7 +314,7 @@ fn lift(
     from: &ItemPlace,
     item: &str,
     count: u16,
-) -> Result<ItemId, Rejection> {
+) -> Result<Lifted, Rejection> {
     match from {
         ItemPlace::Ground => ground::take(world, data, item, count),
         ItemPlace::Object(object) => objects::take_from_container(world, data, object, item, count),
@@ -393,17 +401,28 @@ fn equip(
     let id = held(data, &m.equipment, item).ok_or_else(|| not_in_kit(item))?;
     let (slot, displaced) =
         omnis_rules::equip(data, &m.equipment, &mut m.equipped, id).map_err(refusal)?;
+    let member = m.id;
     if let Some(old) = displaced {
         events.push(Event::Unequipped {
-            member: m.id,
+            member,
             slot,
             item: id_of(&data.registry.items, old),
         });
+        events.did(Act::Unequipped {
+            member,
+            slot,
+            item: old,
+        });
     }
     events.push(Event::Equipped {
-        member: m.id,
+        member,
         slot,
         item: id_of(&data.registry.items, id),
+    });
+    events.did(Act::Equipped {
+        member,
+        slot,
+        item: id,
     });
     don(world, data, slot, events);
     Ok(())
@@ -419,11 +438,13 @@ fn unequip(
     let own = actor(world, data, member)?;
     let m = &mut world.party.members[own];
     let item = omnis_rules::unequip(&mut m.equipped, slot).ok_or(Rejection::SlotEmpty { slot })?;
+    let member = m.id;
     events.push(Event::Unequipped {
-        member: m.id,
+        member,
         slot,
         item: id_of(&data.registry.items, item),
     });
+    events.did(Act::Unequipped { member, slot, item });
     don(world, data, slot, events);
     Ok(())
 }
@@ -439,6 +460,13 @@ fn list_mut(party: &mut Party, place: Place) -> &mut Vec<(ItemId, u16)> {
     match place {
         Place::Kit(own) => &mut party.members[own].equipment,
         Place::Stores => &mut party.inventory,
+    }
+}
+
+fn holder(party: &Party, place: Place) -> Holder {
+    match place {
+        Place::Kit(own) => Holder::Kit(party.members[own].id),
+        Place::Stores => Holder::Stores,
     }
 }
 
@@ -461,6 +489,11 @@ fn drop_worn(member: &mut Character, data: &Data, item: ItemId, events: &mut Tol
                 member: member.id,
                 slot,
                 item: id_of(&data.registry.items, item),
+            });
+            events.did(Act::Unequipped {
+                member: member.id,
+                slot,
+                item,
             });
         }
     }
@@ -551,6 +584,8 @@ fn transfer(
         from: place_of(&world.party, from),
         to: place_of(&world.party, to),
     });
+    let (from, to) = (holder(&world.party, from), holder(&world.party, to));
+    events.items(id, count, Some(from), Some(to));
     Ok(())
 }
 
@@ -634,12 +669,21 @@ pub(crate) fn use_item(
             .map_err(|_| RuleError::new("use", "the item left the kit mid-use"))?;
     }
     let heals = matches!(plan.kind, UseKind::Heal(_));
+    let member = user.id;
     events.push(Event::ItemUsed {
-        member: user.id,
+        member,
         item: id_of(&data.registry.items, plan.item),
         receiver: heals.then_some(target),
         consumed: plan.consumable,
     });
+    events.did(Act::ItemUsed {
+        member,
+        item: plan.item,
+        receiver: heals.then_some(target),
+    });
+    if plan.consumable {
+        events.items(plan.item, 1, Some(Holder::Kit(member)), None);
+    }
     match &plan.kind {
         UseKind::Heal(dice) => {
             let trace = dice
@@ -651,6 +695,15 @@ pub(crate) fn use_item(
         UseKind::Sense(source) => sense::resolve(world, data, plan.item, source, roller, events)?,
     }
     Ok(())
+}
+
+/// Items taken out of the ground or a container, and from where: the ground gives from the
+/// party's cell first and the faced cell after, so one taking may have two holders.
+pub(crate) struct Lifted {
+    /// The item.
+    pub item: ItemId,
+    /// How many came from each holder.
+    pub from: Vec<(Holder, u16)>,
 }
 
 /// Add `count` of an item to a counted list.
@@ -728,7 +781,7 @@ pub fn has_all(party: &Party, needs: &[(ItemId, u16)]) -> bool {
 ///
 /// # Errors
 /// The first item the stores hold too few of.
-pub fn consume(party: &mut Party, needs: &[(ItemId, u16)]) -> Result<(), Short> {
+pub fn consume(party: &mut Party, needs: &[(ItemId, u16)], events: &mut Told) -> Result<(), Short> {
     if let Some((item, _)) = needs
         .iter()
         .find(|(item, count)| count_of(&party.inventory, *item) < *count)
@@ -740,6 +793,7 @@ pub fn consume(party: &mut Party, needs: &[(ItemId, u16)]) -> Result<(), Short> 
     }
     for (item, count) in needs {
         take_from(&mut party.inventory, *item, *count)?;
+        events.items(*item, *count, Some(Holder::Stores), None);
     }
     Ok(())
 }

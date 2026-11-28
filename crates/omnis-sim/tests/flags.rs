@@ -3,10 +3,11 @@
 //! command each wrote `World.flags` themselves and neither raised an event: only the journal's
 //! diff knew.
 
+use crate::ledger::apply;
 use crate::objects::{in_yard, objects};
 use omnis_core::Facing;
 use omnis_data::Verb;
-use omnis_sim::{Command, DevCommand, Event, Settings, World, apply};
+use omnis_sim::{Command, DevCommand, Event, Settings, World};
 
 const LEVER: &str = "objects:flag:lever";
 

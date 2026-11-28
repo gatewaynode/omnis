@@ -3,11 +3,12 @@
 //! client reads its full log back after a load.
 
 use crate::common::data;
+use crate::ledger::apply;
 use omnis_data::Data;
 use omnis_data::ron_io::read_ron;
 use omnis_sim::ops::{Op, Reply, dispatch};
 use omnis_sim::save::{load_save, save_files};
-use omnis_sim::{Event, LOG_CAPACITY, Logged, Replay, World, apply, history, told};
+use omnis_sim::{Event, LOG_CAPACITY, Logged, Replay, World, history, told};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 

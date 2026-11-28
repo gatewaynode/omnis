@@ -5,13 +5,14 @@
 //! command does, so the rule can be tested.
 
 use crate::common::{self, party_of};
+use crate::ledger::apply;
 use crate::objects::{objects, yard};
 use omnis_core::{CharacterId, Facing, Level};
 use omnis_data::{Data, Range, Targeting};
 use omnis_sim::save::{join, split};
 use omnis_sim::{
     Chosen, Command, DevCommand, Mode, Pay, Rejection, Settings, Sight, Target, TargetView, World,
-    apply, targets,
+    targets,
 };
 
 const CLERIC: usize = 1;

@@ -76,7 +76,7 @@ pub use cast_view::{CastView, cast_view};
 pub use combat::{Budget, CombatCommand, CombatState, FeatureChoice, Initiative, Pay, Target};
 pub use command::{Command, Rejection};
 pub use creation_view::{BackgroundOption, ClassOption, CreationView, RaceOption, creation_view};
-pub use deed::{Act, Actor, Deed, Edge, Thing, Told};
+pub use deed::{Act, Actor, Deed, Edge, Holder, Thing, Told};
 pub use dev::DevCommand;
 pub use encounter::{
     EncounterChoice, EncounterSource, EncounterState, Stack, bribe_cost, groups_cleared,

@@ -550,7 +550,7 @@ fn die(member: &mut Character, data: &Data, events: &mut Told) {
 
 /// Under permadeath the dead leave the party and their kit goes to the shared inventory;
 /// otherwise they keep their slot for the temple. Returns who left.
-pub(crate) fn bury(world: &mut World, data: &Data) -> Vec<CharacterId> {
+pub(crate) fn bury(world: &mut World, data: &Data, events: &mut Told) -> Vec<CharacterId> {
     if !world.settings.permadeath {
         return Vec::new();
     }
@@ -560,6 +560,8 @@ pub(crate) fn bury(world: &mut World, data: &Data) -> Vec<CharacterId> {
         if is_dead(&member, data) {
             for (item, count) in member.equipment {
                 add_to(&mut world.party.inventory, item, count);
+                let from = crate::deed::Holder::Kit(member.id);
+                events.items(item, count, Some(from), Some(crate::deed::Holder::Stores));
             }
             fallen.push(member.id);
         } else {

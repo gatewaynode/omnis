@@ -3,6 +3,7 @@
 //! and the refusals, each leaving the world as it was.
 
 use crate::common;
+use crate::ledger::apply;
 
 use common::{data, encounter, party_of, word as parse_word};
 use omnis_core::{CharacterId, Facing, MapId, Position};
@@ -11,7 +12,6 @@ use omnis_rules::modifier;
 use omnis_sim::rest::HitDiceSpend;
 use omnis_sim::{
     Command, EncounterSource, Event, Mode, Rejection, RestCommand, ServiceCommand, Settings, World,
-    apply,
 };
 
 const CON: usize = Ability::Constitution.index();

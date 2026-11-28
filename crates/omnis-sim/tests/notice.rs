@@ -2,12 +2,13 @@
 //! search of the party's cell and the one it faces, and a reveal sensing auras.
 
 use crate::common::six;
+use crate::ledger::apply;
 use crate::objects::{in_yard, objects, yard};
 use omnis_core::{Facing, Rotation};
 use omnis_data::{Ability, Data, School, SpellEffect, Utility};
 use omnis_sim::event::Notice;
 use omnis_sim::objects::Refusal;
-use omnis_sim::{Command, Event, PartyCommand, Rejection, Target, World, apply};
+use omnis_sim::{Command, Event, PartyCommand, Rejection, Target, World};
 
 /// One member at `(x, y)` facing `facing`, with Wisdom `wisdom`.
 fn eyed(data: &Data, x: u16, y: u16, facing: Facing, wisdom: u8) -> World {

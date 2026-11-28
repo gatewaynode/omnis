@@ -13,6 +13,11 @@
 
 #[path = "../common/mod.rs"]
 mod common;
+/// The shared helpers take their `apply` from the books of the integration tests; what is
+/// measured here is the engine's own.
+mod ledger {
+    pub use omnis_sim::apply;
+}
 
 mod boss;
 mod budget;

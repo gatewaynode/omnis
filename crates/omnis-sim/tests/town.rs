@@ -3,13 +3,14 @@
 //! allow a save.
 
 use crate::common;
+use crate::ledger::apply;
 
 use common::{data, interact, party_of, step, turn, word as parse_word};
 use omnis_core::{CharacterId, Direction, Facing, Position, Rotation, ServiceId};
 use omnis_data::{Data, ServiceKind};
 use omnis_sim::{
     BlockReason, Command, Event, LoadError, Mode, ModeKind, SaveRule, ServiceCommand, ServiceState,
-    Settings, Word, World, apply, query,
+    Settings, Word, World, query,
 };
 
 fn service(data: &Data, name: &str) -> ServiceId {

@@ -12,8 +12,8 @@ use crate::event::Event;
 use alloc::string::String;
 use alloc::vec::Vec;
 use core::ops::{Deref, DerefMut};
-use omnis_core::{CharacterId, Facing, FlagId, Level, MapId};
-use omnis_data::Verb;
+use omnis_core::{CharacterId, Facing, FlagId, ItemId, Level, MapId};
+use omnis_data::{EquipSlot, Verb};
 use serde::{Deserialize, Serialize};
 
 /// Who did it.
@@ -56,6 +56,52 @@ impl Thing {
     #[must_use]
     pub fn of(map: MapId, id: &str) -> Thing {
         Thing { map, id: id.into() }
+    }
+}
+
+/// Where items are held.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum Holder {
+    /// A member's kit.
+    Kit(CharacterId),
+    /// The party's stores.
+    Stores,
+    /// The pile on the ground of a cell.
+    Ground {
+        /// The map.
+        map: MapId,
+        /// The level.
+        level: Level,
+        /// The cell.
+        x: u16,
+        /// The cell.
+        y: u16,
+    },
+    /// A container.
+    Thing(Thing),
+}
+
+impl Holder {
+    /// The holder of what the party carries, as an event names it; none for the ground or a
+    /// container, which an event names without their map.
+    #[must_use]
+    pub fn carried(place: &crate::event::ItemPlace) -> Option<Holder> {
+        match place {
+            crate::event::ItemPlace::Member(id) => Some(Holder::Kit(*id)),
+            crate::event::ItemPlace::Stores => Some(Holder::Stores),
+            crate::event::ItemPlace::Ground | crate::event::ItemPlace::Object(_) => None,
+        }
+    }
+
+    /// The pile of `cell` in `map`.
+    #[must_use]
+    pub fn ground(map: MapId, cell: (Level, u16, u16)) -> Holder {
+        Holder::Ground {
+            map,
+            level: cell.0,
+            x: cell.1,
+            y: cell.2,
+        }
     }
 }
 
@@ -148,6 +194,63 @@ pub enum Act {
         /// The object.
         thing: Thing,
     },
+    /// Items went from one holder to another; none came into being and none were lost.
+    ItemMoved {
+        /// The item.
+        item: ItemId,
+        /// How many.
+        count: u16,
+        /// Where they were.
+        from: Holder,
+        /// Where they are.
+        to: Holder,
+    },
+    /// Items came into a holder from outside the world's holders: bought, a thing's gift, a
+    /// fight's spoils, a new member's kit, a dev grant.
+    ItemGained {
+        /// The item.
+        item: ItemId,
+        /// How many.
+        count: u16,
+        /// Where they are.
+        to: Holder,
+    },
+    /// Items left a holder for good: used up, destroyed, sold.
+    ItemLost {
+        /// The item.
+        item: ItemId,
+        /// How many.
+        count: u16,
+        /// Where they were.
+        from: Holder,
+    },
+    /// A member wore or wielded an item of their kit.
+    Equipped {
+        /// Who.
+        member: CharacterId,
+        /// Where.
+        slot: EquipSlot,
+        /// The item.
+        item: ItemId,
+    },
+    /// A member took an item off, or the last of it left the kit.
+    Unequipped {
+        /// Who.
+        member: CharacterId,
+        /// Where it was.
+        slot: EquipSlot,
+        /// The item.
+        item: ItemId,
+    },
+    /// A member used an item. One that is used up is an `ItemLost` beside this.
+    ItemUsed {
+        /// Who.
+        member: CharacterId,
+        /// The item.
+        item: ItemId,
+        /// Whom it went to, when it went to someone.
+        receiver: Option<CharacterId>,
+    },
     /// A flag took another value.
     Flag {
         /// The flag.
@@ -193,6 +296,25 @@ impl Told {
             events: Vec::new(),
             deeds: Vec::new(),
             actor,
+        }
+    }
+
+    /// Raise the deed of `count` of `item` going `from` a holder `to` another: a move when both
+    /// are named, a gain with no `from`, a loss with no `to`. None of nothing is no deed.
+    pub fn items(&mut self, item: ItemId, count: u16, from: Option<Holder>, to: Option<Holder>) {
+        if count == 0 {
+            return;
+        }
+        match (from, to) {
+            (Some(from), Some(to)) => self.did(Act::ItemMoved {
+                item,
+                count,
+                from,
+                to,
+            }),
+            (None, Some(to)) => self.did(Act::ItemGained { item, count, to }),
+            (Some(from), None) => self.did(Act::ItemLost { item, count, from }),
+            (None, None) => {}
         }
     }
 

@@ -6,6 +6,7 @@
 //! front, Pip (rogue) behind.
 
 use crate::common;
+use crate::ledger::apply;
 
 use common::{act, data, party_of};
 use omnis_core::{MonsterId, SpellId};
@@ -16,7 +17,7 @@ use omnis_sim::omnis_rules::{
 use omnis_sim::tactics::TacticsCommand;
 use omnis_sim::{
     ActorRef, CheckKind, CombatCommand, Command, EncounterSource, EncounterState, Event, Mode,
-    PartyCommand, Pay, Settings, Stack, Surprise, Target, World, apply, combat,
+    PartyCommand, Pay, Settings, Stack, Surprise, Target, World, combat,
 };
 
 const ILVARA: usize = 2;

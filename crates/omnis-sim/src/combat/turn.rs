@@ -482,7 +482,7 @@ fn finish(
             xp = award_xp(world, data, state);
             gold = state.gold;
             world.party.gain(gold, events);
-            ground::lay(world, data, &state.loot);
+            ground::lay(world, data, &state.loot, events);
             loot = Loot::of(data, &state.loot);
             clear_once(world, data, &state.encounter.source);
         }
@@ -490,7 +490,7 @@ fn finish(
         CombatOutcome::Defeat => {}
     }
     effects::clear_next_turn(world, data, None, EffectEnd::FightOver, events);
-    let fallen = resolve::bury(world, data);
+    let fallen = resolve::bury(world, data, events);
     events.push(Event::CombatEnded {
         outcome,
         xp,

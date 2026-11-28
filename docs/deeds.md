@@ -59,6 +59,7 @@ pub enum Act {
     Gold { by },                        // copper; gained when positive, paid when negative
     Use { thing, verb, index, success },
     ObjectState { thing, state },
+    ItemMoved { item, count, from, to },    // from one Holder to another
     // ... the list in "What is built"
 }
 ```
@@ -67,7 +68,9 @@ A deed names its **subject** by the engine's own ids, as the journal does:
 
 - a door is an `Edge { map, level, x, y, facing }`, the tile and the edge of it;
 - an object is a `Thing { map, id }`, its map and its placement's id;
-- a cell, a flag and a member are named by their ids in the act.
+- where items are is a `Holder`: `Kit(member)`, `Stores`, `Ground { map, level, x, y }` (a cell's
+  pile) or `Thing(thing)` (a container);
+- a cell, a flag, an item and a member are named by their ids in the act.
 
 The subject is what a topic on the bus is made from: a deed about this chest is heard by whoever
 listens to this chest.
@@ -202,7 +205,8 @@ As of 2026-11-28 (`omnis-sim/src/deed.rs`; tests in `crates/omnis-sim/tests/deed
 | `Deed`, `Actor`, `Act`, `Edge`, `Thing`, `Told`; `enact` | Done |
 | Deeds raised by their writers (B2) | Part: the list below |
 | Deeds raised on the bus after a command; attempts asked before | Not yet |
-| The completeness test and the ceiling (B3) | Not yet |
+| The completeness test (B3) | Part: items, worn slots and gold, on every command of the engine's integration tests (`tests/ledger.rs`). The journal's diff and experience: not yet |
+| The ceiling of deeds a command, and the measured cost (B3) | Not yet |
 | Hooks declared by a pack | Not yet |
 
 Deeds raised today:
@@ -223,9 +227,20 @@ Deeds raised today:
 | `DoorBroken { edge, collapsed }` | `breaking` | `collapsed`: the doorway fell in with it. |
 | `DoorCleared { edge }` | `breaking::clear` | |
 | `DoorRepaired { edge }` | `repair::restore` | |
+| `ItemMoved { item, count, from, to }` | give, stow, take, drop, pick up, take out, put in, stash; a broken container's spill; a dead member's kit under permadeath | A taking off the ground that draws on two cells is two deeds. |
+| `ItemGained { item, count, to }` | a purchase, an object's gift, a fight's spoils laid down, a new member's kit, a dev grant | Items that came from outside every holder. |
+| `ItemLost { item, count, from }` | a consumable used, destroy, a sale, supplies of a repair, an item an interaction uses up, a spell's components, fragile contents of a thing that broke | |
+| `Equipped { member, slot, item }` | `items::equip`; a new member's worn kit | |
+| `Unequipped { member, slot, item }` | `items::unequip`, `items::drop_worn` | Also when the last of a worn item leaves the kit, before its move. |
+| `ItemUsed { member, item, receiver }` | `items::use_item` | On the road and in a fight. One used up is an `ItemLost` beside it. |
 
-Not yet deeds, and on the list: items (moved, spent, destroyed, with from where to where), equip and
-unequip, an item used; an approach, an opening strike, an encounter begun and cleared; a cast; a
+The item deeds are raised where each change is made, not inside the list helpers `add_to` and
+`take_from`, which also serve scratch lists. What holds them to the truth is the books: the
+integration tests take their `apply` from `tests/ledger.rs`, which compares what every kit, the
+stores, every pile and container of the party's map, every worn slot and the purse held before a
+command, with the command's deeds applied, against what they hold after it.
+
+Not yet deeds, and on the list: an approach, an opening strike, an encounter begun and cleared; a cast; a
 rest; a trade at a service; a member healed, a condition, down, death; experience and a level; a
 thing noticed; the fight's five moments. Also not yet deeds: the bank, food, and the dev commands
 other than gold, flag and teleport.

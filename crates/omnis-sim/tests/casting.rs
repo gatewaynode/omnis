@@ -3,6 +3,7 @@
 //! an area save, healing, the script words, a save mid-fight, and the protocol view.
 
 use crate::common;
+use crate::ledger::apply;
 
 use common::{act, data, encounter, party_of, script, word, world};
 use omnis_data::{Data, Disposition};
@@ -10,7 +11,7 @@ use omnis_sim::items::item_id;
 use omnis_sim::omnis_rules::condition_id;
 use omnis_sim::{
     ActorRef, CheckKind, CombatCommand, Command, Event, Mode, Pay, Rejection, Surprise, Target,
-    Word, World, apply, combat, combat_view,
+    Word, World, combat, combat_view,
 };
 
 /// Ilvara's slot in the six drafts.

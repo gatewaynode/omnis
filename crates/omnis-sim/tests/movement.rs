@@ -1,13 +1,14 @@
 //! Walking the test maps: steps, walls, doors, pillars, portals, time, and the automap.
 
 use crate::common;
+use crate::ledger::apply;
 
 use common::{data, interact, step, turn, without_visible, world};
 use omnis_core::{Direction, Facing, Position, Rotation};
 use omnis_sim::world::layer;
 use omnis_sim::{
-    BlockReason, Command, Event, MessageKey, Op, PARTY, Place, Reply, Settings, World, apply,
-    dispatch, query,
+    BlockReason, Command, Event, MessageKey, Op, PARTY, Place, Reply, Settings, World, dispatch,
+    query,
 };
 
 #[test]

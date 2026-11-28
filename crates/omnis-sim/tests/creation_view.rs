@@ -3,12 +3,13 @@
 //! from the view alone is accepted, and one step past any limit it states is refused.
 
 use crate::common;
+use crate::ledger::apply;
 
 use common::{data, world};
 use omnis_data::{Alignment, Skill};
 use omnis_rules::{CreationError, Draft};
 use omnis_sim::{
-    Command, CreationView, Op, PartyCommand, Rejection, Reply, apply, creation_view, dispatch,
+    Command, CreationView, Op, PartyCommand, Rejection, Reply, creation_view, dispatch,
 };
 
 /// A draft from the view alone: all scores at the minimum, and the class's first legal picks.

@@ -3,12 +3,13 @@
 //! the yard: the torch's door on the south edge of (6, 3) and the hall's gate on the east edge
 //! of (6, 2), wood and Medium by the default make: armor class 15, 18 hit points.
 
+use crate::ledger::apply;
 use crate::objects::yard;
 use crate::opening_strike::at;
 use omnis_core::{Direction, Facing, Level};
 use omnis_data::Data;
 use omnis_sim::query::EdgeView;
-use omnis_sim::{Chosen, Command, Event, Mode, Rejection, Target, World, apply, query, targets};
+use omnis_sim::{Chosen, Command, Event, Mode, Rejection, Target, World, query, targets};
 
 pub(crate) const FIGHTER: usize = 0;
 const WIZARD: usize = 2;

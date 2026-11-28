@@ -1,11 +1,12 @@
 //! Use (`Command::Interact`) on the yard fixture (M8.5 step 2a, item 10): one thing in reach is
 //! done at once, nothing is "nothing here", and several are refused with the list to choose from.
 
+use crate::ledger::apply;
 use crate::objects::{in_yard, objects, yard};
 use omnis_core::Facing;
 use omnis_data::{Data, Verb};
 use omnis_sim::objects::{Choice, ObjectState, Refusal};
-use omnis_sim::{Command, Event, MessageKey, Rejection, World, apply};
+use omnis_sim::{Command, Event, MessageKey, Rejection, World};
 
 fn object(object: &str, verb: Verb, option: u8) -> Choice {
     Choice::Object {

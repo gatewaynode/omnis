@@ -6,6 +6,7 @@
 //! wizard).
 
 use crate::common;
+use crate::ledger::apply;
 
 use common::{act, data, encounter, party_of, script, world};
 use omnis_data::ron_io::{parse, to_string};
@@ -15,7 +16,7 @@ use omnis_sim::tactics::TacticsCommand;
 use omnis_sim::{
     ActorRef, Budget, CombatCommand, CombatView, Command, EncounterSource, EncounterState,
     FeatureChoice, Mode, Op, PartyCommand, Pay, Rejection, Reply, Stack, Surprise, Target, World,
-    apply, combat, combat_view, dispatch, parse_script, party_view,
+    combat, combat_view, dispatch, parse_script, party_view,
 };
 
 const BRENNA: usize = 0;

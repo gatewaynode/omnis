@@ -2,12 +2,13 @@
 //! used up, `once`, and every effect.
 
 use crate::common::six;
+use crate::ledger::apply;
 use crate::objects::{in_yard, objects, yard};
 use omnis_core::{Facing, ItemId, StreamName};
 use omnis_data::{Data, Verb};
 use omnis_sim::event::{CheckKind, ItemPlace};
 use omnis_sim::objects::{ObjectState, Refusal};
-use omnis_sim::{Command, Event, PartyCommand, Rejection, World, apply, query};
+use omnis_sim::{Command, Event, PartyCommand, Rejection, World, query};
 
 fn act(object: &str, verb: Verb, option: u8) -> Command {
     Command::Act {

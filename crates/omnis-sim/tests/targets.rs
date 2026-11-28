@@ -4,13 +4,14 @@
 //! lists the caster alone; in a fight a touch reaches the front stacks only.
 
 use crate::common;
+use crate::ledger::apply;
 
 use common::{act, data, encounter, party_of, world};
 use omnis_data::{Data, Disposition, Range, Targeting};
 use omnis_sim::items::item_id;
 use omnis_sim::{
     ActorRef, Chosen, CombatCommand, Command, ItemCommand, Mode, Op, Pay, Rejection, Reply, Sight,
-    Surprise, Target, TargetView, World, apply, combat, dispatch, targets,
+    Surprise, Target, TargetView, World, combat, dispatch, targets,
 };
 
 /// Durin's slot in the six drafts, and Ilvara's.

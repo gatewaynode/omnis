@@ -420,6 +420,7 @@ fn spend(world: &mut World, data: &Data, material: Material, count: u16, events:
         };
         if list.is_some_and(|list| take_from(list, item, taken).is_ok()) {
             left -= taken;
+            events.items(item, taken, crate::deed::Holder::carried(&place), None);
             events.push(Event::ItemSpent {
                 item: crate::names::id_of(&data.registry.items, item),
                 count: taken,

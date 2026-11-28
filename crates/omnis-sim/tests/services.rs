@@ -3,11 +3,12 @@
 //! streams included) as it was.
 
 use crate::common;
+use crate::ledger::apply;
 
 use common::{data, inside};
 use omnis_core::{CharacterId, Clock, EraId, HolderId, StreamName};
 use omnis_data::Data;
-use omnis_sim::{Command, Event, ModeKind, Rejection, ServiceCommand, World, apply};
+use omnis_sim::{Command, Event, ModeKind, Rejection, ServiceCommand, World};
 
 fn ask(world: &mut World, data: &Data, command: ServiceCommand) -> Vec<Event> {
     apply(world, data, Command::Service(command.clone()))

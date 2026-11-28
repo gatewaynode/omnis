@@ -4,11 +4,12 @@
 //! was. Party: Brenna (human fighter), Durin (dwarf cleric), Ilvara (elf wizard).
 
 use crate::common;
+use crate::ledger::apply;
 
 use common::{data, inside_with};
 use omnis_core::CharacterId;
 use omnis_data::Data;
-use omnis_sim::{Command, Event, Rejection, ServiceCommand, World, apply};
+use omnis_sim::{Command, Event, Rejection, ServiceCommand, World};
 
 // Every party here is made by `inside_with` on a new world and never reordered, so its members'
 // ids follow their slots: Brenna 0, Durin 1, Ilvara 2.

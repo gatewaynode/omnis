@@ -66,7 +66,7 @@ old saves only).
   `event.rs` (ids and roll traces only; `ItemPlace`, `LayerCheck`, `SensedTile`), `deed.rs` (who
   changed what: `Deed`, `Actor`, `Act`, `Edge`, `Thing`, and `Told`, the events and deeds together,
   which every engine function takes as `events: &mut Told`; a writer calls `events.did(..)`;
-  `apply::enact` returns it; `docs/deeds.md`).
+  `apply::enact` returns it; `Holder` and `events.items(item, count, from, to)` for items; `docs/deeds.md`). Tests: `tests/deeds.rs`, `tests/deeds_items.rs`, and `tests/ledger.rs`, the `apply` every integration test uses, which checks each command's deeds against the items, worn slots and gold that changed.
 - Objects (M8.5 step 2): `objects/mod.rs` (`ObjectState` in `MapState.objects` by placement id,
   written only once changed; `state_of`, `removed`, `blocks_step`, checked by `apply::landing` after
   `Cliff` as `BlockReason::Object`; re-exported as `api::object_blocks` for the client's mirror;

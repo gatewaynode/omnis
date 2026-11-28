@@ -2,6 +2,7 @@
 //! and that a dev world says so in its save and its replays.
 
 use crate::common;
+use crate::ledger::apply;
 
 use common::{data, party_of, world};
 use omnis_core::{CharacterId, Direction, Facing, Position, StreamName};
@@ -10,8 +11,7 @@ use omnis_sim::items::count_of;
 use omnis_sim::omnis_rules::{DeathSaves, armor_class, spell_point_pool};
 use omnis_sim::world::layer;
 use omnis_sim::{
-    Command, DevCommand, EncounterChoice, Event, Mode, Rejection, Settings, World, apply, query,
-    replay,
+    Command, DevCommand, EncounterChoice, Event, Mode, Rejection, Settings, World, query, replay,
 };
 
 /// A new devtools world. A party made on it by `party_of` takes the ids 0, 1, … in slot

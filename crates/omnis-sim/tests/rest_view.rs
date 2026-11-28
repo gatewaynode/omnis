@@ -4,14 +4,13 @@
 //! not, and reading it changes nothing.
 
 use crate::common;
+use crate::ledger::apply;
 
 use common::{data, encounter, party_of};
 use omnis_core::{Facing, Position};
 use omnis_data::{Data, Disposition};
 use omnis_sim::rest::HitDiceSpend;
-use omnis_sim::{
-    Command, Mode, Rejection, RestCommand, RestView, Settings, World, apply, rest_view,
-};
+use omnis_sim::{Command, Mode, Rejection, RestCommand, RestView, Settings, World, rest_view};
 
 fn at(data: &Data, members: usize, name: &str, x: u16, y: u16) -> World {
     let mut world = World::new(data, 5, Settings::default()).unwrap();

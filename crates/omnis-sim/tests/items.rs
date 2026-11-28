@@ -4,6 +4,7 @@
 //! road and in a fight, the rejections that leave the world untouched, the script words.
 
 use crate::common;
+use crate::ledger::apply;
 
 use common::{act, data, encounter, party_of, world};
 use omnis_core::{CharacterId, ItemId, StreamName};
@@ -13,7 +14,7 @@ use omnis_sim::omnis_rules::{DeathSaves, armor_class, condition_id};
 use omnis_sim::party::heal;
 use omnis_sim::{
     ActorRef, CombatCommand, Command, Event, ItemCommand, ItemPlace, Mode, Party, Rejection,
-    Surprise, Word, World, apply, combat, parse_script,
+    Surprise, Word, World, combat, parse_script,
 };
 
 /// The id of an item a member's kit holds, as the item commands take it.
@@ -73,7 +74,8 @@ fn stores_are_counted_and_consumed_exactly_or_not_at_all() {
     assert!(has_all(&party, &[(gem, 3), (potion, 1)]));
     assert!(!has_all(&party, &[(gem, 4)]));
     let before = party.clone();
-    let refused = consume(&mut party, &[(gem, 2), (potion, 2)]).unwrap_err();
+    let mut told = omnis_sim::Told::default();
+    let refused = consume(&mut party, &[(gem, 2), (potion, 2)], &mut told).unwrap_err();
     assert_eq!(
         refused,
         omnis_sim::items::Short {
@@ -90,10 +92,21 @@ fn stores_are_counted_and_consumed_exactly_or_not_at_all() {
         "the refusal names the item by its id"
     );
     assert_eq!(party, before, "a refusal takes nothing, not even the gems");
-    consume(&mut party, &[(gem, 2)]).unwrap();
+    consume(&mut party, &[(gem, 2)], &mut told).unwrap();
     assert_eq!(party.inventory, [(gem, 1), (potion, 1)]);
-    consume(&mut party, &[(gem, 1), (potion, 1)]).unwrap();
+    consume(&mut party, &[(gem, 1), (potion, 1)], &mut told).unwrap();
     assert!(party.inventory.is_empty(), "empty entries are dropped");
+    let lost: Vec<_> = told.deeds.iter().map(|d| d.act.clone()).collect();
+    let gone = |item, count| omnis_sim::Act::ItemLost {
+        item,
+        count,
+        from: omnis_sim::Holder::Stores,
+    };
+    assert_eq!(
+        lost,
+        [gone(gem, 2), gone(gem, 1), gone(potion, 1)],
+        "each taking is a deed, and the refusal none"
+    );
     assert!(has_all(&party, &[]));
 }
 

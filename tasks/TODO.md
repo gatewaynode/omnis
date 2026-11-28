@@ -1307,12 +1307,20 @@ the documentation alone.
             is no deed. Not a deed of its own: the state a break or a repair sets (it is in
             `ObjectBroken`, `ObjectRepaired`). Thirteen mutants, four caught only after tests were
             added.
-      - [ ] Items (moved, spent, destroyed; from where to where), equip and unequip, item used.
+      - [x] Items, equip and unequip, item used (2026-11-28): `ItemMoved { from, to }`,
+            `ItemGained { to }` (bought, a thing's gift, a fight's spoils, a new member's kit, a dev
+            grant), `ItemLost { from }` (used up, destroyed, sold, spent on a repair or a cast),
+            `Equipped`, `Unequipped`, `ItemUsed`; `Holder` (`Kit`, `Stores`, `Ground` with its cell,
+            `Thing`). Raised at each of the 25 sites, not inside `add_to`/`take_from` (those also
+            serve scratch lists). A taking off the ground that draws on two cells is two deeds.
+            Part of 4d came with it: `tests/ledger.rs` is the `apply` of every integration test and
+            checks each command's deeds against what the kits, stores, piles, containers, worn
+            slots and purse came to. 26 mutants, all caught. `items::consume` takes a `Told`.
       - [ ] Encounters (approach, opening strike, begun, cleared), cast, rest, a trade at a service.
       - [ ] Members: healed, condition set or ended, down, death, experience, level.
       - [ ] Noticed; the fight's five cues (step 8 moves them; here only if cheap).
     - [ ] 4c: topics and `Signal::Deed`; raise after on the bus; ask before at the attempts.
-    - [ ] 4d: complete (journal diff, gold, items, experience) and light (ceiling, measured cost).
+    - [ ] 4d: complete (journal diff, experience; gold and items are done by `tests/ledger.rs`) and light (ceiling, measured cost).
         Owner's choice (2026-11-28, asked): **each writer raises its deed**, as the plan was
         written. Offered and not taken: deeds mapped from the events after a command (my
         recommendation, no signatures changed) and deeds from the state diff. So a second list is

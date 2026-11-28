@@ -16,7 +16,13 @@ section); nothing new was reported.
 - 4a `b0557ddf`: the carrier, `Enter`, `Door`, `Flag`, `Gold`. 4b first family (this commit): objects and
   door wear. `tests/deeds.rs` holds the tests; they are written after the code and proven by mutants
   (replace `events.did(` with `let _ = (` and run `cargo test -p omnis-sim --locked --test integration deeds::`).
-- **Next, in order:** 4b's other families (items with from and to, equip, item used; encounters, cast, rest,
+- 4b items done (2026-11-28): `ItemMoved`/`ItemGained`/`ItemLost` with `Holder`, `Equipped`, `Unequipped`,
+  `ItemUsed`, raised at each site (`events.items(item, count, from, to)`). **`tests/ledger.rs` is now the
+  `apply` of every integration test** (`use crate::ledger::apply`; `ledger::enacted` for the deeds): it
+  checks items, worn slots and gold against the deeds on every command. A new deed family that the books
+  could check goes into `Books`. Mutants: replace `events` with `crate::deed::Told::default()` at a raise
+  (a `let _ = (..)` mutant fails to compile where `None` is passed) and run the lib and integration suite.
+- **Next, in order:** 4b's other families (encounters, cast, rest,
   trade; healed, conditions, down, death, experience, level; noticed). Within a fight the actor changes
   (a monster's turn runs inside the member's command): `Told` needs a way to set the actor, and `Actor`
   a variant for a foe; not designed yet. Then 4c: topics (`Thing`, `Kind`, `Cell`, `Edge`, `Member`, `Map`),
