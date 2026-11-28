@@ -9,7 +9,6 @@ use crate::command::Rejection;
 use crate::encounter::Stack;
 use crate::event::{ActorRef, Event};
 use crate::items::add_to;
-use crate::names::Place;
 use crate::party::{self, set_condition_id};
 use crate::world::{Mode, World};
 use alloc::string::String;
@@ -474,11 +473,7 @@ fn teleport(
         y,
         facing,
     };
-    world.position = to;
-    events.push(Event::Moved {
-        from: Place::of(from, data),
-        to: Place::of(to, data),
-    });
+    crate::apply::go(world, data, to, events);
     visit(world, data);
     crate::time::moved(world, data, from.map, events);
     Ok(())

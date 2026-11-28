@@ -1265,8 +1265,15 @@ the documentation alone.
     - [x] Doors (2026-11-28): `repair::restore` shuts through `apply::toggle_door`, so a door that was
           open when it broke tells `Door { open: false }` after `DoorRepaired`. Left as they are: the
           save chain's move of open doors between maps' shapes (`save/chain.rs`, a load, not an action).
-    - [ ] Object state (`objects::edit` stays the writer; the `once` mark, each meaning).
-    - [ ] Movement (five writers of the party's place).
+    - [x] Object state (2026-11-28, no code): surveyed, `objects::edit` is already the only writer in
+          play (the others are a load, a reload and the save chain). Each edit is told beside it
+          (`ObjectState`, `ObjectRemoved`, `ObjectDamaged`, `ObjectBroken`, `ObjectRepaired`, the item
+          events for contents). Not told on their own: the `once` mark (in `ObjectUsed`'s success) and
+          the state a break or a repair sets (in `ObjectBroken`, `ObjectRepaired`). Step 4's deeds
+          name them (the use's interaction index; the state) and its completeness test is the guard.
+    - [x] Movement (2026-11-28): `apply::go` is the one writer of the party's place and tells
+          `Moved`; the step, the portal, the climb, the retreat and the dev teleport call it. A turn
+          writes the facing only. Events unchanged (golden replays); three mutants caught.
     - [ ] Gold, then items (moved, spent, destroyed).
     - [ ] Progression (experience, level), down and death.
   - [ ] 4. Deeds raised (B2), the list proven complete against the journal's diff and light (B3).

@@ -379,11 +379,7 @@ fn climb(
                 .map(|c| m.terrain(c).step_minutes)
         })
         .unwrap_or(1);
-    world.position = to;
-    events.push(Event::Moved {
-        from: Place::of(from, data),
-        to: Place::of(to, data),
-    });
+    go(world, data, to, events);
     advance(world, data, minutes, events);
     visit(world, data);
     arrive(world, data, from, from.facing, events)
@@ -412,19 +408,11 @@ fn r#move(world: &mut World, data: &Data, direction: Direction, events: &mut Vec
             return false;
         }
     };
-    world.position = landing.to;
-    events.push(Event::Moved {
-        from: Place::of(from, data),
-        to: Place::of(landing.to, data),
-    });
+    go(world, data, landing.to, events);
     advance(world, data, landing.minutes, events);
     visit(world, data);
     if let Some(dest) = landing.through {
-        world.position = dest;
-        events.push(Event::Moved {
-            from: Place::of(landing.to, data),
-            to: Place::of(dest, data),
-        });
+        go(world, data, dest, events);
         visit(world, data);
         know_portals_beside(world, data);
         time::moved(world, data, from.map, events);
@@ -436,11 +424,7 @@ fn r#move(world: &mut World, data: &Data, direction: Direction, events: &mut Vec
 /// visit. Used by Run before a fight and by flight from one.
 pub(crate) fn retreat(world: &mut World, data: &Data, to: Position, events: &mut Vec<Event>) {
     let from = world.position;
-    world.position = to;
-    events.push(Event::Moved {
-        from: Place::of(from, data),
-        to: Place::of(to, data),
-    });
+    go(world, data, to, events);
     let minutes = data
         .maps
         .get(&to.map)
@@ -452,6 +436,19 @@ pub(crate) fn retreat(world: &mut World, data: &Data, to: Position, events: &mut
     advance(world, data, minutes, events);
     visit(world, data);
     time::moved(world, data, from.map, events);
+}
+
+/// The party stands at `to` now, and it is told. The one writer of the party's place (actions on
+/// the bus, B1): a step, a portal, a climb, a retreat and the dev teleport all come here, and
+/// each adds its own minutes and visits. A turn on the spot changes the facing only and is not
+/// a move.
+pub(crate) fn go(world: &mut World, data: &Data, to: Position, events: &mut Vec<Event>) {
+    let from = world.position;
+    world.position = to;
+    events.push(Event::Moved {
+        from: Place::of(from, data),
+        to: Place::of(to, data),
+    });
 }
 
 fn turn(world: &mut World, rotation: Rotation) {
