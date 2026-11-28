@@ -1234,11 +1234,30 @@ the documentation alone.
         middle pressed the control the hidden system pointer rested on (the log opened). Fixed at
         the source: `shell/cursor.rs::Veil` takes the picking while the mouse looks. Red test
         through Bevy's own picking (`tests/cursor.rs`, `ui_game_app`). The owner's try goes on.
+- [ ] **Universal hooks, and the important actions on the bus** (owner, 2026-11-28: "before, during and
+  after hooks on actions, characters and objects"; "Before hooks may refuse or rewrite"; "a clear
+  boundary where we want object/person/world actions on the bus ... future multiplayer mediation and
+  fraud control"). Plans approved in plan mode: `tasks/plans/universal-hooks.md` (A) and
+  `tasks/plans/actions-on-the-bus.md` (B). The owner's choices: a during-hook adds to the action;
+  entering a cell is on the bus by the cell's topic; first users are traps, plates and linked objects,
+  noticing, character hooks, and combat. This reverses the 2026-10-06 "veto: not designed now" note.
+  - [ ] 1. A command is all or nothing: `apply` restores the world on an error. Measure the snapshot
+        first and report the number before building.
+  - [ ] 2. The bus can be asked: `Verdict`, `judge`, `ask`, `parent` in `omnis-bus`.
+  - [ ] 3. One writer for each important change (B1): flags (+`FlagChanged`), doors, object state,
+        movement, gold, items, progression, down and death.
+  - [ ] 4. Deeds raised (B2), the list proven complete against the journal's diff and light (B3).
+  - [ ] 5. Hooks on things: the data shape, the loader's checks, traps, plates, linked objects; the
+        client's collision mirror reads hooked cells. Owner's try.
+  - [ ] 6. Noticing names the member; the reticle leaves the mouse for it. Owner's try.
+  - [ ] 7. Character hooks: items, conditions and features hook their bearer.
+  - [ ] 8. Combat on the same hooks: reactions and the monsters' shield become one before-ask.
+        Re-baselines the golden fight replay.
+  - [ ] 9. Documents and report.
 - [ ] **The pointer leaves the mouse to show what a character notices** (owner, 2026-11-28, on the
   pointer's lag: "this might actually be a good thing"): when a member's perception or insight finds
   something, the reticle detaches from the mouse and travels to it while a text box from that member,
-  highlighted, says what they noticed. An idea recorded, not planned: it wants an engine event for
-  the finding (who, what, where) and its own plan.
+  highlighted, says what they noticed. Planned as step 6 of the universal hooks above.
 - [ ] **Ammunition counted** (owner, 2026-11-27: backlog; Part I's decision 4): arrows and bolts are spent
   by a shot, the SRD's rule (half recovered after a fight). Fits with carried items that wear.
 - [ ] **An editor field for a map's `tile_feet` and `door_make`** (owner, 2026-11-27: backlog; Part I's
