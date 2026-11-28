@@ -3,7 +3,7 @@
 //! hold before a command, with the command's deeds applied, must be what they hold after it:
 //! the items of each kit, of the stores, of each pile and of each container, what each member
 //! wears, the purse, the food and the balance at the bank, and each member's conditions, experience,
-//! level and known spells. A change with no deed, or a deed with no change, fails the test that
+//! level and known spells, and the hidden objects the party has found. A change with no deed, or a deed with no change, fails the test that
 //! made it.
 //!
 //! The tests take their `apply` from here in place of the engine's own.
@@ -26,6 +26,7 @@ pub struct Books {
     xp: BTreeMap<CharacterId, i64>,
     level: BTreeMap<CharacterId, u8>,
     spells: BTreeSet<(CharacterId, SpellId)>,
+    noticed: BTreeSet<(MapId, String)>,
 }
 
 impl Books {
@@ -46,6 +47,7 @@ impl Books {
             gold: i64::from(world.party.gold),
             food: i64::from(world.party.food),
             bank: i64::from(world.party.bank),
+            noticed: world.known.noticed.clone(),
             ..Books::default()
         };
         for &(item, count) in &world.party.inventory {
@@ -153,6 +155,10 @@ impl Books {
                 }
                 Act::SpellLearned { member, spell } => {
                     self.spells.insert((member, spell));
+                }
+                Act::Noticed { ref thing, .. } => {
+                    let new = self.noticed.insert((thing.map, thing.id.clone()));
+                    assert!(new, "found what was found: {deed:?}");
                 }
                 Act::Gold { by } => self.gold += by,
                 Act::Food { by } => self.food += by,

@@ -2,13 +2,13 @@
 //! search of the party's cell and the one it faces, and a reveal sensing auras.
 
 use crate::common::six;
-use crate::ledger::apply;
+use crate::ledger::{apply, enacted};
 use crate::objects::{in_yard, objects, yard};
 use omnis_core::{Facing, Rotation};
 use omnis_data::{Ability, Data, School, SpellEffect, Utility};
 use omnis_sim::event::Notice;
 use omnis_sim::objects::Refusal;
-use omnis_sim::{Command, Event, PartyCommand, Rejection, Target, World};
+use omnis_sim::{Act, Actor, Command, Deed, Event, PartyCommand, Rejection, Target, Thing, World};
 
 /// One member at `(x, y)` facing `facing`, with Wisdom `wisdom`.
 fn eyed(data: &Data, x: u16, y: u16, facing: Facing, wisdom: u8) -> World {
@@ -452,4 +452,100 @@ fn an_older_save_that_kept_finds_on_the_map_gives_them_to_the_party() {
     assert!(back.known.was_told(map, "lever_1"));
     assert!(back.known.knows_lore(map, "carving"));
     assert!(back.maps.get(&map).is_none_or(|s| s.objects.is_empty()));
+}
+
+/// The deeds of finding among `deeds`.
+fn finds(deeds: &[Deed]) -> Vec<Deed> {
+    let found = |d: &&Deed| matches!(d.act, Act::Noticed { .. });
+    deeds.iter().filter(found).cloned().collect()
+}
+
+fn find(data: &Data, id: &str, by: Option<omnis_core::CharacterId>) -> Deed {
+    Deed {
+        actor: Actor::Party,
+        act: Act::Noticed {
+            thing: Thing::of(yard(data), id),
+            by,
+        },
+    }
+}
+
+#[test]
+fn a_find_is_a_deed_that_names_whose_eye_or_search_it_was() {
+    let data = objects();
+    let passive = |world: &World, i: usize| {
+        let skill = omnis_data::Skill::Perception;
+        omnis_sim::omnis_rules::passive(&world.party.members[i], &data, skill).expect("an eye")
+    };
+    // Two in the party; the second is made the sharper, then the equal, then the duller.
+    let pair = |wisdom: u8| {
+        let mut world = eyed(&data, 0, 2, Facing::South, 10);
+        let wizard = six().swap_remove(2);
+        apply(
+            &mut world,
+            &data,
+            Command::Party(PartyCommand::Create(wizard)),
+        )
+        .expect("a second");
+        world.party.members[1].scores[Ability::Wisdom.index()] = wisdom;
+        world
+    };
+    let equal = (1..=20)
+        .find(|w| passive(&pair(*w), 1) == 12)
+        .expect("a Wisdom that makes the eyes equal");
+    for (wisdom, whose) in [(20, 1), (equal, 0), (1, 0)] {
+        let mut world = pair(wisdom);
+        let by = world.party.members[whose].id;
+        let told = enacted(&mut world, &data, Command::Turn(Rotation::Around)).expect("a turn");
+        assert_eq!(
+            finds(&told.deeds),
+            [find(&data, "lever_1", Some(by))],
+            "Wisdom {wisdom}: the sharpest eye, the first among equals"
+        );
+        let again = enacted(&mut world, &data, Command::Turn(Rotation::Around)).expect("a turn");
+        assert_eq!(finds(&again.deeds), [], "found once");
+    }
+
+    // A search is the searcher's find, and a search that finds nothing is no deed.
+    let (mut hits, mut misses) = (0, 0);
+    for seed in 0..40 {
+        let mut world = eyed(&data, 0, 1, Facing::North, 1);
+        world.seed = seed;
+        let searcher = world.party.members[0].id;
+        let told = enacted(&mut world, &data, Command::Search).expect("exploring");
+        if found(&world, &data, "lever_1") {
+            hits += 1;
+            assert_eq!(finds(&told.deeds), [find(&data, "lever_1", Some(searcher))]);
+        } else {
+            misses += 1;
+            assert_eq!(finds(&told.deeds), []);
+        }
+    }
+    assert!(hits > 0 && misses > 0, "{hits} found, {misses} not");
+}
+
+#[test]
+fn what_a_spell_shows_is_nobody_s_find_and_the_caster_s_deed() {
+    let data = objects();
+    let mut world = eyed(&data, 2, 1, Facing::South, 1);
+    let wizard = six().swap_remove(2);
+    apply(
+        &mut world,
+        &data,
+        Command::Party(PartyCommand::Create(wizard)),
+    )
+    .expect("a wizard");
+    let ilvara = world.party.members[1].id;
+    let spell = "objects:spell:sense_magic";
+    let known = data.registry.spells.get(spell).expect("a reveal");
+    world.party.members[1].known_spells.push(known);
+    let cast = Command::Cast {
+        caster: ilvara,
+        spell: spell.into(),
+        target: Target::Member(ilvara),
+    };
+    let told = enacted(&mut world, &data, cast).expect("cast");
+    let mut rune = find(&data, "rune_1", None);
+    rune.actor = Actor::Member(ilvara);
+    assert_eq!(finds(&told.deeds), [rune]);
 }

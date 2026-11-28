@@ -14,11 +14,12 @@ use crate::checks::{self, CheckSpec};
 use crate::combat::Roller;
 use crate::combat::state::can_fight;
 use crate::command::Rejection;
-use crate::deed::Told;
+use crate::deed::{Act, Thing, Told};
 use crate::event::{Event, Notice, SeenTile};
 use crate::world::{Mode, World};
 use alloc::string::String;
 use alloc::vec::Vec;
+use omnis_core::CharacterId;
 use omnis_data::placement::ResolvedPlacement;
 use omnis_data::{Data, Skill};
 use omnis_rules::{RollMode, passive, reveal_range};
@@ -44,13 +45,14 @@ pub(crate) fn look(world: &mut World, data: &Data, tiles: &[SeenTile], events: &
     }
     let near = rule(data, "notice_tiles").map_or(NOTICE_TILES, |v| u16::try_from(v).unwrap_or(0));
     let reveal = reveal_range(&world.party.effects).map(u16::from);
+    // The sharpest eye, and whose it is: the first in the order among equals.
     let eye = world
         .party
         .members
         .iter()
         .filter(|m| can_fight(m, data))
-        .filter_map(|m| passive(m, data, Skill::Perception).ok())
-        .max();
+        .filter_map(|m| Some((passive(m, data, Skill::Perception).ok()?, m.id)))
+        .reduce(|best, next| if next.0 > best.0 { next } else { best });
     let found: Vec<(String, Notice)> = placements
         .into_iter()
         .filter_map(|p| {
@@ -60,7 +62,7 @@ pub(crate) fn look(world: &mut World, data: &Data, tiles: &[SeenTile], events: &
                 .get(&p.kind)
                 .is_some_and(|k| k.attributes.aura.is_some());
             let seen = tiles.iter().any(|t| (t.x, t.y) == (p.x, p.y));
-            let sharp = eye.is_some_and(|e| p.hidden.is_some_and(|dc| e >= i64::from(dc)));
+            let sharp = eye.is_some_and(|(e, _)| p.hidden.is_some_and(|dc| e >= i64::from(dc)));
             if aura && reveal.is_some_and(|r| far <= r) {
                 Some((p.id.clone(), Notice::Spell))
             } else if seen && far <= near && sharp {
@@ -71,7 +73,8 @@ pub(crate) fn look(world: &mut World, data: &Data, tiles: &[SeenTile], events: &
         })
         .collect();
     for (object, how) in found {
-        mark(world, object, how, events);
+        let by = eye.map(|(_, id)| id).filter(|_| how == Notice::Passive);
+        mark(world, object, how, by, events);
     }
 }
 
@@ -104,12 +107,13 @@ pub(crate) fn search(world: &mut World, data: &Data, events: &mut Told) -> Resul
         }
     }
     let total = roll.total;
+    let searcher = world.party.members[member].id;
     events.push(Event::Searched {
-        member: world.party.members[member].id,
+        member: searcher,
         roll,
     });
     for object in found {
-        mark(world, object, Notice::Search, events);
+        mark(world, object, Notice::Search, Some(searcher), events);
     }
     tell(world, data, total, events);
     let minutes =
@@ -183,7 +187,20 @@ fn rule(data: &Data, key: &str) -> Option<i64> {
     data.rules.value(key)
 }
 
-fn mark(world: &mut World, object: String, how: Notice, events: &mut Told) {
-    world.known.notice(world.position.map, &object);
+/// The one writer of what the party has found: `by` is whose eye or search found it, nobody's
+/// when a spell showed it.
+fn mark(
+    world: &mut World,
+    object: String,
+    how: Notice,
+    by: Option<CharacterId>,
+    events: &mut Told,
+) {
+    let map = world.position.map;
+    world.known.notice(map, &object);
+    events.did(Act::Noticed {
+        thing: Thing::of(map, &object),
+        by,
+    });
     events.push(Event::Noticed { object, how });
 }

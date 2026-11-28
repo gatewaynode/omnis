@@ -371,6 +371,13 @@ pub enum Act {
         /// The spell.
         spell: SpellId,
     },
+    /// The party found a hidden object.
+    Noticed {
+        /// The object.
+        thing: Thing,
+        /// Whose eye or search found it; nobody's when a spell showed it.
+        by: Option<CharacterId>,
+    },
     /// A flag took another value.
     Flag {
         /// The flag.

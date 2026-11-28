@@ -1343,7 +1343,7 @@ Additive (§13), so `PROTOCOL` stays 2:
   `DoorDamaged`, `DoorBroken`, `DoorCleared`, `DoorRepaired`, `ItemMoved`, `ItemGained`, `ItemLost`,
   `Equipped`, `Unequipped`, `ItemUsed`, `Encounter`, `GroupCleared`, `FightBegun`, `FightEnded`, `Cast`,
   `Rest`, `Trade`, `Food`, `Bank`, `Joined`, `Left`, `Down`, `Up`, `Death`, `Healed`, `Condition`,
-  `Experience`, `Level`, `SpellLearned` so far (`Actor` gains `Foe(stack)`), by the engine's own ids: a door is an
+  `Experience`, `Level`, `SpellLearned`, `Noticed` so far (`Actor` gains `Foe(stack)`), by the engine's own ids: a door is an
   `Edge`, an object a `Thing`, where items are a `Holder`). `items::consume` takes a `Told`. `apply` is unchanged. Tier 2 does not carry deeds
   yet. The public functions that took a list of events to fill (`combat::start`, `party::heal`) take a
   `Told` (`Told::default()`; it reads as the list).

@@ -1299,7 +1299,7 @@ the documentation alone.
           returns events and deeds, `apply` the events. Raised: `Enter`, `Door`, `Flag`, `Gold`.
           The dev command's echo now goes first into the same list (a refusal drops it all). Events
           unchanged. `tests/deeds.rs`; eight mutants caught.
-    - [ ] 4b: the rest of the table's deeds, family by family; the actor within a fight.
+    - [x] 4b: the rest of the table's deeds, family by family; the actor within a fight.
       - [x] Objects and door wear (2026-11-28): `Use` (the try, with success and the interaction's
             index), `ObjectState`, `ObjectRemoved`, `ObjectDamaged`, `ObjectBroken`,
             `ObjectRepaired`, `DoorDamaged`, `DoorBroken { collapsed }`, `DoorCleared`,
@@ -1336,7 +1336,11 @@ the documentation alone.
             acted; the hand-back moved to where a turn passes. 31 mutants over both families, all
             caught at last; the first run was made on a red baseline (my slip, caught by the
             gate) and is not counted.
-      - [ ] Noticed; the fight's five cues (step 8 moves them; here only if cheap).
+      - [x] Noticed (2026-11-28): `Noticed { thing, by }` in `objects::notice::mark`; `by` is the
+            sharpest eye (first among equals), the searcher, or nobody for a spell (the caster's
+            deed). The books check the found set. 5 mutants caught. The fight's five cues are
+            left to step 8, which moves them: not cheap here (they are told inside the fight's
+            arithmetic).
     - [ ] 4c: topics and `Signal::Deed`; raise after on the bus; ask before at the attempts.
     - [ ] 4d: complete (journal diff; gold, items, members are done by `tests/ledger.rs`) and light (ceiling, measured cost).
         Owner's choice (2026-11-28, asked): **each writer raises its deed**, as the plan was

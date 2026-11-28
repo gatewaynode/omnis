@@ -256,16 +256,16 @@ Deeds raised today:
 | `Experience { member, by }` | a fight's spoils, the dev edit | |
 | `Level { member, level }` | training at a service, the dev edit | |
 | `SpellLearned { member, spell }` | a service | |
+| `Noticed { thing, by }` | `objects::notice::mark` | A hidden object found. `by` is the member with the sharpest eye (the first among equals) or the one who searched; nobody when a spell showed it, and then the deed is the caster's. |
 
 The item deeds are raised where each change is made, not inside the list helpers `add_to` and
 `take_from`, which also serve scratch lists. What holds them to the truth is the books: the
 integration tests take their `apply` from `tests/ledger.rs`, which compares what every kit, the
 stores, every pile and container of the party's map, every worn slot and the purse held before a
 command, with the command's deeds applied, against what they hold after it. The books hold the food, the bank balance and each member's conditions, experience,
-level and known spells as well.
+level and known spells as well, and the hidden objects found.
 
-Not yet deeds, and on the list: a
-thing noticed; the fight's five moments. Also not yet deeds: the dev commands other than gold,
+Not yet deeds, and on the list: the fight's five moments (step 8 of the hooks plan moves them). Also not yet deeds: the dev commands other than gold,
 food, flag, items, experience and teleport (a dev edit of hit points, a score or a monster is no deed
 yet), hit points lost (a wound is told, not raised), and spell points restored by a rest.
 
