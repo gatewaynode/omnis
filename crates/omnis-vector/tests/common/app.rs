@@ -434,13 +434,8 @@ fn target_info(
     }
 }
 
-/// The shell in the editor with the town open, under Bevy's UI layout and focus (no renderer),
-/// with a window and a camera; the window's entity. Shared by the pointer and layout tests.
-pub fn ui_editor_app() -> (App, Entity) {
-    let config = Config {
-        editor: Some(Some("test:map:town".to_owned())),
-        ..config()
-    };
+/// The shell's plugins under Bevy's UI layout, picking and focus (no renderer).
+fn ui_shell() -> App {
     let mut app = App::new();
     app.add_plugins((
         MinimalPlugins,
@@ -477,14 +472,11 @@ pub fn ui_editor_app() -> (App, Entity) {
         16,
     )))
     .add_systems(PostUpdate, target_info.before(bevy::ui::UiSystems::Prepare));
-    let packs = Packs::load(&config).expect("the packs load");
-    let mut editor =
-        omnis_vector::editor::Editor::new(config.packs.clone()).expect("the editor opens");
-    editor
-        .open("test:map:town", &packs.data)
-        .expect("the town opens");
-    app.insert_resource(Editing(editor));
-    app.insert_resource(packs);
+    app
+}
+
+/// A Retina-like window and a camera for `app`, laid out; the window's entity.
+fn ui_window(mut app: App) -> (App, Entity) {
     let window = app
         .world_mut()
         .spawn((
@@ -502,4 +494,33 @@ pub fn ui_editor_app() -> (App, Entity) {
         app.update();
     }
     (app, window)
+}
+
+/// The shell in the editor with the town open, under Bevy's UI layout and focus (no renderer),
+/// with a window and a camera; the window's entity. Shared by the pointer and layout tests.
+pub fn ui_editor_app() -> (App, Entity) {
+    let config = Config {
+        editor: Some(Some("test:map:town".to_owned())),
+        ..config()
+    };
+    let mut app = ui_shell();
+    let packs = Packs::load(&config).expect("the packs load");
+    let mut editor =
+        omnis_vector::editor::Editor::new(config.packs.clone()).expect("the editor opens");
+    editor
+        .open("test:map:town", &packs.data)
+        .expect("the town opens");
+    app.insert_resource(Editing(editor));
+    app.insert_resource(packs);
+    ui_window(app)
+}
+
+/// The shell in a game at the town's start, under Bevy's UI layout and picking (no renderer),
+/// with a window and a camera; the window's entity. For what the real pointer presses.
+pub fn ui_game_app() -> (App, Entity) {
+    let config = config();
+    let mut app = ui_shell();
+    app.insert_resource(Packs::load(&config).expect("the packs load"));
+    app.insert_resource(Session::start(&config).expect("the shipped packs start a session"));
+    ui_window(app)
 }

@@ -3,7 +3,7 @@
 //! one small node above every other: the plain circle and dot in the interface's colour, and the
 //! indicator's two rings, the inner blue and the outer yellow, turned from real time so they
 //! spin while the game is held. The node ignores the pointer, so what is under it is still
-//! pressed. Headless-safe: with no images the node is placed and its parts shown or hidden all
+//! pressed. While the mouse looks a veil under it takes the picking (`Veil`). Headless-safe: with no images the node is placed and its parts shown or hidden all
 //! the same, which is what the tests read.
 
 use super::VectorSet;
@@ -58,6 +58,15 @@ impl Part {
 /// Above every screen, panel and tip.
 const POINTER_Z: i32 = i32::MAX;
 
+/// What stands between the system's pointer and the interface while the mouse looks (the
+/// owner's report, 2026-11-28). The system's pointer is hidden then and rests wherever it was;
+/// ours is the middle of the view. Without this a click meant for the thing at the middle
+/// pressed the control the hidden pointer rested on (the log opened), and that control's tip and
+/// highlight showed. The veil covers the window under the drawn pointer and takes the picking,
+/// so no control is hovered or pressed until the look ends.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Veil;
+
 fn spawn(mut commands: Commands) {
     let part = |part: Part| {
         (
@@ -91,6 +100,33 @@ fn spawn(mut commands: Commands) {
             node.spawn(part(Part::Inner));
             node.spawn(part(Part::Outer));
         });
+}
+
+fn spawn_veil(mut commands: Commands) {
+    commands.spawn((
+        Veil,
+        Node {
+            position_type: PositionType::Absolute,
+            width: Val::Percent(100.0),
+            height: Val::Percent(100.0),
+            ..default()
+        },
+        GlobalZIndex(POINTER_Z - 1),
+        Visibility::Hidden,
+        Pickable::default(),
+    ));
+}
+
+/// The veil is up exactly while the mouse looks.
+fn veil(intent: Option<Res<Intent>>, mut veils: Query<&mut Visibility, With<Veil>>) {
+    let up = if intent.is_some_and(|i| i.looking) {
+        Visibility::Visible
+    } else {
+        Visibility::Hidden
+    };
+    for mut visibility in &mut veils {
+        visibility.set_if_neq(up);
+    }
 }
 
 /// The system's pointer is never shown over the window: ours is.
@@ -250,9 +286,13 @@ fn paint(
 /// The pointer, on every screen: the title, the game, the fight and the editor.
 pub(super) fn plugin(app: &mut App) {
     app.init_resource::<Pointer>()
-        .add_systems(Startup, spawn)
+        .add_systems(Startup, (spawn, spawn_veil))
         .add_systems(
             Update,
-            (hide, (track, show, paint).chain().after(VectorSet::Grab)),
+            (
+                hide,
+                veil.after(VectorSet::Grab),
+                (track, show, paint).chain().after(VectorSet::Grab),
+            ),
         );
 }

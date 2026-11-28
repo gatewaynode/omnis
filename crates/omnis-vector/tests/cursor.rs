@@ -210,3 +210,77 @@ fn at_another_interface_scale_it_is_still_centred_on_the_pointer() {
         (Val::Px(600.0 - SIDE / 2.0), Val::Px(400.0 - SIDE / 2.0))
     );
 }
+
+/// The owner's report (2026-11-28): with the mouse look on, the system's pointer is hidden and
+/// rests wherever it was, and a click meant for the thing at the middle of the view pressed the
+/// control under it (the log, which opened). Through Bevy's own picking: while the mouse looks
+/// no control is under the pointer and none is pressed, and they are the pointer's again when
+/// the look ends.
+#[test]
+fn while_the_mouse_looks_the_resting_pointer_is_on_no_control() {
+    use crate::common::app::{top, ui_game_app};
+    use bevy::input::ButtonState;
+    use bevy::input::mouse::MouseButtonInput;
+    use bevy::picking::hover::Hovered;
+    use bevy::ui::{ComputedNode, Pressed, UiGlobalTransform};
+    use bevy::window::WindowEvent;
+
+    let (mut app, window) = ui_game_app();
+    let (menu, at) = {
+        let world = app.world_mut();
+        let mut q = world.query::<(Entity, &Action, &ComputedNode, &UiGlobalTransform)>();
+        q.iter(world)
+            .find(|(_, action, ..)| **action == Action::Menu)
+            .map(|(entity, _, node, tf)| (entity, tf.translation * node.inverse_scale_factor()))
+            .expect("the Menu button is laid out")
+    };
+    // Picking follows the window's events, not the window's own cursor position.
+    app.world_mut()
+        .get_mut::<Window>(window)
+        .expect("the window")
+        .set_cursor_position(Some(at));
+    app.world_mut()
+        .write_message(WindowEvent::CursorMoved(bevy::window::CursorMoved {
+            window,
+            position: at,
+            delta: None,
+        }));
+    app.update();
+    app.update();
+    let hovered = |app: &App| app.world().get::<Hovered>(menu).map(Hovered::get);
+    assert_eq!(hovered(&app), Some(true), "the pointer is on Menu");
+
+    // The look goes on with the pointer resting there (the log grew under it, say).
+    app.world_mut().resource_mut::<Intent>().looking = true;
+    app.update();
+    app.update();
+    assert_eq!(
+        hovered(&app),
+        Some(false),
+        "nothing is under a hidden pointer"
+    );
+    assert_eq!(pointer(&app).shape, Shape::Plain);
+
+    let button = |app: &mut App, state| {
+        let input = MouseButtonInput {
+            button: MouseButton::Left,
+            state,
+            window,
+        };
+        app.world_mut().write_message(input);
+        app.world_mut()
+            .write_message(WindowEvent::MouseButtonInput(input));
+        app.update();
+    };
+    button(&mut app, ButtonState::Pressed);
+    assert!(app.world().get::<Pressed>(menu).is_none(), "not pressed");
+    assert_eq!(top(&app), None, "the click opened nothing");
+    button(&mut app, ButtonState::Released);
+    // That click was on nothing, so it gave the pointer back: Menu is under it again.
+    assert!(!app.world().resource::<Intent>().looking);
+    app.update();
+    app.update();
+    assert_eq!(hovered(&app), Some(true), "the pointer's again");
+    button(&mut app, ButtonState::Pressed);
+    assert!(top(&app).is_some(), "and a press opens the menu");
+}

@@ -135,6 +135,8 @@ fn the_screen_layer_draws_over_every_other_root() {
         Without<ScreenLayer>,
         // The drawn pointer alone is above the screens: it points at them.
         Without<omnis_vector::shell::cursor::PointerNode>,
+        // The veil is up only while the mouse looks, and no screen is up then.
+        Without<omnis_vector::shell::cursor::Veil>,
     )>();
     let others: Vec<(Entity, i32)> = roots
         .iter(world)

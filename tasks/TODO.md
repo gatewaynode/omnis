@@ -1230,6 +1230,15 @@ the documentation alone.
   old gate log read as this run's after a chained clippy failed (now: clippy alone, the old log
   removed first). Not proven: anything on screen (the pointer's look and lag, the settings'
   layout), and Caps Lock on macOS.
+  - [x] Fault from the owner's try (2026-11-28): with the mouse look on, a click for the thing at the
+        middle pressed the control the hidden system pointer rested on (the log opened). Fixed at
+        the source: `shell/cursor.rs::Veil` takes the picking while the mouse looks. Red test
+        through Bevy's own picking (`tests/cursor.rs`, `ui_game_app`). The owner's try goes on.
+- [ ] **The pointer leaves the mouse to show what a character notices** (owner, 2026-11-28, on the
+  pointer's lag: "this might actually be a good thing"): when a member's perception or insight finds
+  something, the reticle detaches from the mouse and travels to it while a text box from that member,
+  highlighted, says what they noticed. An idea recorded, not planned: it wants an engine event for
+  the finding (who, what, where) and its own plan.
 - [ ] **Ammunition counted** (owner, 2026-11-27: backlog; Part I's decision 4): arrows and bolts are spent
   by a shot, the SRD's rule (half recovered after a fight). Fits with carried items that wear.
 - [ ] **An editor field for a map's `tile_feet` and `door_make`** (owner, 2026-11-27: backlog; Part I's

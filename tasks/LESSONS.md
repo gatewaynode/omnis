@@ -1007,3 +1007,19 @@ the side with a seed, because the engine kept no record of where a blow came fro
   where, when or who, stop and ask whether the world should remember it.
 - What the party sees and what is true can differ, and the owner wants to use that difference. A view
   that shows the same thing from every side is a decision to ask about, not a default.
+
+## 2026-11-28 — A pointer that is hidden is still there for everything that reads it
+
+The owner's report: with the mouse look on, a click meant for the thing at the middle of the view
+opened the log, because the hidden system pointer rested over the log's column and Bevy's picking
+still hovered and pressed what lay under it. I had moved the drawn pointer and the aim to the middle
+and taught `cursor::shape` to ignore a control while looking, and left the picking, the tips and the
+look's own "over a button" reading the real pointer. My tests set `Hovered` and `Pressed` by hand, so
+none of them could have the pointer resting anywhere I had not put it.
+
+- When the place of the pointer changes (a look, a lock, a drag that captures it), list every reader
+  of the old place: picking, hover, tips, the press observers, each `over_*` question. Fix the source
+  they all read (here a veil that takes the picking), not each reader.
+- A behaviour of the real pointer needs one test through the real picking (`ui_game_app`,
+  `ui_editor_app`). A test that writes `Hovered` itself proves only what I thought to write.
+- When I hide a thing, ask what still acts on it while it is hidden.

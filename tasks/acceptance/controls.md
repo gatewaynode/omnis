@@ -27,6 +27,10 @@ Start: `just qa` (the yard).
    *You will see* the rings standing still.
 5. Start a fight (walk into the rats) and move over a figure you can pick.
    *You will see* the rings on it.
+6. (Your report, 2026-11-28.) Rest the pointer over the log's lines or a button, turn the mouse look on
+   with a click elsewhere or have the log grow under it, face a crate or a door and click.
+   *You will see* the thing acted on; the log or the button under the hidden pointer does nothing and
+   shows no highlight or tip until the look ends.
    Covered by `tests/cursor.rs`, `tests/combat.rs`, `tests/overlay.rs`, the units of `cursor.rs`.
 
 ## Part 3: pointing at things in reach (step 4)
