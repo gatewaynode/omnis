@@ -1,5 +1,26 @@
 # Continuity notes
 
+**2026-11-29, later. Step 5.3 of the universal hooks is done** (`8ff34db4`; gate 1672 passed, 19
+ignored). Counts: 19 commands, **92 events**, 84 rejections, SAVE_SCHEMA 9, protocol 2. Tree clean,
+nothing pushed. **Next: 5.4, Harm** (`tasks/plans/hooks-on-things.md`, "Harm outside a fight"):
+`hooks/harm.rs`, a save each member hit (`checks`, the `object` stream), damage through
+resistances, `party::down`, death saves at once, `Act::Hurt`, `Event::PartyFell` (93 events), the
+defeat when nobody can act. `HookEffect::Harm` is a no-op arm in `hooks/fire.rs` today.
+What 5.3 built: `hooks/fire.rs::fire` (a during-hook or after-hook answers a deed done; `once` in
+`ObjectState.hooked` / `MapState.hooked`; `HookFired`, `HookMessage` for a cell's text,
+`HookRefused { why }`; `Act::Hooked { bearer, hook }` with `deed::Bearer`; `reach` for `Raise`),
+`raise::after` (the command's deeds and the hooks' in one list with depths; during-hooks directly,
+then `bus::drain` for the after-hooks; a hook's deed past depth 4 or 64 heard is counted into
+`SignalsDropped`), `objects::effect_of(world, data, map, placement, ..)` and `free_effect`,
+`journal::Change::CellHook`, the ledger's two `Hooked` arms. The loader refuses a rolled requirement
+on every hook and a placement's hook with its kind's id. Fixture `hooked` 0.1.3: lever (hooks
+`opens`, `pulls`, `prize` once; kind's during-hook `creak`) and post at x=3, `other` at x=2.
+Tests `tests/hooks_fire.rs` (`story(&told)` words the events; `quarrel(n)` makes hooks that set each
+other off). Mutation runner `mut53.py` in the scratchpad (per-mutant command, hang counted as a kill).
+Traps met: a `timeout`-killed cargo left a broken link (fix: `cargo clean -p omnis-sim`); the
+measure is `cargo test -p omnis-sim --test measure deeds_cost -- --ignored --nocapture`.
+Open in TODO: a spent `once` mark outlives a hook the pack drops.
+
 **2026-11-29, before a compact.** The owner asked to compact and **pick up 5.3 after the catchup**.
 Tree clean, nothing pushed. Last commit `f17cd13a` (step 5.2; gate 1666 passed, 19 ignored).
 Counts: 19 commands, 89 events, **84 rejections**, SAVE_SCHEMA 9, protocol 2.
