@@ -5,6 +5,7 @@
 use crate::dev::DevCommand;
 use crate::encounter::EncounterSource;
 use crate::names::Place;
+use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec::Vec;
 use omnis_core::{CharacterId, EraId, Facing, Level, RollTrace};
@@ -855,6 +856,31 @@ pub enum Event {
         object: String,
         /// The text key.
         key: String,
+    },
+    /// A hook of a thing or of a bare cell answered what was done (`hooks.rs`); what it did
+    /// is told after this.
+    HookFired {
+        /// The placement's id in the party's map; none for a cell's hook.
+        object: Option<String>,
+        /// The hook's id in its owner.
+        hook: String,
+    },
+    /// A cell's hook's text for the player. A thing's hook says `ObjectMessage`.
+    HookMessage {
+        /// The hook's id among its map's cell hooks.
+        hook: String,
+        /// The text key.
+        key: String,
+    },
+    /// What a hook reached for was refused, and nothing came of that reach: another thing's
+    /// use or a door, stopped as the party's own hand would have been.
+    HookRefused {
+        /// The placement's id in the party's map; none for a cell's hook.
+        object: Option<String>,
+        /// The hook's id in its owner.
+        hook: String,
+        /// Why.
+        why: Box<crate::command::Rejection>,
     },
     /// The party found coin.
     GoldFound {

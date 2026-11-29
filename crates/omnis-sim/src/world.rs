@@ -62,6 +62,10 @@ pub struct MapState {
     /// unwritten when none, so a save reads as before.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub worn_doors: BTreeMap<(Level, u16, u16, Facing), DoorWear>,
+    /// The cells' hooks marked `once` that have answered, by id (`hooks.rs`); unwritten when
+    /// none, so a save reads as before.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub hooked: BTreeSet<String>,
 }
 
 /// What a door has suffered.

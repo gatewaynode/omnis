@@ -65,6 +65,24 @@ impl Thing {
     }
 }
 
+/// What bears a hook: a thing (its own hook, or its kind's as it bears it) or a bare cell.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum Bearer {
+    /// An object.
+    Thing(Thing),
+    /// A cell of a map.
+    Cell {
+        /// The map.
+        map: MapId,
+        /// The level.
+        level: Level,
+        /// The cell.
+        x: u16,
+        /// The cell.
+        y: u16,
+    },
+}
+
 /// Where items are held.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum Holder {
@@ -377,6 +395,14 @@ pub enum Act {
         thing: Thing,
         /// Whose eye or search found it; nobody's when a spell showed it.
         by: Option<CharacterId>,
+    },
+    /// A hook a pack declares answered a deed (`hooks.rs`): what it did are the deeds after
+    /// this one. One marked `once` is spent.
+    Hooked {
+        /// What bears the hook.
+        bearer: Bearer,
+        /// The hook's id in its owner.
+        hook: String,
     },
     /// A flag took another value.
     Flag {

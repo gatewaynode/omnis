@@ -16,7 +16,7 @@ use crate::event::{ActorRef, CheckKind, Event, ItemPlace};
 use crate::items::{count_of, take_from};
 use crate::world::World;
 use alloc::vec::Vec;
-use omnis_core::ItemId;
+use omnis_core::{ItemId, MapId};
 use omnis_data::omnis_expr::Value;
 use omnis_data::placement::ResolvedPlacement;
 use omnis_data::{Data, Interaction, ObjectEffect, Requirement};
@@ -76,7 +76,7 @@ pub(super) fn resolve(
             });
         }
         for effect in &interaction.effects {
-            effect_of(world, data, placement, effect, events);
+            effect_of(world, data, world.position.map, placement, effect, events);
         }
     } else if let Some(key) = &interaction.failure {
         events.push(Event::ObjectMessage {
@@ -246,15 +246,15 @@ fn spend(world: &mut World, data: &Data, requires: &[Requirement], events: &mut 
     }
 }
 
-/// Do one effect of a successful interaction.
-fn effect_of(
+/// Do one effect of a successful interaction, or of a hook, of `placement` in `map`.
+pub(crate) fn effect_of(
     world: &mut World,
     data: &Data,
+    map: MapId,
     placement: &ResolvedPlacement,
     effect: &ObjectEffect,
     events: &mut Told,
 ) {
-    let map = world.position.map;
     let object = || placement.id.clone();
     match effect {
         ObjectEffect::SetState(state) => {
@@ -271,19 +271,10 @@ fn effect_of(
                 state: state.clone(),
             });
         }
-        ObjectEffect::SetFlag { name, value } => {
-            if let Some(flag) = data.registry.flags.get(name) {
-                world.set_flag(data, flag, *value, events);
-            }
-        }
         ObjectEffect::Message(key) => events.push(Event::ObjectMessage {
             object: object(),
             key: key.clone(),
         }),
-        ObjectEffect::GiveGold(amount) => {
-            world.party.gain(*amount, events);
-            events.push(Event::GoldFound { amount: *amount });
-        }
         ObjectEffect::GiveItem { id, count } => {
             if let Some(item) = data.registry.items.get(id) {
                 let to = crate::ground::found(world, data, placement, item, *count, events);
@@ -297,5 +288,29 @@ fn effect_of(
                 thing: Thing::of(map, &placement.id),
             });
         }
+        ObjectEffect::SetFlag { .. } | ObjectEffect::GiveGold(_) => {
+            free_effect(world, data, effect, events);
+        }
+    }
+}
+
+/// Do an effect that needs no thing: a flag set, coin given. Any other does nothing here.
+pub(crate) fn free_effect(
+    world: &mut World,
+    data: &Data,
+    effect: &ObjectEffect,
+    events: &mut Told,
+) {
+    match effect {
+        ObjectEffect::SetFlag { name, value } => {
+            if let Some(flag) = data.registry.flags.get(name) {
+                world.set_flag(data, flag, *value, events);
+            }
+        }
+        ObjectEffect::GiveGold(amount) => {
+            world.party.gain(*amount, events);
+            events.push(Event::GoldFound { amount: *amount });
+        }
+        _ => {}
     }
 }

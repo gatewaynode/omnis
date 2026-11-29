@@ -200,7 +200,7 @@ pub struct Hook {
     /// Only while its thing is in this state. Not a cell's hook.
     #[serde(default)]
     pub when_state: Option<String>,
-    /// All must hold for it to answer. A before-hook rolls nothing.
+    /// All must hold for it to answer. None is a rolled check: a hook rolls nothing here.
     #[serde(default)]
     pub requires: Vec<Requirement>,
     /// What it does, in order.
@@ -239,20 +239,16 @@ impl Hook {
         }
         let rolled =
             |r: &Requirement| matches!(r, Requirement::Skill { .. } | Requirement::Ability { .. });
-        for requirement in &self.requires {
-            if let Requirement::Skill { dc, .. } | Requirement::Ability { dc, .. } = requirement
-                && !(1..=MAX_CHECK_DC).contains(dc)
-            {
-                error(format!("check dc must be 1..={MAX_CHECK_DC}"));
-            }
+        if self.requires.iter().any(rolled) {
+            error(
+                "cannot roll a check: a hook asks what holds, and a trap's roll is its save"
+                    .to_owned(),
+            );
         }
         let before = self.phase == Phase::Before;
         if before {
             if self.once {
                 error("is before and cannot be once: a before-hook leaves no trace".to_owned());
-            }
-            if self.requires.iter().any(rolled) {
-                error("is before and cannot roll a check".to_owned());
             }
             let answers =
                 |e: &HookEffect| matches!(e, HookEffect::Refuse(_) | HookEffect::Rewrite(_));

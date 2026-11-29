@@ -371,8 +371,12 @@ fn hooks_resolve_with_their_kind_their_placement_and_their_cell() {
     let ids = |hooks: &[omnis_data::Hook]| hooks.iter().map(|h| h.id.clone()).collect::<Vec<_>>();
     assert_eq!(ids(&data.objects[&kind].hooks), ["stuck"]);
     let map = &data.maps[&data.registry.maps.get("hooked:map:row").expect("the map")];
-    let post = map.objects.iter().find(|p| p.id == "post").expect("placed");
-    assert_eq!(ids(&post.hooks), ["opens", "pulls"]);
+    let post = map
+        .objects
+        .iter()
+        .find(|p| p.id == "lever")
+        .expect("placed");
+    assert_eq!(ids(&post.hooks), ["opens", "pulls", "prize"]);
     assert_eq!(post.hooks[0].on, HookOn::Use(omnis_data::Verb::Pull));
     assert_eq!(post.hooks[0].phase, Phase::After);
     let cells: Vec<_> = map.hooks.iter().map(|(at, h)| (*at, ids(h))).collect();

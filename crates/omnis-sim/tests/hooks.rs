@@ -12,7 +12,7 @@ use omnis_sim::objects_view::objects_view;
 use omnis_sim::{Act, Command, DevCommand, Event, Rejection, Settings, World};
 use std::path::PathBuf;
 
-const PRESSED: &str = "hooked:flag:pressed";
+pub const PRESSED: &str = "hooked:flag:pressed";
 
 pub fn hooked() -> Data {
     let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/packs/hooked");
@@ -42,7 +42,7 @@ pub fn in_row(data: &Data, members: usize, x: u16, facing: Facing) -> World {
     world
 }
 
-fn press(world: &mut World, data: &Data, value: i64) {
+pub fn press(world: &mut World, data: &Data, value: i64) {
     let flag = PRESSED.into();
     apply(
         world,
@@ -52,7 +52,7 @@ fn press(world: &mut World, data: &Data, value: i64) {
     .expect("the flag");
 }
 
-fn refused(object: Option<&str>, hook: &str, key: &str) -> Rejection {
+pub fn refused(object: Option<&str>, hook: &str, key: &str) -> Rejection {
     Rejection::Hook {
         object: object.map(Into::into),
         hook: hook.into(),
@@ -60,7 +60,7 @@ fn refused(object: Option<&str>, hook: &str, key: &str) -> Rejection {
     }
 }
 
-fn pull(object: &str) -> Command {
+pub fn pull(object: &str) -> Command {
     Command::Act {
         object: object.into(),
         verb: Verb::Pull,
@@ -68,7 +68,7 @@ fn pull(object: &str) -> Command {
     }
 }
 
-const FORWARD: Command = Command::Step(Direction::Forward);
+pub const FORWARD: Command = Command::Step(Direction::Forward);
 
 #[test]
 fn a_cell_s_hook_refuses_the_step_while_its_requirement_holds() {

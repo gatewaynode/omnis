@@ -4,8 +4,8 @@
 //! costs the look along its chain of topics and no more, and is not counted against the bus's
 //! budget.
 //!
-//! Who can answer a deed is the next step's (a pack's hooks, step 5): the subscribers there are
-//! today (time's reconciliation, a fight's reactions) hear a deed and do nothing.
+//! Who answers a deed is a pack's hooks (`hooks.rs`, step 5): the saved subscribers (time's
+//! reconciliation, a fight's reactions) hear a deed and do nothing.
 
 use crate::bus::{self, Bus, Host, Signal, Subscriber, Topic, topic_of};
 use crate::deed::Told;
@@ -13,7 +13,7 @@ use crate::event::Event;
 use crate::world::World;
 use alloc::vec::Vec;
 use omnis_core::MapId;
-use omnis_data::Data;
+use omnis_data::{Data, Phase};
 
 /// The topic `topic` lies within, with the party standing in `at`: a thing in its kind, a kind's
 /// thing in its cell, a cell and a door in their map, a map in its region, a member in the map
@@ -81,66 +81,102 @@ pub fn chain(data: &Data, at: MapId, topic: Topic) -> Vec<Topic> {
     topics
 }
 
-/// The world after a command's rules, as the host of its deeds.
+/// The world after a command's rules, as the host of one of its deeds.
 struct After<'a> {
     world: &'a mut World,
     data: &'a Data,
+    /// What the command has told and done so far; a hook that answers adds to both.
+    told: &'a mut Told,
     /// Where the party stood when the command began.
     at: MapId,
-    /// The thing the signal being delivered was raised on, for the step from its kind onward.
+    /// The thing the deed was done to, for the step from its kind onward.
     of: Option<crate::deed::Thing>,
 }
 
 impl Host for After<'_> {
     type Signal = Signal;
     type Subscriber = Subscriber;
-    /// Nothing is asked of these subscribers yet (universal hooks, step 5).
+    /// Nothing is asked once a thing is done: the asking is `hooks::Before`'s.
     type Refusal = core::convert::Infallible;
 
     fn bus(&self) -> &Bus {
         &self.world.bus
     }
 
-    fn deliver(&mut self, to: Subscriber, _signal: &Signal, _raised: &mut Vec<Signal>) {
-        match to {
+    fn deliver(&mut self, to: Subscriber, signal: &Signal, _raised: &mut Vec<Signal>) {
+        match (to, signal) {
+            (Subscriber::Hook(hook), Signal::Deed { deed, .. }) => {
+                crate::hooks::fire(self.world, self.data, hook, Phase::After, deed, self.told);
+            }
             // Time reconciles on a region entered and reactions answer a fight's moments, each
             // through its own host; a deed is nothing to either.
-            Subscriber::Reconcile | Subscriber::Reactions | Subscriber::Hook(_) => {}
+            (Subscriber::Reconcile | Subscriber::Reactions | Subscriber::Hook(_), _) => {}
         }
     }
 
     fn parent(&self, topic: &Topic) -> Option<Topic> {
         within(self.data, self.at, topic, self.of.as_ref())
     }
+
+    fn subscribers(&self, topic: &Topic) -> Vec<Subscriber> {
+        let mut all = self.world.bus.subscribers(topic.clone()).to_vec();
+        all.extend(crate::hooks::listening(self.data, topic, self.of.as_ref()));
+        all
+    }
 }
 
-/// Who hears a deed raised on `topic`, in call order, with the party standing in `at`.
+/// Who hears a deed raised on `topic`, in call order, with the party standing in `at`: on each
+/// topic of its chain the saved subscribers, then the hooks the data declares there.
 #[must_use]
 pub fn hearers(world: &World, data: &Data, at: MapId, topic: Topic) -> Vec<Subscriber> {
+    let of = match &topic {
+        Topic::Thing(thing) => Some(thing.clone()),
+        _ => None,
+    };
     let mut heard: Vec<Subscriber> = Vec::new();
     for topic in chain(data, at, topic) {
-        for subscriber in world.bus.subscribers(topic) {
-            if !heard.contains(subscriber) {
-                heard.push(*subscriber);
+        let saved = world.bus.subscribers(topic.clone()).iter().copied();
+        let hooks = crate::hooks::listening(data, &topic, of.as_ref());
+        for subscriber in saved.chain(hooks) {
+            if !heard.contains(&subscriber) {
+                heard.push(subscriber);
             }
         }
     }
     heard
 }
 
-/// Raise the deeds of a command that began with the party in `at`: each one that is heard, in
-/// order, and whatever the hearing raises. Signals dropped at the bus's limits are told.
+/// Raise the deeds of a command that began with the party in `at`, in order, and the deeds
+/// their hearing makes after them: each one that is heard is answered by its during-hooks,
+/// then delivered on the bus, where its after-hooks answer.
+///
+/// The deeds a hook makes join the command's own and are heard one deeper than the deed it
+/// answered. A hook's deed deeper than the bus's depth, or past the bus's count of them heard
+/// in one command, is done but not heard: those are counted and told (`SignalsDropped`), so a
+/// pack's hooks that set each other off end.
 pub(crate) fn after(world: &mut World, data: &Data, at: MapId, told: &mut Told) {
-    if world.bus.is_empty() {
-        return;
-    }
-    let mut dropped = 0_u32;
+    let mut depths: Vec<u8> = alloc::vec![0; told.deeds.len()];
+    let (mut heard_made, mut dropped) = (0_u32, 0_u32);
     let mut next = 0;
     while let Some(deed) = told.deeds.get(next).cloned() {
+        let depth = depths.get(next).copied().unwrap_or(0);
         next += 1;
         let topic = topic_of(&deed.act, at);
-        if hearers(world, data, at, topic.clone()).is_empty() {
+        let heard = hearers(world, data, at, topic.clone());
+        if heard.is_empty() {
             continue;
+        }
+        // The command's own deeds are always heard; the bounds are on what hooks set off.
+        let made = depth > 0;
+        if depth > bus::MAX_DEPTH || (made && heard_made >= bus::MAX_SIGNALS) {
+            dropped = dropped.saturating_add(1);
+            continue;
+        }
+        heard_made += u32::from(made);
+        for subscriber in &heard {
+            if let Subscriber::Hook(hook) = subscriber {
+                crate::hooks::fire(world, data, *hook, Phase::During, &deed, told);
+            }
         }
         let of = match topic {
             Topic::Thing(thing) => Some(thing),
@@ -149,11 +185,13 @@ pub(crate) fn after(world: &mut World, data: &Data, at: MapId, told: &mut Told) 
         let mut host = After {
             world: &mut *world,
             data,
+            told: &mut *told,
             at,
             of,
         };
         let signal = Signal::Deed { deed, map: at };
         dropped = dropped.saturating_add(bus::drain(&mut host, alloc::vec![signal]));
+        depths.resize(told.deeds.len(), depth.saturating_add(1));
     }
     if dropped > 0 {
         told.push(Event::SignalsDropped { count: dropped });

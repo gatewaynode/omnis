@@ -3,7 +3,7 @@
 //! subscriber that is never saved: who listens on a topic is worked out from the data
 //! ([`listening`]) and added after the saved subscriptions.
 //!
-//! This file is the asking, before a thing is done: a step into a cell, a use of a thing and a
+//! What a hook does once a deed is done is `fire.rs`. This file is the asking, before a thing is done: a step into a cell, a use of a thing and a
 //! door opened or shut are each asked of the hooks that hear them, with nothing changed. A
 //! before-hook that answers refuses with its reason ([`Rejection::Hook`]) or puts another
 //! landing in the step's place. Whether a hook answers is decided when it is asked: it must be
@@ -12,6 +12,10 @@
 //!
 //! The deed asked about is the attempt: a `Use` asked about has not been tried, and carries
 //! `success: false`.
+
+mod fire;
+
+pub(crate) use fire::fire;
 
 use crate::bus::{Bus, Host, Signal, Subscriber, Topic};
 use crate::combat::Roller;

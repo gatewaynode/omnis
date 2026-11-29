@@ -1,3 +1,3 @@
 // Hook faults (universal hooks, step 5), loaded after the base and test packs, so every error here
 // is about a hook: on a kind, on a placement, on a bare cell.
-(schema: 1, id: "badh", version: "0.1.1", hash: 13133853855048289654, name: "Bad hooks", license: "MIT", depends: ["base", "test"])
+(schema: 1, id: "badh", version: "0.1.2", hash: 8561490232685196016, name: "Bad hooks", license: "MIT", depends: ["base", "test"])

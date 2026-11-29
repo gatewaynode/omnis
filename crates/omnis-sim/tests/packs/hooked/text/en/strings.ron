@@ -2,6 +2,8 @@
     schema: 1,
     entries: {
         "hooked:text:post": "Post",
+        "hooked:text:lever": "Lever",
+        "hooked:text:creak": "The lever creaks.",
         "hooked:text:row": "Row",
         "hooked:text:region": "Region",
         "hooked:text:stuck": "It will not move again.",

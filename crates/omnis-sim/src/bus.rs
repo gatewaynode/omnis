@@ -4,7 +4,7 @@
 //! simulation at a moment (time's `Sim`, combat's `Fight`), matching each subscriber and signal
 //! to a handler.
 
-use crate::deed::{Act, Deed, Edge, Thing};
+use crate::deed::{Act, Bearer, Deed, Edge, Thing};
 use omnis_core::{CharacterId, Level, MapId, ObjectKindId, RegionId};
 use serde::{Deserialize, Serialize};
 
@@ -103,7 +103,20 @@ pub fn topic_of(act: &Act, map: MapId) -> Topic {
         | Act::ObjectDamaged { thing, .. }
         | Act::ObjectBroken { thing }
         | Act::ObjectRepaired { thing }
-        | Act::Noticed { thing, .. } => Topic::Thing(thing.clone()),
+        | Act::Noticed { thing, .. }
+        | Act::Hooked {
+            bearer: Bearer::Thing(thing),
+            ..
+        } => Topic::Thing(thing.clone()),
+        Act::Hooked {
+            bearer: Bearer::Cell { map, level, x, y },
+            ..
+        } => Topic::Cell {
+            map: *map,
+            level: *level,
+            x: *x,
+            y: *y,
+        },
         Act::Equipped { member, .. }
         | Act::Unequipped { member, .. }
         | Act::ItemUsed { member, .. }

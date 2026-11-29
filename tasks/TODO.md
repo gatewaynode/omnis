@@ -1382,8 +1382,16 @@ the documentation alone.
           check of what `listening` already decides). Not asked: a climb, a portal's far end, a
           retreat, a repair that hangs a door shut. No way yet to say "unless" (refuse unless the
           key is carried): a hook answers when its requirements hold.
-    - [ ] 5.3 During and After: effects, `once`, `Hooked`, `HookFired`, `Raise`. Must kill the two
-          mutants on `raise::after` that survive today. Fixtures: plates, lever to gate.
+    - [x] 5.3 (2026-11-29) During and After: `hooks/fire.rs` (effects, `once` in `ObjectState.hooked` and
+          `MapState.hooked`, `Act::Hooked`, `HookFired`, `HookMessage`, `HookRefused`, `Raise`),
+          `raise::after` (during-hooks directly, after-hooks on the drain; hooks' deeds heard one
+          deeper, bounded at depth 4 and 64 a command). Review: 34 mutants, 32 caught; the two
+          survivors are guards nothing reaches today (a hook of another map than the party's; the
+          undoing of a reach refused part-way). The two delivery mutants die. Departures are in the
+          commit. Fixture `hooked` 0.1.3 (lever, prize, creak).
+    - [ ] A spent `once` mark outlives its hook: when a pack drops or renames a hook, forget its mark
+          in the save (`save/places.rs`), with a warning as doors have; today a later hook of the
+          same id would be born spent.
     - [ ] 5.4 Harm: saves, damage, death saves at once, `Hurt`, `PartyFell`. Fixture: trapped chest,
           a hidden plate that can be found and disarmed.
     - [ ] 5.5 Client, play: collision mirror, refusal text, log lines, defeat after `PartyFell`.

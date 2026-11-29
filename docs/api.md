@@ -990,7 +990,7 @@ verb for logs (`party`, `item`, `cast`, `dev` for those without a word of their 
 
 ## 9. Events
 
-`Event` has 89 variants. Events carry ids, numbers and roll traces, never text: a member is its
+`Event` has 92 variants. Events carry ids, numbers and roll traces, never text: a member is its
 `CharacterId`, a definition its string id, a place a `Place`. Most commands end with a
 `Visible` event. Groups as in ARCHITECTURE.md §4.2.
 
@@ -1109,6 +1109,9 @@ Tier 2 does not carry them yet (§14).
 | `ObjectRemoved` | `object` | The object was taken away for good. |
 | `ObjectMessage` | `object`, `key` (a text key) | Text for the player. |
 | `FlagChanged` | `flag` (`pack:flag:name`), `from`, `to` | A flag took another value, by an object's `SetFlag` effect or the dev command (2026-11-28). Not raised when the value set is the one it had; a flag never set reads 0. Not text for the player. |
+| `HookFired` | `object` (placement id in the party's map; left out for a cell's hook), `hook` (its id in its owner) | A pack's hook on a thing or a bare cell answered what was done (universal hooks, 2026-11-29): a during-hook or an after-hook, once the command's own rules have run. What it did is told after it, as the party's own doing is (`ObjectState`, `Door`, `FlagChanged`, `GoldFound`, ...). Not text for the player. |
+| `HookMessage` | `hook`, `key` (a text key) | A cell's hook's text for the player. A thing's hook says `ObjectMessage`. |
+| `HookRefused` | `object` (as `HookFired`), `hook`, `why` (a `Rejection`) | What the hook reached for (another thing's use, a door) was refused as the party's own hand would have been, and nothing came of that reach. The hook's other effects stand. |
 | `GoldFound` | `amount` (copper) | Coin went to the party. |
 | `ItemFound` | `item`, `count` | Items went into the stores from the world. Not produced since 2026-11-13 (see the changelog); kept so protocol 2 loses no name. |
 | `ItemSpent` | `item`, `count`, `from` (`{"Member": CharacterId}` or `"Stores"`) | Items were used up. |
@@ -1338,6 +1341,17 @@ As of protocol 2:
 
 Additive (§13), so `PROTOCOL` stays 2:
 
+- 2026-11-29 (universal hooks, step 5.3): a pack's hook may answer a thing done. Events `HookFired`,
+  `HookMessage`, `HookRefused` (92 events), additive: told after the command's own events, with what
+  the hook did after each `HookFired`. `Act` gains `Hooked { bearer, hook }` (the new `Bearer`, a
+  `Thing` or a `Cell`); the deeds a hook makes are in the command's `Told` after it. A save keeps a
+  spent `once` hook in `ObjectState.hooked` (a thing's and its kind's) or `MapState.hooked` (a cell's),
+  both left out when empty (`SAVE_SCHEMA` stays 9); `journal::Change` gains `CellHook { map, hook,
+  spent }`. `raise::hearers` lists the data's hooks after the saved subscribers of each topic.
+  `SignalsDropped` now counts the deeds hooks made that were done and not heard: deeper than
+  `MAX_DEPTH` (4), or past `MAX_SIGNALS` (64) of them in one command. The loader refuses a rolled
+  requirement (`Skill`, `Ability`) on every hook, and a placement's hook with the id of one of its
+  kind's.
 - 2026-11-29 (universal hooks, step 5.2): a pack's hook may answer before a thing is done.
   `Rejection::Hook { object, hook, key }` (84 rejections) refuses a `Step`, an `Act`, an `Interact`,
   a `Door` or a hand cast at a door or a thing; a step whose landing a hook rewrites tells a second

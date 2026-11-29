@@ -5,7 +5,7 @@
 //! wears, the purse, the food and the balance at the bank, and each member's conditions, experience,
 //! level and known spells, and the hidden objects the party has found. A change with no deed, or a deed with no change, fails the test that
 //! made it. And every change the journal writes for a command (a door, a door's wear, a group
-//! cleared, an object, a pile, a flag) must be explained by a deed about the same thing.
+//! cleared, an object, a pile, a flag, a cell's hook spent) must be explained by a deed about the same thing.
 //!
 //! The tests take their `apply` from here in place of the engine's own.
 
@@ -14,7 +14,9 @@ use omnis_data::{Data, EquipSlot};
 use omnis_sim::ground::pile_at;
 use omnis_sim::journal::Change;
 use omnis_sim::world::door_key;
-use omnis_sim::{Act, Command, Deed, Edge, Event, Holder, Rejection, Thing, Told, World, enact};
+use omnis_sim::{
+    Act, Bearer, Command, Deed, Edge, Event, Holder, Rejection, Thing, Told, World, enact,
+};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// What is held, worn and owned.
@@ -219,6 +221,23 @@ fn explains(deed: &Deed, change: &Change) -> bool {
             holds(holder)
         }
         (Act::Flag { flag, .. }, Change::Flag { flag: f, .. }) => flag == f,
+        // A hook that answers once is spent with its thing, or with its map when a cell's.
+        (
+            Act::Hooked {
+                bearer: Bearer::Thing(thing),
+                ..
+            },
+            Change::Object { map, id, .. },
+        ) => thing.map == *map && thing.id == *id,
+        (
+            Act::Hooked {
+                bearer: Bearer::Cell { map, .. },
+                hook,
+            },
+            Change::CellHook {
+                map: m, hook: h, ..
+            },
+        ) => (map, hook) == (m, h),
         _ => false,
     }
 }

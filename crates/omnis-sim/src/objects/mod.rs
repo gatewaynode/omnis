@@ -14,7 +14,7 @@ pub(crate) use container::{put_in, take as take_from_container, take_out};
 pub use knowledge::Knowledge;
 pub(crate) use notice::search;
 pub(crate) use outcome::check_of;
-pub(crate) use outcome::gate;
+pub(crate) use outcome::{effect_of, free_effect, gate};
 
 use crate::world::{MapState, World};
 use alloc::collections::BTreeSet;
@@ -62,6 +62,10 @@ pub struct ObjectState {
     /// Broken: it offers nothing, and blocks nothing unless its kind's broken state says so.
     #[serde(default, skip_serializing_if = "is_false")]
     pub broken: bool,
+    /// Its hooks marked `once` that have answered, its own and its kind's, by id (`hooks.rs`);
+    /// unwritten when none, so a save reads as before.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub hooked: BTreeSet<String>,
 }
 
 /// Why an object does not allow what was asked of it now. Checks are not refusals: a failed

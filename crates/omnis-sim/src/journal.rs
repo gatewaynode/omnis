@@ -71,6 +71,15 @@ pub enum Change {
         /// Its state; `None` as placed.
         state: Option<ObjectState>,
     },
+    /// A cell's hook marked `once`, by its id among the map's cell hooks.
+    CellHook {
+        /// The map.
+        map: MapId,
+        /// The hook.
+        hook: String,
+        /// Spent now.
+        spent: bool,
+    },
     /// A pile on the ground now.
     Ground {
         /// The map.
@@ -278,6 +287,14 @@ fn map_changes(map: MapId, was: &MapState, is: &MapState, out: &mut Vec<Change>)
             cleared,
         });
     }
+    for hook in was.hooked.symmetric_difference(&is.hooked) {
+        let spent = is.hooked.contains(hook);
+        out.push(Change::CellHook {
+            map,
+            hook: hook.clone(),
+            spent,
+        });
+    }
     diff(&was.objects, &is.objects, |id, state| {
         out.push(Change::Object { map, id, state });
     });
@@ -344,6 +361,9 @@ pub fn apply_changes(world: &mut World, changes: &[Change]) {
             }
             Change::Cleared { map, id, cleared } => {
                 mark(&mut world.map_state(map).cleared, id, cleared);
+            }
+            Change::CellHook { map, hook, spent } => {
+                mark(&mut world.map_state(map).hooked, hook, spent);
             }
             Change::Object { map, id, state } => put(&mut world.map_state(map).objects, id, state),
             Change::Ground { map, at, pile } => put(&mut world.map_state(map).ground, at, pile),

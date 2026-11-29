@@ -546,6 +546,15 @@ fn resolve_one(
     ) {
         error(format!("object '{}' {problem}", p.id));
     }
+    // A spent `once` is kept with the thing by the hook's id, its own and its kind's alike.
+    for hook in &p.hooks {
+        if kind.hooks.iter().any(|k| k.id == hook.id) {
+            error(format!(
+                "object '{}' hook '{}' has the id of one of its kind's hooks",
+                p.id, hook.id
+            ));
+        }
+    }
     let (_, moves, sight) = in_state(kind, &state);
     if p.hidden.is_some() && (moves || sight) {
         error(format!("object '{}' is hidden but blocks", p.id));

@@ -108,14 +108,26 @@ old saves only).
   `Subscriber { Reconcile, Reactions }`, `Signal { Entered, Battle(Cue), Deed { deed, map } }`,
   `topic_of(act, map)`, `type Bus`); the hosts are `time.rs::Sim`, `combat/reaction.rs::Fight` and
   `raise.rs::After` (a command's deeds, raised by `raise::after` from `apply::run` before the look;
-  `within`, `chain`, `hearers`; step 5 adds a pack's hooks to its `subscribers` and its `deliver`).
+  `within`, `chain`, `hearers` = saved subscribers then the data's hooks, topic by topic; `after`
+  walks the command's deeds and those hooks make, each with its depth: during-hooks fired
+  directly, then `bus::drain` where `deliver` fires the after-hooks; a hook's deed past depth 4 or
+  past 64 of them heard is counted into `SignalsDropped`).
   Tests `tests/raise.rs`.
 - Hooks: `hooks.rs` (`HookRef { map, owner, index }`, `HookOwner { Thing(row), Kind(row), Cell }`,
   `listening(data, topic, of)` = the data's hooks on a topic, never saved; the host `Before` asks
   with nothing changed: `before_use` from `objects/act.rs::admit`, `before_enter` through
   `apply::Landing::asked` in `r#move` and `query::step_lands`, `before_door` from `apply::door` and
   the hand's `utility::check`; `step_refused` for a client). A refusal is `Rejection::Hook`.
-  Tests `tests/hooks.rs` on `tests/packs/hooked`.
+  `hooks/fire.rs::fire(world, data, at, phase, deed, told)`: a during-hook or after-hook answers a
+  deed done (never a failed use; only in the party's map; a spent `once` never): marks `once` in
+  `ObjectState.hooked` or `MapState.hooked` (journal `Change::CellHook`), tells `HookFired`, raises
+  `Act::Hooked { bearer, hook }`, then its effects (`objects::effect_of` for a thing's,
+  `objects::free_effect` and `HookMessage` for a cell's; `reach` for `Raise`: `SetState`, a door
+  through `before_door` and `toggle_door`, a use through `objects::pick` and `perform`; a refusal
+  is `HookRefused` and that reach is undone in the telling). Harm is step 5.4's.
+  Tests `tests/hooks.rs` (before) and `tests/hooks_fire.rs` (during, after, the bounds) on
+  `tests/packs/hooked` (a row: lever and post at x=3, another post at x=2, plate and slide at x=1,
+  a door between x=0 and x=1).
 - World: `world.rs` (`World`, `Settings { save_rule, permadeath, devtools }`, `Automap`,
   `Known`, `layer::{TERRAIN 1, STRUCTURE 2, VISITED 4, REMOTE 8}`, layer-aware `record`),
   `party.rs` (`heal`, `bury`), `visibility.rs` (`depth`, `cone`, `ray`), `query.rs`, `view.rs`,

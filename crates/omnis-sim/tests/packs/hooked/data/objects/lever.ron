@@ -1,0 +1,11 @@
+// A lever pulled down and pushed back up. Its kind says so each time it is pulled.
+(
+    schema: 1, id: "hooked:object:lever", name: "hooked:text:lever",
+    look: (shape: Post, width: 1, depth: 1, height: 3),
+    initial_state: "up", states: {"up": (), "down": ()},
+    interactions: [
+        (verb: Pull, when_state: Some("up"), effects: [SetState("down")]),
+        (verb: Push, when_state: Some("down"), effects: [SetState("up")]),
+    ],
+    hooks: [(id: "creak", on: Use(Pull), phase: During, then: [Message("hooked:text:creak")])],
+)
