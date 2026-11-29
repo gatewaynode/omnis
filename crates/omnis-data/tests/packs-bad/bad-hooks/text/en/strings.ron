@@ -1,0 +1,9 @@
+(
+    schema: 1,
+    entries: {
+        "badh:text:thing": "Thing",
+        "badh:text:map": "Map",
+        "badh:text:region": "Region",
+        "badh:text:no": "No.",
+    },
+)

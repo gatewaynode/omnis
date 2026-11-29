@@ -1,0 +1,9 @@
+// A post that is pulled down once: its kind refuses a second pull, and names a flag.
+(
+    schema: 1, id: "hooked:object:post", name: "hooked:text:post",
+    look: (shape: Post, width: 2, depth: 2, height: 4),
+    initial_state: "up", states: {"up": (), "down": ()},
+    interactions: [(verb: Pull, effects: [SetState("down")])],
+    hooks: [(id: "stuck", on: Use(Pull), phase: Before, when_state: Some("down"),
+        requires: [Flag(name: "hooked:flag:pressed", min: 0)], then: [Refuse("hooked:text:stuck")])],
+)

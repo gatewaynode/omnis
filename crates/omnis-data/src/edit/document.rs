@@ -183,6 +183,7 @@ impl Document {
             objects: Vec::new(),
             ground: Vec::new(),
             lore: Vec::new(),
+            hooks: Vec::new(),
         };
         let mut grids = BTreeMap::new();
         grids.insert(

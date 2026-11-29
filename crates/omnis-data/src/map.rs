@@ -33,6 +33,7 @@ use crate::biosphere::ColourRole;
 use crate::durability::{DoorMake, MAX_TILE_FEET, SQUARE_FEET};
 use crate::encounter::{self, FixedEncounter, RandomEncounters};
 use crate::error::DataError;
+use crate::hook::CellHook;
 use crate::levels::{LevelDef, NO_GROUND};
 use crate::limits::{MAX_COLLECTION, MAX_MAP_SIDE, MAX_VISIBILITY_DEPTH, string_fits};
 use crate::lore::{self, CellLore};
@@ -291,6 +292,9 @@ pub struct MapDef {
     /// Text a search of a cell turns up (owner, 2026-10-16).
     #[serde(default)]
     pub lore: Vec<CellLore>,
+    /// Hooks on bare cells (`hook.rs`); left out when none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hooks: Vec<CellHook>,
 }
 
 /// One tile after the layout is parsed.
@@ -498,6 +502,9 @@ impl MapDef {
         service::validate_sites(self, file, errors);
         placement::validate(self, file, errors);
         lore::validate(self, file, errors);
+        crate::hook::validate(self, &mut |message| {
+            errors.push(DataError::new(file, message));
+        });
     }
 }
 
@@ -553,6 +560,7 @@ mod tests {
             objects: vec![],
             ground: vec![],
             lore: vec![],
+            hooks: vec![],
             biosphere: None,
         }
     }

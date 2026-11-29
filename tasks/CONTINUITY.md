@@ -2,7 +2,7 @@
 
 **2026-11-28, night.** **Step 4 of the universal hooks is done** (`cc3379b8` noticed, `c164b9c2` deeds
 raised on the bus, `80cc68a6` the journal check, the ceiling and the cost). **Step 5 is planned and
-approved: `tasks/plans/hooks-on-things.md`, seven sub-steps in `tasks/TODO.md` (5.1 to 5.7).** Read
+approved (5.1, the data shape and load checks, is built; next is 5.2, the before-asks): `tasks/plans/hooks-on-things.md`, seven sub-steps in `tasks/TODO.md` (5.1 to 5.7).** Read
 that plan first. The owner's answers: hooks on things and bare cells (the bare cell costs an editor
 form, about 30 touch points mirroring lore); a trap's harm as its author chooses; death saves at once
 for a member felled by a trap, all down is defeat (`Event::PartyFell`). Facts the survey found: the
@@ -11,6 +11,24 @@ new `Placement` field is dropped on edit unless the form carries it; kinds are e
 only; a refused step shows nothing today (`bind.rs:159`); `collide.rs::blocks` is held to the engine
 by `tests/agreement.rs` on every edge; the MCP editor schemas forbid unknown fields
 (`omnis-mcp/src/editor_schema.rs`); nothing hurts the party outside a fight today.
+- **5.2's design, settled while reading and not yet built** (new `omnis-sim/src/hooks.rs`):
+  `Subscriber::Hook(HookRef)`, `HookRef { map, owner, index }` with owner `Thing(row)`, `Kind(row)`
+  (the kind's hook as borne by that placement) or `Cell(level, x, y)`; never saved.
+  `raise::After::subscribers(topic)` adds them after the saved ones: `Thing` gives the placement's own,
+  `Kind` its kind's (the chain's `of`), `Cell` the cell's own then those of each thing standing in it,
+  `Edge` the same for the cells on both sides. Who really answers is decided when asked: a thing's
+  `Use` hook only for its own thing, `Enter` only for its cell, `Door` only for an edge of its cell;
+  then `when_state`, the gates (`objects/outcome.rs::gate`), a spent `once`.
+  The asks: `objects/act.rs::admit` (the view and the command share it; it takes `&World`),
+  `apply.rs::r#move` between `landing()` and `go` (**it returns a bool and tells `Blocked` today; a
+  hook's refusal is a `Rejection`, so it must return a `Result`**), `apply.rs::door` after the broken
+  check (mage hand in `utility.rs::carry_out` and a repair's `restore` also toggle doors: decide
+  there). An asked `Use` deed carries `success: false` (not yet tried); document it.
+  **Narrower than the plan, to say in 5.2's commit: no hook rolls a check in any phase for now**
+  (the loader should refuse a `Skill` or `Ability` requirement on every hook, not only a before
+  one; a trap's roll is its `Harm`'s save). `Rejection::Hook { object, key }` makes 84 rejections:
+  `omnis-mcp/tests/api_doc.rs:51` (the list), `docs/api.md:1145` ("83 variants"), ARCHITECTURE:220.
+  5.3 must kill the two mutants on `raise::after` (remove the `continue`, remove the drain).
 
 **2026-11-28, later.** **Universal hooks and the actions on the bus: step 3 is done, step 4 is under way.**
 Read `tasks/plans/universal-hooks.md`, `tasks/plans/actions-on-the-bus.md` and step 4's sub-items in

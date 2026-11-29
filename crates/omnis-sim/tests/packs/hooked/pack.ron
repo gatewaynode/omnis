@@ -1,0 +1,13 @@
+// Fixture pack for hooks as data (universal hooks, step 5): a kind's, a placement's and a cell's,
+// sound, to be resolved and looked at. Loaded after base and test. Not shipped.
+(
+    schema: 1,
+    id: "hooked",
+    version: "0.1.0",
+    hash: 14872032491178727892,
+    name: "Omnis hook fixtures",
+    license: "MIT OR Apache-2.0",
+    attribution: [],
+    depends: ["base", "test"],
+    entry: None,
+)

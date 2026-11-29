@@ -1,0 +1,8 @@
+// A sound kind with two states and a pull, for the map's hooks to name.
+(
+    schema: 1, id: "badh:object:sound", name: "badh:text:thing",
+    look: (shape: Post, width: 2, depth: 2, height: 4),
+    initial_state: "up", states: {"up": (), "down": ()},
+    interactions: [(verb: Pull, effects: [SetState("down")])],
+    hooks: [(id: "fine", on: Use(Pull), phase: Before, when_state: Some("down"), then: [Refuse("badh:text:no")])],
+)

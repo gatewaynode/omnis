@@ -6,15 +6,16 @@
 //! Size, material, weight, light, noise, smell, value and tags are stored and checked but do
 //! nothing yet; capacity makes a container (`tasks/plans/m8.5-objects.md`).
 
-mod check;
+pub(crate) mod check;
 
 pub(crate) use check::check_objects;
 
 use crate::durability::Durability;
 use crate::error::DataError;
+use crate::hook::{self, Hook, Owner};
 use crate::limits::{
-    MAX_CAPACITY, MAX_CHECK_DC, MAX_EFFECTS, MAX_INTERACTIONS, MAX_OBJECT_HEIGHT, MAX_REQUIREMENTS,
-    MAX_STATES, MAX_TAGS, string_fits,
+    MAX_CAPACITY, MAX_CHECK_DC, MAX_EFFECTS, MAX_HOOKS_PER_KIND, MAX_INTERACTIONS,
+    MAX_OBJECT_HEIGHT, MAX_REQUIREMENTS, MAX_STATES, MAX_TAGS, string_fits,
 };
 use crate::lore::Lore;
 use crate::terms::{Ability, School, Size, Skill};
@@ -278,6 +279,9 @@ pub struct ObjectKind {
     /// What a search of it turns up; a placement's own wins.
     #[serde(default)]
     pub lore: Option<Lore>,
+    /// What it does when something is done to it (`hook.rs`); left out when it does nothing.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hooks: Vec<Hook>,
 }
 
 impl ObjectKind {
@@ -290,6 +294,9 @@ impl ObjectKind {
         if self.lore.as_ref().is_some_and(|l| !l.dc_in_range()) {
             error(format!("lore dc must be 1..={MAX_CHECK_DC}"));
         }
+        hook::problems(&self.hooks, Owner::Kind(&self.states), MAX_HOOKS_PER_KIND)
+            .into_iter()
+            .for_each(&mut error);
         if self.interactions.len() > MAX_INTERACTIONS {
             error(format!("at most {MAX_INTERACTIONS} interactions"));
             return;

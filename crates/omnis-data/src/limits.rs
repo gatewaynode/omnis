@@ -48,6 +48,14 @@ pub const MAX_CAPACITY: u16 = 64;
 pub const MAX_OBJECTS_PER_CELL: usize = 16;
 /// Lore one cell may hold.
 pub const MAX_LORE_PER_CELL: usize = 16;
+/// Most hooks a kind of object declares.
+pub const MAX_HOOKS_PER_KIND: usize = 16;
+/// Most hooks one placement declares.
+pub const MAX_HOOKS_PER_PLACEMENT: usize = 4;
+/// Most hooks a bare cell holds.
+pub const MAX_HOOKS_PER_CELL: usize = 4;
+/// Most things one hook does.
+pub const MAX_HOOK_EFFECTS: usize = 8;
 /// Objects one map may place.
 pub const MAX_OBJECTS_PER_MAP: usize = 4096;
 /// Item stacks in one pile on the ground.

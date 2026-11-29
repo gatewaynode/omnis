@@ -478,3 +478,56 @@ fn a_map_nothing_leads_to_is_the_one_error_of_a_sound_world() {
         ]
     );
 }
+
+#[test]
+fn every_hook_error_is_reported() {
+    let [base, test] = common::test_packs();
+    let got = match load_packs(&[&base, &test, &common::bad_pack("bad-hooks")]) {
+        Ok(_) => panic!("bad-hooks loaded"),
+        Err(report) => report.messages(),
+    };
+    assert_same(
+        &got,
+        &[
+            "hook 'afar' at (9, 0) is outside the map",
+            "hook 'again' is declared twice",
+            "hook 'stateful' is a cell's and has no state to be in",
+            "hook 'used' is a cell's and cannot answer a use: a cell is not used",
+            "hook 'thingless' is a cell's and has no thing to set a state",
+            "hook 'thingless' is a cell's and has no thing to remove",
+            "hook 'thingless' is a cell's and has no thing to give an item from",
+            "cell (0, 0) on level 0 holds more than 4 hooks",
+            "hook 'hard_check' check dc must be 1..=30",
+            "hook 'Bad-Id' needs an id of [a-z0-9_]{1,32}",
+            "hook 'twice' is declared twice",
+            "hook 'empty' needs 1..=8 effects",
+            "hook 'once_before' is before and cannot be once: a before-hook leaves no trace",
+            "hook 'rolls_before' is before and cannot roll a check",
+            "hook 'says_before' is before: it does one thing, Refuse or Rewrite",
+            "hook 'mood' answers in state 'angry', which the kind does not have",
+            "hook 'late_no' refuses or rewrites, which only a before-hook may",
+            "hook 'wrong_way' rewrites an entering it does not answer",
+            "hook 'afar' is a kind's and cannot name another thing: put it on a placement",
+            "hook 'to_none' sets state 'gone', which the kind does not have",
+            "hook 'gives_none' gives an item count of 0",
+            "hook 'no_dice' harms with no dice",
+            "hook 'hard_save' save dc must be 1..=30",
+            "text key 'badh:text:none' is not defined in any language",
+            "item 'badh:item:none' is not defined by any loaded pack",
+            "flag 'not a flag' is not of the form pack:flag:name",
+            "rule 'no.such.rule' is not a rules slot",
+            "item 'badh:item:nothing' is not defined by any loaded pack",
+            "flag 'also bad' is not of the form pack:flag:name",
+            "object 'other' at most 4 hooks",
+            "hook 'upstairs' at (1, 0) has no ground",
+            "hook 'nobody': thing 'ghost' is not an object of this map",
+            "hook 'nostate': thing 'other' has no state 'sideways'",
+            "hook 'noverb': thing 'other' offers no Drink",
+            "hook 'nodoor': no door on the East edge of (2, 0)",
+            "hook 'undeclared': flag 'badh:flag:nowhere' is not declared (data/flags) nor named by a kind",
+            "hook 'undeclared': flag 'badh:flag:nowhere_too' is not declared (data/flags) nor named by a kind",
+            "hook 'undeclared': text key 'badh:text:missing' is not defined in any language",
+            "hook 'slide_off': rewrites to (7, 0), which has no ground",
+        ],
+    );
+}

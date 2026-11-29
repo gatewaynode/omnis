@@ -1,0 +1,39 @@
+// A row of four cells with a door between the first two. What a placement's hook and a cell's hook
+// name in their map, and what a cell's hook cannot be.
+(
+    schema: 1, id: "badh:map:yard", name: "badh:text:map", kind: Outdoor, tileset: "test:tileset:outdoor",
+    width: 4, height: 1, start: (3, 0, West),
+    wall: (front: "hedge", left: "hedge.left", right: "hedge.right"), door: "gate", door_open: Some("gate.open"),
+    terrains: [(glyph: 'g', name: "grass", floor: "grass", ceiling: None, passable: true, visibility_depth: 6, step_minutes: 2)],
+    layout: ["+-+-+-+-+", "|g:g g g|", "+-+-+-+-+"],
+    objects: [
+        (id: "post", kind: "badh:object:sound", x: 1, y: 0, hooks: [
+            (id: "nobody", on: Use(Pull), phase: After, then: [Raise(SetState(thing: "ghost", state: "down"))]),
+            (id: "nostate", on: Use(Pull), phase: After, then: [Raise(SetState(thing: "other", state: "sideways"))]),
+            (id: "noverb", on: Use(Pull), phase: After, then: [Raise(Use(thing: "other", verb: Drink))]),
+            (id: "nodoor", on: Use(Pull), phase: After, then: [Raise(Door(x: 2, y: 0, facing: East, open: true))]),
+        ]),
+        (id: "other", kind: "badh:object:sound", x: 2, y: 0, hooks: [
+            (id: "a", on: Enter, phase: After, then: [Message("badh:text:no")]),
+            (id: "b", on: Enter, phase: After, then: [Message("badh:text:no")]),
+            (id: "c", on: Enter, phase: After, then: [Message("badh:text:no")]),
+            (id: "d", on: Enter, phase: After, then: [Message("badh:text:no")]),
+            (id: "e", on: Enter, phase: After, then: [Message("badh:text:no")]),
+        ]),
+        (id: "third", kind: "badh:object:sound", x: 3, y: 0, pos: (3, 3), hooks: [
+            (id: "undeclared", on: Enter, phase: After, requires: [Flag(name: "badh:flag:nowhere", min: 1)], then: [SetFlag(name: "badh:flag:nowhere_too", value: 1), Message("badh:text:missing")]),
+            (id: "sound", on: Door, phase: After, then: [Raise(Door(x: 0, y: 0, facing: East, open: true)), Raise(Use(thing: "post", verb: Pull)), Raise(SetState(thing: "post", state: "down"))]),
+        ]),
+    ],
+    hooks: [
+        (x: 9, y: 0, hook: (id: "afar", on: Enter, phase: After, then: [Message("badh:text:no")])),
+        (x: 0, y: 0, hook: (id: "again", on: Enter, phase: After, then: [Message("badh:text:no")])),
+        (x: 0, y: 0, hook: (id: "again", on: Enter, phase: After, then: [Message("badh:text:no")])),
+        (x: 0, y: 0, hook: (id: "stateful", on: Enter, phase: After, when_state: Some("up"), then: [Message("badh:text:no")])),
+        (x: 0, y: 0, hook: (id: "used", on: Use(Pull), phase: After, then: [Message("badh:text:no")])),
+        (x: 0, y: 0, hook: (id: "thingless", on: Enter, phase: After, then: [SetState("down"), Remove, GiveItem(id: "base:item:gem", count: 1)])),
+        (x: 1, y: 0, level: 3, hook: (id: "upstairs", on: Enter, phase: After, then: [Message("badh:text:no")])),
+        (x: 1, y: 0, hook: (id: "slide_off", on: Enter, phase: Before, then: [Rewrite(Enter(x: 7, y: 0))])),
+        (x: 1, y: 0, hook: (id: "sound_slide", on: Enter, phase: Before, then: [Rewrite(Enter(x: 3, y: 0))])),
+    ],
+)

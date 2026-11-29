@@ -1,0 +1,11 @@
+// What a kind's hook names in other files, and a check out of range.
+(
+    schema: 1, id: "badh:object:names", name: "badh:text:thing",
+    look: (shape: Slab, width: 4, depth: 4, height: 1),
+    hooks: [
+        (id: "hard_check", on: Enter, phase: After, requires: [Ability(ability: Strength, dc: 0)], then: [Message("badh:text:no")]),
+        (id: "names", on: Enter, phase: After,
+            requires: [Item(id: "badh:item:none"), Flag(name: "not a flag", min: 1), Rule(slot: "no.such.rule")],
+            then: [Message("badh:text:none"), GiveItem(id: "badh:item:nothing", count: 1), SetFlag(name: "also bad", value: 1)]),
+    ],
+)

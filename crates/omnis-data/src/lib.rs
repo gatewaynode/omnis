@@ -19,6 +19,7 @@ pub mod encounter;
 pub mod error;
 pub mod flag;
 pub mod footprint;
+pub mod hook;
 pub mod item;
 pub mod levels;
 pub mod limits;
@@ -61,6 +62,7 @@ pub use encounter::{
 };
 pub use error::{DataError, LoadReport};
 pub use flag::{FlagDef, FlagScope};
+pub use hook::{CellHook, Hook, HookEffect, HookOn, Phase, Raise, Rewrite, Saved, Whom};
 pub use item::{EquipSlot, Item, ItemKind, UseEffect};
 pub use levels::{LevelData, LevelDef, NO_GROUND};
 pub use loader::{Data, PackFingerprint, load_packs};

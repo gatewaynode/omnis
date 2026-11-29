@@ -354,3 +354,36 @@ fn maps_the_entry_no_longer_reaches_through_linked_portals_are_refused() {
     dungeon.portals.retain(|p| p.id != "dungeon-depths");
     assert!(resolve(&dungeon, &data).is_ok());
 }
+
+/// Hooks are kept where they are declared: a kind's with the kind, a placement's with its
+/// placement, a cell's by its cell, each as written and in file order (universal hooks, step 5).
+#[test]
+fn hooks_resolve_with_their_kind_their_placement_and_their_cell() {
+    use omnis_data::{HookOn, Phase};
+    let (base, test) = (base_pack(), test_pack());
+    let hooked = fixture_pack("hooked");
+    let data = omnis_data::load_packs(&[&base, &test, &hooked]).unwrap_or_else(|r| panic!("{r}"));
+    let kind = data
+        .registry
+        .objects
+        .get("hooked:object:post")
+        .expect("the kind");
+    let ids = |hooks: &[omnis_data::Hook]| hooks.iter().map(|h| h.id.clone()).collect::<Vec<_>>();
+    assert_eq!(ids(&data.objects[&kind].hooks), ["stuck"]);
+    let map = &data.maps[&data.registry.maps.get("hooked:map:row").expect("the map")];
+    let post = map.objects.iter().find(|p| p.id == "post").expect("placed");
+    assert_eq!(ids(&post.hooks), ["opens", "pulls"]);
+    assert_eq!(post.hooks[0].on, HookOn::Use(omnis_data::Verb::Pull));
+    assert_eq!(post.hooks[0].phase, Phase::After);
+    let cells: Vec<_> = map.hooks.iter().map(|(at, h)| (*at, ids(h))).collect();
+    let ground = omnis_core::Level(0);
+    assert_eq!(
+        cells,
+        [
+            ((ground, 1, 0), vec!["slide".to_owned(), "plate".to_owned()]),
+            ((ground, 2, 0), vec!["ward".to_owned()]),
+        ]
+    );
+    let flag = data.registry.flags.get("hooked:flag:pressed");
+    assert!(flag.is_some(), "a flag a kind's hook names is interned");
+}

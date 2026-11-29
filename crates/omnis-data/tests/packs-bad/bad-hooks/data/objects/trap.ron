@@ -1,0 +1,23 @@
+// Every fault a kind's hook can have by itself, one a hook, then what it names in other files.
+(
+    schema: 1, id: "badh:object:trap", name: "badh:text:thing",
+    look: (shape: Slab, width: 4, depth: 4, height: 1),
+    initial_state: "armed", states: {"armed": (), "safe": ()},
+    hooks: [
+        (id: "Bad-Id", on: Enter, phase: After, then: [Message("badh:text:no")]),
+        (id: "twice", on: Enter, phase: After, then: [Message("badh:text:no")]),
+        (id: "twice", on: Enter, phase: After, then: [Message("badh:text:no")]),
+        (id: "empty", on: Enter, phase: After, then: []),
+        (id: "once_before", on: Enter, phase: Before, then: [Refuse("badh:text:no")], once: true),
+        (id: "rolls_before", on: Enter, phase: Before, requires: [Skill(skill: Perception, dc: 10)], then: [Refuse("badh:text:no")]),
+        (id: "says_before", on: Enter, phase: Before, then: [Message("badh:text:no")]),
+        (id: "mood", on: Enter, phase: After, when_state: Some("angry"), then: [Message("badh:text:no")]),
+        (id: "late_no", on: Enter, phase: After, then: [Refuse("badh:text:no")]),
+        (id: "wrong_way", on: Use(Open), phase: Before, then: [Rewrite(Enter(x: 0, y: 0))]),
+        (id: "afar", on: Enter, phase: After, then: [Raise(SetState(thing: "other", state: "down"))]),
+        (id: "to_none", on: Enter, phase: After, then: [SetState("gone")]),
+        (id: "gives_none", on: Enter, phase: After, then: [GiveItem(id: "base:item:gem", count: 0)]),
+        (id: "no_dice", on: Enter, phase: During, then: [Harm(dice: (count: 0, sides: 6, modifier: 0), kind: Piercing, whom: Everyone, on_save: Half)]),
+        (id: "hard_save", on: Enter, phase: During, then: [Harm(dice: (count: 1, sides: 6, modifier: 0), kind: Fire, save: Some((Dexterity, 31)), whom: Front, on_save: Nothing)]),
+    ],
+)

@@ -230,6 +230,7 @@ pub fn rebuild(
                             name: None,
                             contents: Vec::new(),
                             lore: None,
+                            hooks: Vec::new(),
                         })
                     })
             })

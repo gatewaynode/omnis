@@ -11,6 +11,7 @@ pub mod fill;
 pub mod form;
 pub mod forms;
 pub mod grab;
+mod hook_text;
 pub mod links;
 pub mod pick;
 pub mod plan;

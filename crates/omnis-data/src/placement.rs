@@ -6,14 +6,17 @@
 use crate::encounter::ResolvedEncounter;
 use crate::error::DataError;
 use crate::footprint::Footprint;
+use crate::hook::{self, Hook, HookEffect, Owner, Raise, Rewrite};
 use crate::levels::LevelData;
 use crate::limits::{
-    MAX_CAPACITY, MAX_CHECK_DC, MAX_COLLECTION, MAX_OBJECTS_PER_CELL, MAX_OBJECTS_PER_MAP,
-    MAX_PILE_STACKS,
+    MAX_CAPACITY, MAX_CHECK_DC, MAX_COLLECTION, MAX_HOOKS_PER_PLACEMENT, MAX_OBJECTS_PER_CELL,
+    MAX_OBJECTS_PER_MAP, MAX_PILE_STACKS,
 };
 use crate::lore::{self, CellLore, Lore};
 use crate::map::{Cell, MapDef};
 use crate::monster::Monster;
+use crate::object::Requirement;
+use crate::object::check::{check_effect, check_requirement};
 use crate::object::{Look, ObjectKind};
 use crate::registry::{Interner, Registry};
 use omnis_core::{Facing, ItemId, Level, MonsterId, ObjectKindId, TextKey};
@@ -63,6 +66,9 @@ pub struct Placement {
     /// Lore of its own for a search, instead of its kind's.
     #[serde(default)]
     pub lore: Option<Lore>,
+    /// Hooks of its own, answered before its kind's (`hook.rs`); left out when none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hooks: Vec<Hook>,
 }
 
 /// Items lying on the ground, as written.
@@ -118,6 +124,8 @@ pub struct ResolvedPlacement {
     pub contents: Vec<(ItemId, u16)>,
     /// Its own lore, when it has some; else its kind's applies.
     pub lore: Option<Lore>,
+    /// Its own hooks, as written.
+    pub hooks: Vec<Hook>,
 }
 
 impl ResolvedPlacement {
@@ -262,12 +270,14 @@ pub(crate) struct Placed {
     pub object_cells: BTreeMap<(Level, u16, u16), Vec<u16>>,
     pub ground: BTreeMap<(Level, u16, u16), Pile>,
     pub lore: BTreeMap<(Level, u16, u16), Vec<CellLore>>,
+    pub hooks: BTreeMap<(Level, u16, u16), Vec<Hook>>,
 }
 
 /// What resolution reads besides the map.
 pub(crate) struct Lookup<'a> {
     pub registry: &'a Registry,
     pub kinds: &'a BTreeMap<ObjectKindId, ObjectKind>,
+    pub rules: &'a omnis_expr::Rules,
 }
 
 /// Intern every placement and pile and check them against the kinds, the items, the ground,
@@ -334,7 +344,95 @@ pub(crate) fn resolve(
         &lookup.registry.text,
         &mut error,
     );
+    for h in &def.hooks {
+        let inside = h.x < def.width && h.y < def.height;
+        if inside && map.cell(h.level, h.x, h.y).is_none() {
+            error(format!(
+                "hook '{}' at ({}, {}) has no ground",
+                h.hook.id, h.x, h.y
+            ));
+        }
+        let cell = placed.hooks.entry((h.level, h.x, h.y)).or_default();
+        cell.push(h.hook.clone());
+    }
+    let own = def.objects.iter().flat_map(|p| &p.hooks);
+    for hook in own.chain(def.hooks.iter().map(|h| &h.hook)) {
+        hook_refs(hook, &map, lookup, &mut error);
+    }
     placed
+}
+
+/// What a hook of a map names beyond itself: items, flags, rules and text keys, and the things,
+/// doors and cells of its map.
+fn hook_refs(hook: &Hook, map: &Grid<'_>, lookup: &Lookup<'_>, error: &mut impl FnMut(String)) {
+    let registry = lookup.registry;
+    let mut error = |message: String| error(format!("hook '{}': {message}", hook.id));
+    let has_item = |id: &str| registry.items.get(id).is_some();
+    for requirement in &hook.requires {
+        check_requirement(requirement, &has_item, lookup.rules, &mut error);
+        if let Requirement::Flag { name, .. } = requirement
+            && registry.flags.get(name).is_none()
+        {
+            error(format!(
+                "flag '{name}' is not declared (data/flags) nor named by a kind"
+            ));
+        }
+    }
+    let kind_of = |thing: &str| {
+        let placed = map.def.objects.iter().find(|p| p.id == thing)?;
+        lookup.kinds.get(&registry.objects.get(&placed.kind)?)
+    };
+    for effect in &hook.then {
+        if let Some(key) = effect.text_key()
+            && registry.text.get(key).is_none()
+        {
+            error(format!("text key '{key}' is not defined in any language"));
+        }
+        if let Some(effect) = effect.as_object() {
+            check_effect(&effect, &has_item, &mut error);
+        }
+        match effect {
+            HookEffect::SetFlag { name, .. } if registry.flags.get(name).is_none() => {
+                error(format!(
+                    "flag '{name}' is not declared (data/flags) nor named by a kind"
+                ));
+            }
+            HookEffect::Raise(Raise::SetState { thing, state }) => match kind_of(thing) {
+                None => error(format!("thing '{thing}' is not an object of this map")),
+                Some(kind) if !kind.states.contains_key(state) => {
+                    error(format!("thing '{thing}' has no state '{state}'"));
+                }
+                Some(_) => {}
+            },
+            HookEffect::Raise(Raise::Use { thing, verb }) => match kind_of(thing) {
+                None => error(format!("thing '{thing}' is not an object of this map")),
+                Some(kind) if !kind.interactions.iter().any(|it| it.verb == *verb) => {
+                    error(format!("thing '{thing}' offers no {verb:?}"));
+                }
+                Some(_) => {}
+            },
+            HookEffect::Raise(Raise::Door {
+                level,
+                x,
+                y,
+                facing,
+                ..
+            }) => {
+                if !map
+                    .cell(*level, *x, *y)
+                    .is_some_and(|c| c.doors.has(*facing))
+                {
+                    error(format!("no door on the {facing:?} edge of ({x}, {y})"));
+                }
+            }
+            HookEffect::Rewrite(Rewrite::Enter { level, x, y })
+                if map.cell(*level, *x, *y).is_none() =>
+            {
+                error(format!("rewrites to ({x}, {y}), which has no ground"));
+            }
+            _ => {}
+        }
+    }
 }
 
 /// Every cell whose centre a placement blocks in its starting state, with the placement's id.
@@ -441,6 +539,13 @@ fn resolve_one(
             p.contents.len()
         ));
     }
+    for problem in hook::problems(
+        &p.hooks,
+        Owner::Placement(&kind.states),
+        MAX_HOOKS_PER_PLACEMENT,
+    ) {
+        error(format!("object '{}' {problem}", p.id));
+    }
     let (_, moves, sight) = in_state(kind, &state);
     if p.hidden.is_some() && (moves || sight) {
         error(format!("object '{}' is hidden but blocks", p.id));
@@ -466,6 +571,7 @@ fn resolve_one(
         name,
         contents: intern_items(&p.contents, &lookup.registry.items, error),
         lore: p.lore.clone(),
+        hooks: p.hooks.clone(),
     })
 }
 

@@ -1,0 +1,11 @@
+(
+    schema: 1,
+    entries: {
+        "hooked:text:post": "Post",
+        "hooked:text:row": "Row",
+        "hooked:text:region": "Region",
+        "hooked:text:stuck": "It will not move again.",
+        "hooked:text:warded": "A ward holds you back.",
+        "hooked:text:click": "Something clicks underfoot.",
+    },
+)

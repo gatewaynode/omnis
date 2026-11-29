@@ -526,6 +526,7 @@ mod tests {
             objects: vec![],
             ground: vec![],
             lore: vec![],
+            hooks: vec![],
             biosphere: None,
         }
     }

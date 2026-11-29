@@ -4,9 +4,11 @@
 use super::{Effect, ObjectKind, Requirement};
 use crate::content::Files;
 use crate::error::DataError;
+use crate::hook::HookEffect;
 use crate::item::Item;
 use crate::loader::Data;
 use crate::manifest::is_content_id;
+use omnis_expr::Rules;
 
 /// The inputs an object's rules slot receives.
 pub const OBJECT_RULE_INPUTS: [&str; 2] = ["party_level", "party_size"];
@@ -25,12 +27,21 @@ pub(crate) fn check_objects(
                 error(format!("text key '{key}' is not defined in any language"));
             }
         }
+        let has_item = |id: &str| items.contains_key(id);
         for interaction in &kind.interactions {
             for requirement in &interaction.requires {
-                check_requirement(requirement, items, data, &mut error);
+                check_requirement(requirement, &has_item, &data.rules, &mut error);
             }
             for effect in &interaction.effects {
-                check_effect(effect, items, &mut error);
+                check_effect(effect, &has_item, &mut error);
+            }
+        }
+        for hook in &kind.hooks {
+            for requirement in &hook.requires {
+                check_requirement(requirement, &has_item, &data.rules, &mut error);
+            }
+            for effect in hook.then.iter().filter_map(HookEffect::as_object) {
+                check_effect(&effect, &has_item, &mut error);
             }
         }
     }
@@ -43,18 +54,18 @@ pub(crate) fn check_objects(
     }
 }
 
-fn check_requirement(
+pub(crate) fn check_requirement(
     requirement: &Requirement,
-    items: &Files<Item>,
-    data: &Data,
+    has_item: &dyn Fn(&str) -> bool,
+    rules: &Rules,
     error: &mut impl FnMut(String),
 ) {
     match requirement {
-        Requirement::Item { id, .. } if !items.contains_key(id) => {
+        Requirement::Item { id, .. } if !has_item(id) => {
             error(format!("item '{id}' is not defined by any loaded pack"));
         }
         Requirement::Flag { name, .. } => check_flag(name, error),
-        Requirement::Rule { slot } => match data.rules.slot(slot) {
+        Requirement::Rule { slot } => match rules.slot(slot) {
             None => error(format!("rule '{slot}' is not a rules slot")),
             Some(found) => {
                 for input in found.inputs() {
@@ -71,9 +82,13 @@ fn check_requirement(
     }
 }
 
-fn check_effect(effect: &Effect, items: &Files<Item>, error: &mut impl FnMut(String)) {
+pub(crate) fn check_effect(
+    effect: &Effect,
+    has_item: &dyn Fn(&str) -> bool,
+    error: &mut impl FnMut(String),
+) {
     match effect {
-        Effect::GiveItem { id, .. } if !items.contains_key(id) => {
+        Effect::GiveItem { id, .. } if !has_item(id) => {
             error(format!("item '{id}' is not defined by any loaded pack"));
         }
         Effect::SetFlag { name, .. } => check_flag(name, error),
@@ -100,14 +115,31 @@ fn text_keys(kind: &ObjectKind) -> impl Iterator<Item = &str> {
             .chain(it.failure.as_deref())
             .chain(messages)
     });
+    let hooked = kind
+        .hooks
+        .iter()
+        .flat_map(|h| h.then.iter().filter_map(HookEffect::text_key));
     core::iter::once(kind.name.as_str())
         .chain(per_interaction)
         .chain(kind.lore.as_ref().map(|l| l.text.as_str()))
+        .chain(hooked)
 }
 
-/// Every flag a kind names, in requirements and effects.
+/// Every flag a kind names, in the requirements and effects of its interactions, then of its
+/// hooks.
 fn flags(kind: &ObjectKind) -> impl Iterator<Item = &str> {
-    kind.interactions.iter().flat_map(|it| {
+    let hooked = kind.hooks.iter().flat_map(|hook| {
+        let required = hook.requires.iter().filter_map(|r| match r {
+            Requirement::Flag { name, .. } => Some(name.as_str()),
+            _ => None,
+        });
+        let set = hook.then.iter().filter_map(|e| match e {
+            HookEffect::SetFlag { name, .. } => Some(name.as_str()),
+            _ => None,
+        });
+        required.chain(set)
+    });
+    let interactions = kind.interactions.iter().flat_map(|it| {
         let required = it.requires.iter().filter_map(|r| match r {
             Requirement::Flag { name, .. } => Some(name.as_str()),
             _ => None,
@@ -117,5 +149,6 @@ fn flags(kind: &ObjectKind) -> impl Iterator<Item = &str> {
             _ => None,
         });
         required.chain(set)
-    })
+    });
+    interactions.chain(hooked)
 }

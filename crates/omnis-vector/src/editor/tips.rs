@@ -199,6 +199,9 @@ pub fn field(kind: &FormKind, list: Option<&str>, label: &str) -> Option<&'stati
         (FormKind::Object, None, "lore once") => {
             "Ticked, its lore is told on the first search that meets it and never again."
         }
+        (FormKind::Object, None, "hooks") => {
+            "What it does when something is done to it, as a list of hooks in the pack's text form. Empty is none."
+        }
         (FormKind::Object | FormKind::Ground, Some(_), "item") => {
             "The id of an item of the loaded packs, like base:item:torch."
         }

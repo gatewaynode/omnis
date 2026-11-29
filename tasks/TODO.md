@@ -1365,7 +1365,16 @@ the documentation alone.
     Sub-plan approved 2026-11-28: `tasks/plans/hooks-on-things.md`. The owner's answers: hooks on
     things and bare cells; a trap's harm as its author chooses (whom, and what a save does); a
     member felled by a trap rolls death saves at once, all down is defeat.
-    - [ ] 5.1 Data: `hook.rs`, the three declarations (kind, placement, cell), resolve, load checks.
+    - [x] 5.1 Data (2026-11-28): `omnis-data/src/hook.rs` (`Hook`, `Phase`, `HookOn`, `HookEffect`,
+          `Raise`, `Rewrite`, `Whom`, `Saved`, `CellHook`, `Owner`, `problems`, `validate`);
+          `ObjectKind.hooks`, `Placement.hooks` (kept on `ResolvedPlacement`), `MapDef.hooks` to
+          `MapData.hooks` by cell; what a map's hook names is checked in `placement::hook_refs`
+          (a flag must be declared or named by a kind: maps resolve after the flags are numbered).
+          Fixtures: `tests/packs-bad/bad-hooks` (39 errors pinned) and the sound
+          `omnis-sim/tests/packs/hooked`. The editor's object form carries a placement's hooks as
+          one RON text field (`editor/hook_text.rs`), brought forward from 5.6 so an edit cannot
+          drop them. 34 mutants, 32 caught at first, one more after a test; the last is the
+          65,536 cap, untested like lore's. No behaviour yet.
     - [ ] 5.2 Before: `Subscriber::Hook`, who hears what, `judge`, `Rejection::Hook`, the asks at
           use, enter and door, `Rewrite(Enter)`, `World::step_refused`. Fixtures: ward, slide.
     - [ ] 5.3 During and After: effects, `once`, `Hooked`, `HookFired`, `Raise`. Must kill the two

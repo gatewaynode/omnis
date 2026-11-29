@@ -7,5 +7,5 @@ the seal, comments included, so even a comment there moves the hash. A deliberat
 in the same commit (`cargo test -p omnis-sim rebaseline -- --ignored`) and records the fingerprints in
 `tasks/knowledge/verification.md`. The owner's world under `packs/` is never a test's.
 
-The others (`ahead`, `chain/v1`, `chain/v3`, `heights`, `levels`, `objects`) are the engine's own fixtures, each
+The others (`ahead`, `chain/v1`, `chain/v3`, `heights`, `hooked`, `levels`, `objects`) are the engine's own fixtures, each
 depending on `base` and `test` for the tilesets, loaded by the helpers in each crate's `tests/common`.

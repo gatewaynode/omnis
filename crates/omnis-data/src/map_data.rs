@@ -72,6 +72,8 @@ pub struct MapData {
     pub ground: BTreeMap<(Level, u16, u16), Pile>,
     /// Lore written on cells, by cell, in file order.
     pub lore: BTreeMap<(Level, u16, u16), Vec<CellLore>>,
+    /// Hooks on bare cells, by cell, in file order.
+    pub hooks: BTreeMap<(Level, u16, u16), Vec<crate::hook::Hook>>,
 }
 
 impl MapData {
@@ -571,6 +573,7 @@ pub(crate) fn resolve_one(
     let lookup = placement::Lookup {
         registry: &data.registry,
         kinds: &data.objects,
+        rules: &data.rules,
     };
     let placed = placement::resolve(def, levels, &lookup, file, errors);
     placement::check_beings(def, levels, &encounters, &data.monsters, file, errors);
@@ -602,6 +605,7 @@ pub(crate) fn resolve_one(
             object_cells: placed.object_cells,
             ground: placed.ground,
             lore: placed.lore,
+            hooks: placed.hooks,
         },
         centres,
     })

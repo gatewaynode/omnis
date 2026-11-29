@@ -9,6 +9,7 @@ mod portal;
 mod props;
 
 use super::form::{self, At, Change, Form, FormKind, List, Value};
+use super::hook_text::{HOOKS_MAX, hooks_of, hooks_text};
 use fields::{
     CLIMB_MAX, COUNT_MAX, CREATURES_MAX, DC_MAX, DISPOSITIONS, HIDDEN_MAX, ID_MAX, ITEMS_MAX,
     JOINS, LEVEL_SPAN, NOTE_LINES, PER_MILLE, RESTS, STEP_MINUTES_MAX, WEIGHT_MAX, among,
@@ -523,6 +524,7 @@ impl Form {
                         dc: (dc > 0).then_some(dc),
                         once: self.flag_of("lore once"),
                     }),
+                    hooks: hooks_of(self.text_of("hooks"))?,
                 })
             }
             FormKind::Ground => Place::Ground(GroundDef {
@@ -917,6 +919,11 @@ fn object(
                 DC_MAX,
             ),
             form::flag("lore once", lore.is_some_and(|l| l.once)),
+            form::text(
+                "hooks",
+                &was.map_or_else(String::new, |o| hooks_text(&o.hooks)),
+                HOOKS_MAX,
+            ),
         ],
         vec![pair_list("Contents", "item", ITEMS_MAX, form::MAX_ROWS)],
     );
