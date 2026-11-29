@@ -1362,6 +1362,19 @@ the documentation alone.
         passed beside the events through the writers and their callers.
   - [ ] 5. Hooks on things: the data shape, the loader's checks, traps, plates, linked objects; the
         client's collision mirror reads hooked cells. Owner's try.
+    Sub-plan approved 2026-11-28: `tasks/plans/hooks-on-things.md`. The owner's answers: hooks on
+    things and bare cells; a trap's harm as its author chooses (whom, and what a save does); a
+    member felled by a trap rolls death saves at once, all down is defeat.
+    - [ ] 5.1 Data: `hook.rs`, the three declarations (kind, placement, cell), resolve, load checks.
+    - [ ] 5.2 Before: `Subscriber::Hook`, who hears what, `judge`, `Rejection::Hook`, the asks at
+          use, enter and door, `Rewrite(Enter)`, `World::step_refused`. Fixtures: ward, slide.
+    - [ ] 5.3 During and After: effects, `once`, `Hooked`, `HookFired`, `Raise`. Must kill the two
+          mutants on `raise::after` that survive today. Fixtures: plates, lever to gate.
+    - [ ] 5.4 Harm: saves, damage, death saves at once, `Hurt`, `PartyFell`. Fixture: trapped chest,
+          a hidden plate that can be found and disarmed.
+    - [ ] 5.5 Client, play: collision mirror, refusal text, log lines, defeat after `PartyFell`.
+    - [ ] 5.6 Client, editor and MCP: the cell hook's form and tools, the placement's hooks field.
+    - [ ] 5.7 Documents, the QA yard, `tasks/acceptance/hooks.md`, continuity. Owner's try.
   - [ ] 6. Noticing names the member; the reticle leaves the mouse for it. Owner's try.
   - [ ] 7. Character hooks: items, conditions and features hook their bearer.
   - [ ] 8. Combat on the same hooks: reactions and the monsters' shield become one before-ask.

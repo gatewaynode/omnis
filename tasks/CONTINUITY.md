@@ -1,5 +1,17 @@
 # Continuity notes
 
+**2026-11-28, night.** **Step 4 of the universal hooks is done** (`cc3379b8` noticed, `c164b9c2` deeds
+raised on the bus, `80cc68a6` the journal check, the ceiling and the cost). **Step 5 is planned and
+approved: `tasks/plans/hooks-on-things.md`, seven sub-steps in `tasks/TODO.md` (5.1 to 5.7).** Read
+that plan first. The owner's answers: hooks on things and bare cells (the bare cell costs an editor
+form, about 30 touch points mirroring lore); a trap's harm as its author chooses; death saves at once
+for a member felled by a trap, all down is defeat (`Event::PartyFell`). Facts the survey found: the
+editor's placement form builds a full struct literal (`omnis-vector/src/editor/forms.rs:506`), so a
+new `Placement` field is dropped on edit unless the form carries it; kinds are edited as RON text
+only; a refused step shows nothing today (`bind.rs:159`); `collide.rs::blocks` is held to the engine
+by `tests/agreement.rs` on every edge; the MCP editor schemas forbid unknown fields
+(`omnis-mcp/src/editor_schema.rs`); nothing hurts the party outside a fight today.
+
 **2026-11-28, later.** **Universal hooks and the actions on the bus: step 3 is done, step 4 is under way.**
 Read `tasks/plans/universal-hooks.md`, `tasks/plans/actions-on-the-bus.md` and step 4's sub-items in
 `tasks/TODO.md` before going on. The standard controls' try by the owner is still open (see the next
