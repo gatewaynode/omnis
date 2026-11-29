@@ -330,13 +330,14 @@ and places by `Place` (§4); lists are in marching or list order.
 | `told(&Event)` | `bool`: whether the character save keeps the event in the party's log: all but `Visible`, `EncounterCheck` and `TimeAdvanced`, the view and the dice of each step, which no full log tells | none |
 | `journal_len(&World)` | `usize`: how many interactions (commands that changed what the world holds) the journal has since the world's base: what a load lays over the bases (PRD D28). Moving, turning and what changes only the party add none | none |
 | `step_lands(&World, &Data, Direction)` | `Option<Position>`: where a step would leave the party (through a portal, a stair or a hole, at its far end); a Tier 1 `Position` with its `MapId` | none |
+| `step_refused(&World, &Data, MapId, Level, (x, y), Facing)` | `Option<Rejection>`: why a hook would refuse a step from that cell toward that side (`Rejection::Hook`), if one would; the engine's own ask, for a client that moves the party's picture before it sends the step | none |
 | `site_ahead(&World, &Data, Direction)` | `Option<ServiceId>`: the service a step would enter (a registry number) | none |
 | `door_open(&World, MapId, Level, x, y, Facing)` | `bool`: whether that door is open in the world (not the party's knowledge); `false` for an edge without a door or a map not loaded. For a client that draws a map or predicts a step | none |
 | `objects_on_level(&World, &Data, MapId, Level)` | `(Vec<SeenObject>, Vec<PileView>)`: every object and pile on that level as the viewport would show them from anywhere (removed objects left out, hidden ones until found); objects in file order, piles north to south. For a client that draws a whole level | none |
 | `piles_in_reach(&World, &Data)` | `Vec<PileView>`: the piles `PickUp` takes from, each where it lies: the one on the party's cell, then the one in the cell it faces across an open edge. What `objects.get`'s `ground` adds up. For a client that lets a drawn pile be picked | none (`objects.get` gives the items) |
 | `beings_on_level(&World, &Data, MapId, Level)` | `Vec<BeingView>`: every group standing on that level as the viewport would show it from anywhere (not once beaten for good, nor while met), in file order. For a client that draws a whole level | none |
 
-`automap`, `map_text`, `door_open`, `objects_on_level`, `beings_on_level`, `step_lands` and `site_ahead` are Tier 1 only and keep registry numbers;
+`automap`, `map_text`, `door_open`, `objects_on_level`, `beings_on_level`, `step_lands`, `step_refused` and `site_ahead` are Tier 1 only and keep registry numbers;
 the ops answer with string ids.
 
 `split(&World, &Data) -> Split` and `join(Split, &Data, force) -> Result<World, JoinError>` (Tier 1, pure, registry
@@ -1142,7 +1143,7 @@ Tier 2 does not carry them yet (§14).
 
 ## 10. Rejections and errors
 
-`Rejection` (83 variants) is a rule refusal; the world is unchanged. Over Tier 2 it arrives as
+`Rejection` (84 variants) is a rule refusal; the world is unchanged. Over Tier 2 it arrives as
 `{"kind":"Rejected","rejection": ...}`, in `Reply::Script.rejected`, or inside a view
 (`refusal`, `blocked`, `bonus`, `long_refusal`). A rejection names members by `CharacterId`
 (`member`), definitions by string id (`spell`, `item`, `feature`, `id`) and a stack by
@@ -1221,6 +1222,7 @@ Tier 2 does not carry them yet (§14).
 | `NotInObject` | `item` | `TakeOut`: the container holds none of it. |
 | `PileFull` | | `Drop`: the cell's pile holds 32 kinds, none of them this one. |
 | `NotFromThere` | | `Stash`, `Destroy`: `from` names a kit or the stores; they take from the ground within reach or an open container only. |
+| `Hook` | `object` (the thing whose hook it is; null for a bare cell's), `hook` (its id in its owner), `key` (the text key of its reason) | `Step`, `Act`, `Interact`, `Door`, `Cast` of a hand at a door or a thing: a hook a pack declares before the thing is done refused it. Nothing changed, no time passed, nothing was rolled. |
 | `NoActionLeft` | | The turn's action is spent. |
 | `NoBonusActionLeft` | | The turn's bonus action is spent. |
 | `ReactionOnly` | | That costs a reaction; only a declared reaction pays for it. |
@@ -1304,7 +1306,7 @@ As of protocol 2:
   left as written, and no op takes the arguments to fill them. A text key reports no supplying
   pack, and a `rules.set` hot swap is not marked in a rule's `origin`. `refers_to` reads every loaded
   definition once per call.
-- **Tier 1 reads without an op**: `flags`, `flag_scope`, `journal_len`, `archive_len`, `history`, `told`, `split_report`, `split`, `join`, `step_lands`, `site_ahead`, `door_open`, `door_broken`, `door_collapsed`, `door_damage`, `door_scars`, `damage_degree`, `objects_on_level`. `here` is reachable only
+- **Tier 1 reads without an op**: `flags`, `flag_scope`, `journal_len`, `archive_len`, `history`, `told`, `split_report`, `split`, `join`, `step_lands`, `step_refused`, `site_ahead`, `door_open`, `door_broken`, `door_collapsed`, `door_damage`, `door_scars`, `damage_degree`, `objects_on_level`. `here` is reachable only
   inside `game.status`, which also serializes the world for its fingerprint.
 - **No push.** Clients poll (`events.tail`); events from a command go to whoever sent it. After
   `save.read` the log holds the saved events a full log tells (`told`), not `Visible`,
@@ -1335,6 +1337,13 @@ As of protocol 2:
 ### Additions within protocol 2
 
 Additive (§13), so `PROTOCOL` stays 2:
+
+- 2026-11-29 (universal hooks, step 5.2): a pack's hook may answer before a thing is done.
+  `Rejection::Hook { object, hook, key }` (84 rejections) refuses a `Step`, an `Act`, an `Interact`,
+  a `Door` or a hand cast at a door or a thing; a step whose landing a hook rewrites tells a second
+  `Moved`, as through a portal. `step_lands` is `None` for a step a hook refuses and gives the
+  rewritten landing; Tier 1 gains `step_refused`. `bus::Subscriber` gains `Hook(HookRef)`, never
+  saved; the new `omnis_sim::hooks` (`HookRef`, `HookOwner`, `listening`, `step_refused`).
 
 - 2026-11-28 (actions on the bus, deeds on the bus): `bus::Topic` gains `Map`, `Cell`, `Edge`, `Kind`,
   `Thing`, `Member` and is no longer `Copy` or `Hash` (a thing is named by its placement's id);

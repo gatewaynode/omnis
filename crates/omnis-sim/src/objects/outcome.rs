@@ -95,7 +95,7 @@ pub(super) fn resolve(
 }
 
 /// A requirement that needs no die: refuse when it does not hold.
-pub(super) fn gate(
+pub(crate) fn gate(
     world: &World,
     data: &Data,
     requirement: &Requirement,

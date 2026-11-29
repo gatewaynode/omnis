@@ -54,6 +54,10 @@ pub enum Subscriber {
     Reconcile,
     /// Declared reactions answer a combat trigger (§4.7).
     Reactions,
+    /// A hook a pack declares on a thing or a cell (`hooks.rs`). Worked out from the data each
+    /// time a signal is raised or asked about, and never saved.
+    #[serde(skip)]
+    Hook(crate::hooks::HookRef),
 }
 
 /// What happened.

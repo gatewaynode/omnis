@@ -105,7 +105,7 @@ impl Host for After<'_> {
         match to {
             // Time reconciles on a region entered and reactions answer a fight's moments, each
             // through its own host; a deed is nothing to either.
-            Subscriber::Reconcile | Subscriber::Reactions => {}
+            Subscriber::Reconcile | Subscriber::Reactions | Subscriber::Hook(_) => {}
         }
     }
 

@@ -53,6 +53,7 @@ pub(crate) fn check<'d>(
             if crate::apply::door_broken(world, at) {
                 return Err(Rejection::Broken);
             }
+            crate::hooks::before_door(world, data, at)?;
             Ok(Hand::Door(at))
         }
         Target::Object { object } => {

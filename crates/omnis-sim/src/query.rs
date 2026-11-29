@@ -338,6 +338,7 @@ pub fn path(world: &World, path: &str) -> Option<String> {
 pub fn step_lands(world: &World, data: &Data, direction: Direction) -> Option<Position> {
     crate::apply::landing(world, data, direction)
         .ok()
+        .and_then(|landing| landing.asked(world, data).ok())
         .map(crate::apply::Landing::end)
 }
 

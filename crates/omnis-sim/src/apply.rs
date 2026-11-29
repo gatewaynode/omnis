@@ -244,7 +244,7 @@ fn step(
 ) -> Result<(), Rejection> {
     let from = world.position;
     let facing = from.facing.toward(direction);
-    if !r#move(world, data, direction, events) {
+    if !r#move(world, data, direction, events)? {
         return Ok(());
     }
     arrive(world, data, from, facing, events)
@@ -262,7 +262,7 @@ fn step_out(
     let from = world.position;
     let facing = from.facing.toward(direction);
     let at = events.len();
-    if !r#move(world, data, direction, events) {
+    if !r#move(world, data, direction, events)? {
         return Ok(());
     }
     events.insert(
@@ -307,6 +307,23 @@ impl Landing {
     /// Where the party ends up.
     pub(crate) fn end(self) -> Position {
         self.through.unwrap_or(self.to)
+    }
+
+    /// The landing after the hooks that hear the step were asked: as it was, or carried on to
+    /// the cell a hook put in its place, as through a portal.
+    ///
+    /// # Errors
+    /// A hook refused the step.
+    pub(crate) fn asked(self, world: &World, data: &Data) -> Result<Landing, Rejection> {
+        let to = crate::hooks::before_enter(world, data, self.to)?;
+        Ok(if to == self.to {
+            self
+        } else {
+            Landing {
+                through: Some(to),
+                ..self
+            }
+        })
     }
 }
 
@@ -430,13 +447,21 @@ pub(crate) fn climb_to(data: &Data, from: Position, way: Vertical) -> Option<Pos
 
 /// The move itself: the landing, its minutes, the visits, a portal. Whether the party ended up
 /// somewhere.
-fn r#move(world: &mut World, data: &Data, direction: Direction, events: &mut Told) -> bool {
+///
+/// # Errors
+/// A hook refused the step.
+fn r#move(
+    world: &mut World,
+    data: &Data,
+    direction: Direction,
+    events: &mut Told,
+) -> Result<bool, Rejection> {
     let from = world.position;
     let landing = match landing(world, data, direction) {
-        Ok(landing) => landing,
+        Ok(landing) => landing.asked(world, data)?,
         Err(reason) => {
             events.push(Event::Blocked { reason });
-            return false;
+            return Ok(false);
         }
     };
     go(world, data, landing.to, events);
@@ -448,7 +473,7 @@ fn r#move(world: &mut World, data: &Data, direction: Direction, events: &mut Tol
         know_portals_beside(world, data);
         time::moved(world, data, from.map, events);
     }
-    true
+    Ok(true)
 }
 
 /// The party steps to `to` (where it came from, facing away): the move, its minutes, the
@@ -556,6 +581,7 @@ fn door(world: &mut World, data: &Data, events: &mut Told) -> Result<(), Rejecti
     if faced_broken(world) {
         return Err(Rejection::Broken);
     }
+    crate::hooks::before_door(world, data, world.position)?;
     toggle_door(world, data, world.position, events);
     advance(world, data, INTERACT_MINUTES, events);
     Ok(())

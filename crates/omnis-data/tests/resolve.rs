@@ -380,7 +380,10 @@ fn hooks_resolve_with_their_kind_their_placement_and_their_cell() {
     assert_eq!(
         cells,
         [
-            ((ground, 1, 0), vec!["slide".to_owned(), "plate".to_owned()]),
+            (
+                (ground, 1, 0),
+                vec!["slide".to_owned(), "plate".to_owned(), "barred".to_owned()],
+            ),
             ((ground, 2, 0), vec!["ward".to_owned()]),
         ]
     );

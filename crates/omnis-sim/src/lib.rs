@@ -33,6 +33,7 @@ pub mod effects;
 pub mod encounter;
 pub mod event;
 pub mod ground;
+pub mod hooks;
 pub mod items;
 pub mod journal;
 pub mod log;

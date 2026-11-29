@@ -10,11 +10,14 @@
             (id: "opens", on: Use(Pull), phase: After, then: [Raise(Door(x: 0, y: 0, facing: East, open: true))]),
             (id: "pulls", on: Use(Pull), phase: After, then: [Raise(Use(thing: "other", verb: Pull)), Raise(SetState(thing: "other", state: "down"))]),
         ]),
-        (id: "other", kind: "hooked:object:post", x: 2, y: 0, pos: (3, 3)),
+        (id: "other", kind: "hooked:object:post", x: 2, y: 0, pos: (3, 3), hooks: [
+            (id: "guard", on: Enter, phase: Before, when_state: Some("down"), then: [Refuse("hooked:text:guarded")]),
+        ]),
     ],
     hooks: [
         (x: 2, y: 0, hook: (id: "ward", on: Enter, phase: Before, requires: [Flag(name: "hooked:flag:pressed", min: 1)], then: [Refuse("hooked:text:warded")])),
         (x: 1, y: 0, hook: (id: "slide", on: Enter, phase: Before, then: [Rewrite(Enter(x: 0, y: 0))])),
         (x: 1, y: 0, hook: (id: "plate", on: Enter, phase: After, then: [SetFlag(name: "hooked:flag:pressed", value: 1), Message("hooked:text:click")], once: true)),
+        (x: 1, y: 0, hook: (id: "barred", on: Door, phase: Before, requires: [Flag(name: "hooked:flag:pressed", min: 2)], then: [Refuse("hooked:text:barred")])),
     ],
 )

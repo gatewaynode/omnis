@@ -115,7 +115,7 @@ pub(crate) fn admit(
     for requirement in &interaction.requires {
         outcome::gate(world, data, requirement, roller)?;
     }
-    Ok(())
+    crate::hooks::before_use(world, data, placement, interaction.verb, index)
 }
 
 /// The interactions a kind offers in `state`, with their indices in the kind.

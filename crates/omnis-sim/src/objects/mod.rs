@@ -14,6 +14,7 @@ pub(crate) use container::{put_in, take as take_from_container, take_out};
 pub use knowledge::Knowledge;
 pub(crate) use notice::search;
 pub(crate) use outcome::check_of;
+pub(crate) use outcome::gate;
 
 use crate::world::{MapState, World};
 use alloc::collections::BTreeSet;

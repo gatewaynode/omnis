@@ -60,7 +60,7 @@ variants!(Rejection, REJECTIONS, rejection_name:
     NotABonusAction NeedsPreparation NoSuchFeature NoUsesLeft WrongChoice Tactics CannotReact
     NoSuchEntry Rule NoSuchObject VerbRefused ChooseVerb NoDoor NotOnGround NotInObject PileFull NotFromThere
     NoSuchBeing CannotBeDamaged Broken NothingToClear
-    NothingToRepair Buried TooLarge NeedsTool NeedsSupplies);
+    NothingToRepair Buried TooLarge NeedsTool NeedsSupplies Hook);
 
 variants!(OpError, ERROR_KINDS, error_kind:
     Rejected UnknownMap UnknownSlot UnknownId TooLong TooMany HostOnly NoEncounter NoService
@@ -339,7 +339,7 @@ fn the_api_document_names_every_op_reply_error_command_event_and_rejection() {
         (COMMANDS.len(), "`Command` (19 variants)"),
         (DEV_COMMANDS.len(), "`DevCommand` (16 variants"),
         (EVENTS.len(), "`Event` has 89 variants"),
-        (REJECTIONS.len(), "`Rejection` (83 variants)"),
+        (REJECTIONS.len(), "`Rejection` (84 variants)"),
         (ERROR_KINDS.len(), "`OpError` (12 kinds)"),
         (OPS.len(), "49 ops."),
     ] {
@@ -402,7 +402,7 @@ fn the_architecture_the_readme_and_the_code_map_state_the_code_s_counts() {
             &architecture,
             "ARCHITECTURE.md",
             REJECTIONS.len(),
-            "A `Rejection` (83 variants",
+            "A `Rejection` (84 variants",
         ),
         (
             &readme,

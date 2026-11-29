@@ -28,6 +28,7 @@ mod flags;
 mod fold;
 mod ground;
 mod history;
+mod hooks;
 mod items;
 mod journal;
 mod ledger;

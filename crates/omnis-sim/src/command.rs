@@ -497,6 +497,16 @@ pub enum Rejection {
     /// `Stash` or `Destroy` named a kit or the stores: they take from the ground within reach
     /// or an open container only.
     NotFromThere,
+    /// A hook of a thing or of a cell refused it before it was done (universal hooks, step 5):
+    /// nothing changed, no time passed and nothing was rolled.
+    Hook {
+        /// The thing whose hook it is; none for a bare cell's.
+        object: Option<String>,
+        /// The hook's id in its owner.
+        hook: String,
+        /// The text key of its reason.
+        key: String,
+    },
 }
 
 impl core::fmt::Display for Rejection {
@@ -591,6 +601,7 @@ impl Rejection {
                 f.write_str("only the ground or an open container can be taken from that way")
             }
             Rejection::Rule(e) => write!(f, "rule error: {e}"),
+            Rejection::Hook { key, .. } => write!(f, "it is refused: {key}"),
             _ => return None,
         })
     }

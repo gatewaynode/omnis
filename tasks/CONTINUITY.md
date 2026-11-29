@@ -1,5 +1,17 @@
 # Continuity notes
 
+**2026-11-29.** **Step 5.2 of the universal hooks is built** (before-hooks refuse or rewrite: `omnis-sim/src/hooks.rs`,
+`tests/hooks.rs` on the `hooked` fixture pack; `Rejection::Hook { object, hook, key }` makes 84). Next is
+**5.3** (During and After: effects, `once` in `ObjectState.hooked`/`MapState.hooked`, `Act::Hooked`,
+`Event::HookFired`/`HookRefused`, `Raise`, `Change::CellHook`): `raise::After::subscribers` must add
+`hooks::listening(..)` as `hooks::Before` does, `raise::after` must not return early on an empty bus when
+the map has hooks, and `raise::hearers` must count them; the two delivery mutants on `raise::after` must die.
+Still to decide in 5.3 and say: refuse a rolled `Skill`/`Ability` requirement on every hook (today the
+loader refuses it only before; `objects::gate` passes one unrolled). Known and said: a climb, a portal's
+far end and a retreat are not asked; there is no "unless" requirement; a broken or removed thing's hooks
+are silent; a slide is two `Moved` (the cell, then on), its portal replaced. The yard gets its hooked
+things at 5.7; the client (collision via `api::step_refused`, the refusal's text) is 5.5.
+
 **2026-11-28, night.** **Step 4 of the universal hooks is done** (`cc3379b8` noticed, `c164b9c2` deeds
 raised on the bus, `80cc68a6` the journal check, the ceiling and the cost). **Step 5 is planned and
 approved (5.1, the data shape and load checks, is built; next is 5.2, the before-asks): `tasks/plans/hooks-on-things.md`, seven sub-steps in `tasks/TODO.md` (5.1 to 5.7).** Read

@@ -110,6 +110,12 @@ old saves only).
   `raise.rs::After` (a command's deeds, raised by `raise::after` from `apply::run` before the look;
   `within`, `chain`, `hearers`; step 5 adds a pack's hooks to its `subscribers` and its `deliver`).
   Tests `tests/raise.rs`.
+- Hooks: `hooks.rs` (`HookRef { map, owner, index }`, `HookOwner { Thing(row), Kind(row), Cell }`,
+  `listening(data, topic, of)` = the data's hooks on a topic, never saved; the host `Before` asks
+  with nothing changed: `before_use` from `objects/act.rs::admit`, `before_enter` through
+  `apply::Landing::asked` in `r#move` and `query::step_lands`, `before_door` from `apply::door` and
+  the hand's `utility::check`; `step_refused` for a client). A refusal is `Rejection::Hook`.
+  Tests `tests/hooks.rs` on `tests/packs/hooked`.
 - World: `world.rs` (`World`, `Settings { save_rule, permadeath, devtools }`, `Automap`,
   `Known`, `layer::{TERRAIN 1, STRUCTURE 2, VISITED 4, REMOTE 8}`, layer-aware `record`),
   `party.rs` (`heal`, `bury`), `visibility.rs` (`depth`, `cone`, `ray`), `query.rs`, `view.rs`,

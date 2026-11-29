@@ -136,7 +136,7 @@ impl Host for Sim<'_> {
                 reconcile_party(self.world, self.data, *region, self.events);
             }
             // Reactions answer in a fight, through the fight's own host.
-            (Subscriber::Reactions, _)
+            (Subscriber::Reactions | Subscriber::Hook(_), _)
             | (Subscriber::Reconcile, Signal::Battle(_) | Signal::Deed { .. }) => {}
         }
     }

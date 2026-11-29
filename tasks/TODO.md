@@ -1375,8 +1375,13 @@ the documentation alone.
           one RON text field (`editor/hook_text.rs`), brought forward from 5.6 so an edit cannot
           drop them. 34 mutants, 32 caught at first, one more after a test; the last is the
           65,536 cap, untested like lore's. No behaviour yet.
-    - [ ] 5.2 Before: `Subscriber::Hook`, who hears what, `judge`, `Rejection::Hook`, the asks at
-          use, enter and door, `Rewrite(Enter)`, `World::step_refused`. Fixtures: ward, slide.
+    - [x] 5.2 (2026-11-29) Before: `Subscriber::Hook`, who hears what, `judge`, `Rejection::Hook`, the asks at
+          use, enter and door, `Rewrite(Enter)`, `api::step_refused`. Fixtures in the `hooked` pack
+          (ward, slide, stuck post, guard, barred door), not the yard: the yard's come with 5.7.
+          Review: 7 tests in `tests/hooks.rs`, 21 mutants, 20 caught (the one left is a second
+          check of what `listening` already decides). Not asked: a climb, a portal's far end, a
+          retreat, a repair that hangs a door shut. No way yet to say "unless" (refuse unless the
+          key is carried): a hook answers when its requirements hold.
     - [ ] 5.3 During and After: effects, `once`, `Hooked`, `HookFired`, `Raise`. Must kill the two
           mutants on `raise::after` that survive today. Fixtures: plates, lever to gate.
     - [ ] 5.4 Harm: saves, damage, death saves at once, `Hurt`, `PartyFell`. Fixture: trapped chest,

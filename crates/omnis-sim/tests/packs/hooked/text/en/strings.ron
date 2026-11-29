@@ -6,6 +6,8 @@
         "hooked:text:region": "Region",
         "hooked:text:stuck": "It will not move again.",
         "hooked:text:warded": "A ward holds you back.",
+        "hooked:text:guarded": "The fallen post bars the way.",
+        "hooked:text:barred": "The gate is held fast.",
         "hooked:text:click": "Something clicks underfoot.",
     },
 )
