@@ -1,16 +1,54 @@
 # Continuity notes
 
-**2026-11-29.** **Step 5.2 of the universal hooks is built** (before-hooks refuse or rewrite: `omnis-sim/src/hooks.rs`,
-`tests/hooks.rs` on the `hooked` fixture pack; `Rejection::Hook { object, hook, key }` makes 84). Next is
-**5.3** (During and After: effects, `once` in `ObjectState.hooked`/`MapState.hooked`, `Act::Hooked`,
-`Event::HookFired`/`HookRefused`, `Raise`, `Change::CellHook`): `raise::After::subscribers` must add
-`hooks::listening(..)` as `hooks::Before` does, `raise::after` must not return early on an empty bus when
-the map has hooks, and `raise::hearers` must count them; the two delivery mutants on `raise::after` must die.
-Still to decide in 5.3 and say: refuse a rolled `Skill`/`Ability` requirement on every hook (today the
-loader refuses it only before; `objects::gate` passes one unrolled). Known and said: a climb, a portal's
-far end and a retreat are not asked; there is no "unless" requirement; a broken or removed thing's hooks
-are silent; a slide is two `Moved` (the cell, then on), its portal replaced. The yard gets its hooked
-things at 5.7; the client (collision via `api::step_refused`, the refusal's text) is 5.5.
+**2026-11-29, before a compact.** The owner asked to compact and **pick up 5.3 after the catchup**.
+Tree clean, nothing pushed. Last commit `f17cd13a` (step 5.2; gate 1666 passed, 19 ignored).
+Counts: 19 commands, 89 events, **84 rejections**, SAVE_SCHEMA 9, protocol 2.
+
+**What 5.2 built** (`omnis-sim/src/hooks.rs`, `tests/hooks.rs` on `tests/packs/hooked`, resealed 0.1.1):
+`bus::Subscriber::Hook(HookRef)` (`#[serde(skip)]`, never saved), `HookRef { map, owner, index }`,
+`HookOwner { Thing(row), Kind(row), Cell(level, x, y) }`; `hooks::listening(data, topic, of)` lists the
+data's hooks on a topic (a thing's `Use` hooks on `Thing`, its kind's on `Kind`, on `Cell` the cell's own
+then the `Enter`/`Door` hooks of things standing there, on `Edge` both cells); `find`, `answers` (own
+thing or cell, not removed, not broken, `when_state`, `objects::gate` on each requirement); host
+`Before` (`judge`: `Refuse` gives `Rejection::Hook { object, hook, key }`, `Rewrite(Enter)` another
+`Enter` deed); `before_use` (from `objects/act.rs::admit`), `before_enter` (through
+`apply::Landing::asked`, used by `r#move`, now `Result<bool, Rejection>`, and `query::step_lands`),
+`before_door` (`apply::door`, the hand's `utility::check`), `api::step_refused`.
+The fixture row: 4 cells, start (3,0,West), door between x=0 and x=1; `post` at x=3 (placement hooks
+`opens`, `pulls`, both After with `Raise`), `other` at x=2 (`guard`: Enter, Before, when down); kind
+`post` hook `stuck` (Use(Pull), Before, when down); cell hooks: (2,0) `ward` (flag `hooked:flag:pressed`
+>= 1), (1,0) `slide` (Rewrite to (0,0)), `plate` (Enter, After, once: SetFlag pressed 1 + Message),
+`barred` (Door, Before, flag >= 2). Tests need `Settings { devtools: true }` for `DevCommand::SetFlag`.
+The mutation runner for 5.2 is `mut52.py` in the scratchpad (baseline asserted first); write 5.3's the
+same way.
+
+**Next: 5.3, During and After** (`tasks/plans/hooks-on-things.md`, step 3). To build, red tests first:
+- `raise::After::subscribers` adds `hooks::listening(..)` as `Before` does; `raise::after` returns early
+  on an empty bus today and `raise::hearers` reads only the saved bus: both must count the data's hooks
+  (keep a deed nobody hears cheap; re-run `tests/measure/snapshot.rs::deeds_cost` and the ceiling test
+  in `tests/raise.rs`). **The two delivery mutants on `raise::after` (remove the `continue`; remove the
+  drain) must die.**
+- During: run for each deed in `raise::after` before its drain, directly. After: `Host::deliver` on the
+  drain; what it raises is queued one deeper (depth 4, 64 signals, `SignalsDropped`).
+- Effects: the object effects through `HookEffect::as_object()` and `objects/outcome.rs::effect_of`;
+  `Raise(SetState | Door | Use)`; a raised `Use` goes through the ask, a refused raise tells
+  `Event::HookRefused` and changes nothing else. Fire only for a `Use` that succeeded.
+- `once`: `ObjectState.hooked` (a thing) and `MapState.hooked` (a cell), both left out when empty so
+  SAVE_SCHEMA stays 9; `Act::Hooked`, `Event::HookFired`; journal `Change::CellHook`, explained in
+  `tests/ledger.rs` by `Hooked`. New events move the pinned counts (`omnis-mcp/tests/api_doc.rs`: both
+  the list and the phrase strings in the test itself, `docs/api.md`, ARCHITECTURE.md:220, code map).
+- Decide and say in the commit: refuse a rolled `Skill`/`Ability` requirement on every hook (the
+  loader refuses it only before today; `objects::gate` passes one unrolled; the bad-hooks fixture's
+  `hard_check` is an After hook with an `Ability` and would gain a second error, pinned in
+  `omnis-data/tests/bad_packs.rs`).
+- Harm is 5.4; the client 5.5; editor and MCP 5.6; documents, the yard's hooked things and the
+  acceptance sheet 5.7.
+
+**Said to the owner, open:** no "unless" requirement yet (offered as a small additive field, no answer);
+a climb, a portal's far end, a retreat and a repair that hangs a door shut are not asked; a broken or
+removed thing's hooks are silent; a slide (the fixture cell that rewrites a landing) is two `Moved`,
+replaces a portal on its cell, does not chain, and the party is not told why it moved until 5.3.
+The standard controls' try (`tasks/acceptance/controls.md`) is still open.
 
 **2026-11-28, night.** **Step 4 of the universal hooks is done** (`cc3379b8` noticed, `c164b9c2` deeds
 raised on the bus, `80cc68a6` the journal check, the ceiling and the cost). **Step 5 is planned and
