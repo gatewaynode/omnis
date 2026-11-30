@@ -882,6 +882,9 @@ pub enum Event {
         /// Why.
         why: Box<crate::command::Rejection>,
     },
+    /// Nobody in the party can act after a hook's harm (a trap): the party has fallen, as it
+    /// falls in a fight lost. A fight or a meeting it was in is over.
+    PartyFell,
     /// The party found coin.
     GoldFound {
         /// Copper.

@@ -1,5 +1,19 @@
 # Continuity notes
 
+**2026-11-30. Step 5.4 of the universal hooks is done** (harm from traps; see the commit after
+`e4e23903`). Counts: 19 commands, **93 events**, 84 rejections, SAVE_SCHEMA 9, protocol 2.
+**Next: 5.5, the client's play** (`tasks/plans/hooks-on-things.md`, "Client"): `collide.rs::blocks`
+asks `step_refused` (`tests/agreement.rs`), a refused step shows its text (`bind.rs`), log lines
+for `HookFired`/`HookMessage`/`HookRefused`, trap damage outside a fight, and the defeat screen on
+`PartyFell`. What 5.4 built: `hooks/harm.rs::spring` (one damage roll on the `object` stream,
+each member hit saves, `adjusted` then `saved_damage`, `Act::Hurt`, the fight's
+`resolve::hurt_member` and `keep_concentration`, death saves at once outside a fight, `bury`,
+`PartyFell`; `turn::lost` ends a fight); `fire` and `raise::after` return a `RuleError`, which
+rejects the command. Fixture `hooked` 0.1.4: map `hooked:map:pit` (post `trapped` at x=5, cell
+traps `darts` 4, `gas` 3, `flash` 2, `puff` 1, `fall` with the encounter `den` at 0; one-faced
+dice). Tests `tests/hooks_harm.rs`; mutation runner `mut54.py`. Known: a fallen party can still
+walk; surprise is a rules value, off by default (`data.rules.insert_value("surprise", 1)`).
+
 **2026-11-29, later. Step 5.3 of the universal hooks is done** (`8ff34db4`; gate 1672 passed, 19
 ignored). Counts: 19 commands, **92 events**, 84 rejections, SAVE_SCHEMA 9, protocol 2. Tree clean,
 nothing pushed. **Next: 5.4, Harm** (`tasks/plans/hooks-on-things.md`, "Harm outside a fight"):

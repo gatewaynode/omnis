@@ -19,7 +19,7 @@ The engine has one way in: a command is applied to the world, and what happened 
 |---|---|---|
 | What they are | The telling of what happened | The list of who changed what |
 | For whom | A client: the screen, the log, a test of the rules | A hook on a thing, a mediator, an audit |
-| How many kinds | 92 | A few dozen when complete |
+| How many kinds | 93 | A few dozen when complete |
 | How many a command | As many as the telling needs (a cone of tiles, each roll) | A small fixed number |
 | What they carry | String ids, numbers, roll traces; never text | The engine's own ids, the actor, the change |
 | Saved | In the party's log | Not saved today |
@@ -31,7 +31,7 @@ Events are right for a client and wrong for two other needs:
   came to stand in this cell". It should not have to pick that out of narration.
 - **Mediation and fraud control.** A second machine that checks what a player's machine did (a
   multiplayer host, an audit) needs the changes that have value, each with a name on it: this
-  account's party spent this much, took this item, set this flag. It does not need 92 kinds of
+  account's party spent this much, took this item, set this flag. It does not need 93 kinds of
   telling, and it must not have to trust that it read them all.
 
 So the events stay exactly as they are, and the deeds are a second, much smaller record. A step
@@ -253,6 +253,7 @@ Deeds raised today:
 | `Left { member }` | `combat::resolve::bury` | The dead under permadeath, after their kit moved to the stores. |
 | `Down { member }`, `Up { member }` | `party::down`, `party::rise` | Down is the deed of the foe whose turn it was. |
 | `Death { member }` | `combat::resolve::die` | |
+| `Hurt { member, amount, hp }` | `hooks::harm::spring` | Hit points lost to a hook's harm (a trap): the damage taken and what is left. None when the damage came to nothing. A fight's wounds are not deeds yet (step 8). |
 | `Healed { member, amount, hp }` | `party::heal` | What was really gained; none when nothing was. |
 | `Condition { member, condition, applied }` | `party::set_condition_id` | None when it was already so. |
 | `Experience { member, by }` | a fight's spoils, the dev edit | |
@@ -281,7 +282,7 @@ the command began. Its topic is what it was done to, and it is heard there first
 | `Use`, `ObjectState`, `ObjectRemoved`, `ObjectDamaged`, `ObjectBroken`, `ObjectRepaired`, `Noticed`, a thing's `Hooked` | `Thing` | its `Kind`, its `Cell`, its `Map`, its `Region` |
 | `Door`, `DoorDamaged`, `DoorBroken`, `DoorCleared`, `DoorRepaired` | `Edge` | its tile's `Cell`, `Map`, `Region` |
 | `Enter`, a cell's `Hooked` | `Cell` | `Map`, `Region` |
-| A member's (`Equipped`, `Unequipped`, `ItemUsed`, `Cast`, `Joined`, `Left`, `Down`, `Up`, `Death`, `Healed`, `Condition`, `Experience`, `Level`, `SpellLearned`) | `Member` | the `Map` the party stands in, its `Region` |
+| A member's (`Equipped`, `Unequipped`, `ItemUsed`, `Cast`, `Joined`, `Left`, `Down`, `Up`, `Death`, `Hurt`, `Healed`, `Condition`, `Experience`, `Level`, `SpellLearned`) | `Member` | the `Map` the party stands in, its `Region` |
 | The party's own (`ItemMoved`, `ItemGained`, `ItemLost`, `Encounter`, `GroupCleared`, `FightBegun`, `FightEnded`, `Rest`, `Trade`, `Food`, `Bank`, `Flag`, `Gold`) | the `Map` the party stands in | its `Region` |
 
 On each topic the saved subscribers hear first, then the hooks the pack declares there

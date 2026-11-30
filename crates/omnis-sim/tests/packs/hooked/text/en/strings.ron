@@ -5,6 +5,8 @@
         "hooked:text:lever": "Lever",
         "hooked:text:creak": "The lever creaks.",
         "hooked:text:row": "Row",
+        "hooked:text:pit": "Pit",
+        "hooked:text:needle": "A needle springs from the post.",
         "hooked:text:region": "Region",
         "hooked:text:stuck": "It will not move again.",
         "hooked:text:warded": "A ward holds you back.",

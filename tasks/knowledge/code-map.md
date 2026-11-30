@@ -124,7 +124,14 @@ old saves only).
   `Act::Hooked { bearer, hook }`, then its effects (`objects::effect_of` for a thing's,
   `objects::free_effect` and `HookMessage` for a cell's; `reach` for `Raise`: `SetState`, a door
   through `before_door` and `toggle_door`, a use through `objects::pick` and `perform`; a refusal
-  is `HookRefused` and that reach is undone in the telling). Harm is step 5.4's.
+  is `HookRefused` and that reach is undone in the telling). It returns the `RuleError` of a harm
+  that failed; `raise::after` passes it on and `apply` rejects the command with it.
+  `hooks/harm.rs::spring(world, data, effect, told)`: a hook's `Harm` (a trap), on the `object`
+  stream: one damage roll, each member hit saves (`Check`), `adjusted` then `saved_damage`,
+  `Damage`, `Act::Hurt`, then the fight's own `resolve::hurt_member` and `keep_concentration`;
+  outside a fight the death saves at once (`resolve::death_save_member`) and `resolve::bury`;
+  `PartyFell` when nobody can act after (a fight is lost through `turn::lost`, a meeting ends).
+  Tests `tests/hooks_harm.rs` on the fixture map `hooked:map:pit`.
   Tests `tests/hooks.rs` (before) and `tests/hooks_fire.rs` (during, after, the bounds) on
   `tests/packs/hooked` (a row: lever and post at x=3, another post at x=2, plate and slide at x=1,
   a door between x=0 and x=1).

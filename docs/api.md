@@ -990,7 +990,7 @@ verb for logs (`party`, `item`, `cast`, `dev` for those without a word of their 
 
 ## 9. Events
 
-`Event` has 92 variants. Events carry ids, numbers and roll traces, never text: a member is its
+`Event` has 93 variants. Events carry ids, numbers and roll traces, never text: a member is its
 `CharacterId`, a definition its string id, a place a `Place`. Most commands end with a
 `Visible` event. Groups as in ARCHITECTURE.md §4.2.
 
@@ -1111,6 +1111,7 @@ Tier 2 does not carry them yet (§14).
 | `FlagChanged` | `flag` (`pack:flag:name`), `from`, `to` | A flag took another value, by an object's `SetFlag` effect or the dev command (2026-11-28). Not raised when the value set is the one it had; a flag never set reads 0. Not text for the player. |
 | `HookFired` | `object` (placement id in the party's map; left out for a cell's hook), `hook` (its id in its owner) | A pack's hook on a thing or a bare cell answered what was done (universal hooks, 2026-11-29): a during-hook or an after-hook, once the command's own rules have run. What it did is told after it, as the party's own doing is (`ObjectState`, `Door`, `FlagChanged`, `GoldFound`, ...). Not text for the player. |
 | `HookMessage` | `hook`, `key` (a text key) | A cell's hook's text for the player. A thing's hook says `ObjectMessage`. |
+| `PartyFell` | none | After a hook's harm (a trap) nobody in the party can act: the party has fallen, as in a fight lost. Told once, after the harm's own events (`Check` for each save, `Damage`, `Down`, `DeathSave`, `Death`). A meeting the party was in is over (the mode is `Explore`); a fight it was in is lost, and `CombatEnded` with `Defeat` follows. |
 | `HookRefused` | `object` (as `HookFired`), `hook`, `why` (a `Rejection`) | What the hook reached for (another thing's use, a door) was refused as the party's own hand would have been, and nothing came of that reach. The hook's other effects stand. |
 | `GoldFound` | `amount` (copper) | Coin went to the party. |
 | `ItemFound` | `item`, `count` | Items went into the stores from the world. Not produced since 2026-11-13 (see the changelog); kept so protocol 2 loses no name. |
@@ -1341,6 +1342,17 @@ As of protocol 2:
 
 Additive (§13), so `PROTOCOL` stays 2:
 
+- 2026-11-30 (universal hooks, step 5.4): a hook may hurt the party (`Harm` among a hook's effects: a
+  trap). The damage is rolled once on the `object` stream; each member hit (`Everyone`: all who are
+  not dead; `Front`: the first who can act) makes the trap's saving throw when it has one (`Check`
+  with `Save`), and takes the damage through their own defenses, halved or spared by a passed save
+  as the trap says (`Damage`, target a member). It lands as a fight's does (`Down`, `Death` when what
+  is left over reaches the maximum, `Wounded` for one already down, a caster's concentration tried).
+  One taken to no hit points rolls the death saves at once (`DeathSave`) until stable, dead or up;
+  under permadeath the dead leave then. In a fight the fight's rounds roll them. Event `PartyFell`
+  (93 events) when nobody can act afterwards. `Act` gains `Hurt { member, amount, hp }`, raised for
+  a trap's damage only so far. A rule that fails in a hook's harm rejects the command (`Rule`).
+  Additive; `SAVE_SCHEMA` stays 9.
 - 2026-11-29 (universal hooks, step 5.3): a pack's hook may answer a thing done. Events `HookFired`,
   `HookMessage`, `HookRefused` (92 events), additive: told after the command's own events, with what
   the hook did after each `HookFired`. `Act` gains `Hooked { bearer, hook }` (the new `Bearer`, a

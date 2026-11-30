@@ -174,7 +174,7 @@ fn run(world: &mut World, data: &Data, command: Command) -> Result<Told, Rejecti
         }
         _ => return Err(Rejection::WrongMode),
     }
-    crate::raise::after(world, data, stood, &mut events);
+    crate::raise::after(world, data, stood, &mut events).map_err(Rejection::Rule)?;
     look(world, data, &mut events);
     world.prune();
     world.turn += 1;

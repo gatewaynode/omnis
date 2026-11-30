@@ -14,6 +14,7 @@
 //! `success: false`.
 
 mod fire;
+mod harm;
 
 pub(crate) use fire::fire;
 

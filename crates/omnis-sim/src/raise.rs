@@ -14,6 +14,7 @@ use crate::world::World;
 use alloc::vec::Vec;
 use omnis_core::MapId;
 use omnis_data::{Data, Phase};
+use omnis_rules::RuleError;
 
 /// The topic `topic` lies within, with the party standing in `at`: a thing in its kind, a kind's
 /// thing in its cell, a cell and a door in their map, a map in its region, a member in the map
@@ -91,6 +92,8 @@ struct After<'a> {
     at: MapId,
     /// The thing the deed was done to, for the step from its kind onward.
     of: Option<crate::deed::Thing>,
+    /// The first rule that failed in a hook's answer: the command's rejection.
+    failed: Option<RuleError>,
 }
 
 impl Host for After<'_> {
@@ -106,7 +109,11 @@ impl Host for After<'_> {
     fn deliver(&mut self, to: Subscriber, signal: &Signal, _raised: &mut Vec<Signal>) {
         match (to, signal) {
             (Subscriber::Hook(hook), Signal::Deed { deed, .. }) => {
-                crate::hooks::fire(self.world, self.data, hook, Phase::After, deed, self.told);
+                let (world, told) = (&mut *self.world, &mut *self.told);
+                if self.failed.is_none() {
+                    let done = crate::hooks::fire(world, self.data, hook, Phase::After, deed, told);
+                    self.failed = done.err();
+                }
             }
             // Time reconciles on a region entered and reactions answer a fight's moments, each
             // through its own host; a deed is nothing to either.
@@ -154,7 +161,16 @@ pub fn hearers(world: &World, data: &Data, at: MapId, topic: Topic) -> Vec<Subsc
 /// answered. A hook's deed deeper than the bus's depth, or past the bus's count of them heard
 /// in one command, is done but not heard: those are counted and told (`SignalsDropped`), so a
 /// pack's hooks that set each other off end.
-pub(crate) fn after(world: &mut World, data: &Data, at: MapId, told: &mut Told) {
+///
+/// # Errors
+///
+/// The rule that failed in a hook's harm (a pack's rule slot): the command is rejected whole.
+pub(crate) fn after(
+    world: &mut World,
+    data: &Data,
+    at: MapId,
+    told: &mut Told,
+) -> Result<(), RuleError> {
     let mut depths: Vec<u8> = alloc::vec![0; told.deeds.len()];
     let (mut heard_made, mut dropped) = (0_u32, 0_u32);
     let mut next = 0;
@@ -175,7 +191,7 @@ pub(crate) fn after(world: &mut World, data: &Data, at: MapId, told: &mut Told) 
         heard_made += u32::from(made);
         for subscriber in &heard {
             if let Subscriber::Hook(hook) = subscriber {
-                crate::hooks::fire(world, data, *hook, Phase::During, &deed, told);
+                crate::hooks::fire(world, data, *hook, Phase::During, &deed, told)?;
             }
         }
         let of = match topic {
@@ -188,12 +204,17 @@ pub(crate) fn after(world: &mut World, data: &Data, at: MapId, told: &mut Told) 
             told: &mut *told,
             at,
             of,
+            failed: None,
         };
         let signal = Signal::Deed { deed, map: at };
         dropped = dropped.saturating_add(bus::drain(&mut host, alloc::vec![signal]));
+        if let Some(rule) = host.failed {
+            return Err(rule);
+        }
         depths.resize(told.deeds.len(), depth.saturating_add(1));
     }
     if dropped > 0 {
         told.push(Event::SignalsDropped { count: dropped });
     }
+    Ok(())
 }

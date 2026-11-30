@@ -126,6 +126,7 @@ pub fn topic_of(act: &Act, map: MapId) -> Topic {
         | Act::Down { member }
         | Act::Up { member }
         | Act::Death { member }
+        | Act::Hurt { member, .. }
         | Act::Healed { member, .. }
         | Act::Condition { member, .. }
         | Act::Experience { member, .. }

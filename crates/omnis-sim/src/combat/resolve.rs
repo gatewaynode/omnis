@@ -425,7 +425,7 @@ pub(crate) fn harm_member(
 
 /// A concentrating member who took damage saves on Constitution against `concentration.dc`
 /// or loses the spell.
-fn keep_concentration(
+pub(crate) fn keep_concentration(
     world: &mut World,
     data: &Data,
     index: usize,
@@ -463,7 +463,7 @@ fn keep_concentration(
 
 /// Damage to a member: down at zero, dead when the rest reaches the maximum, a failed death
 /// save when already down.
-fn hurt_member(
+pub(crate) fn hurt_member(
     world: &mut World,
     data: &Data,
     index: usize,

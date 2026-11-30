@@ -473,6 +473,17 @@ fn end_of_round(
     Ok(())
 }
 
+/// The party fell to something outside the fight's own turns (a trap's harm): the fight it
+/// was in is lost.
+pub(crate) fn lost(world: &mut World, data: &Data, events: &mut Told) {
+    if !matches!(world.mode, Mode::Combat(_)) {
+        return;
+    }
+    if let Mode::Combat(state) = core::mem::replace(&mut world.mode, Mode::Explore) {
+        finish(world, data, &state, CombatOutcome::Defeat, events);
+    }
+}
+
 /// Experience and gold on victory, the retreat on flight, permadeath, and back to exploring.
 fn finish(
     world: &mut World,

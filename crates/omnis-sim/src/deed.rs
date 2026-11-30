@@ -350,6 +350,15 @@ pub enum Act {
         /// Who.
         member: CharacterId,
     },
+    /// A member lost hit points to a hook's harm (a trap). A fight's wounds are not yet deeds.
+    Hurt {
+        /// Who.
+        member: CharacterId,
+        /// The damage taken, which may be more than the hit points they had.
+        amount: i32,
+        /// How many they have.
+        hp: i32,
+    },
     /// A member got hit points back. Healing that gave none is no deed.
     Healed {
         /// Who.

@@ -30,6 +30,7 @@ mod ground;
 mod history;
 mod hooks;
 mod hooks_fire;
+mod hooks_harm;
 mod items;
 mod journal;
 mod ledger;

@@ -1392,8 +1392,14 @@ the documentation alone.
     - [ ] A spent `once` mark outlives its hook: when a pack drops or renames a hook, forget its mark
           in the save (`save/places.rs`), with a warning as doors have; today a later hook of the
           same id would be born spent.
-    - [ ] 5.4 Harm: saves, damage, death saves at once, `Hurt`, `PartyFell`. Fixture: trapped chest,
-          a hidden plate that can be found and disarmed.
+    - [x] 5.4 Harm (2026-11-30): saves, damage, death saves at once, `Hurt`, `PartyFell` (93 events).
+      `hooks/harm.rs::spring`; fixture map `hooked:map:pit` (0.1.4); tests `tests/hooks_harm.rs`.
+      Review: 29 mutants, 27 caught; the two survivors are the rule that a fight's own rounds roll
+      the death saves and bury the dead, which no test reaches (the only trap on a fight's cell
+      kills outright). Said in the commit: a trap in a fight leaves the saves to the fight; a
+      member already stable is wounded and rolls again; a fallen party can still walk (as after a
+      lost fight; the client's defeat screen is 5.5); an unconscious member still rolls a
+      Dexterity save, as in a fight; the trapped chest and the hidden plate come with the yard (5.7).
     - [ ] 5.5 Client, play: collision mirror, refusal text, log lines, defeat after `PartyFell`.
     - [ ] 5.6 Client, editor and MCP: the cell hook's form and tools, the placement's hooks field.
     - [ ] 5.7 Documents, the QA yard, `tasks/acceptance/hooks.md`, continuity. Owner's try.

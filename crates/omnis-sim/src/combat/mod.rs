@@ -13,9 +13,9 @@ mod monster_cast;
 mod opportunity;
 mod push;
 mod reaction;
-mod resolve;
+pub(crate) mod resolve;
 pub mod state;
-mod turn;
+pub(crate) mod turn;
 
 pub use cast::Target;
 pub use state::{Budget, CombatState, Initiative, frontage, pace};

@@ -6,6 +6,8 @@
 //! A hook answers a use that succeeded, never a failed try. It answers in the map the party
 //! stands in. One marked `once` is spent as it answers, with its thing or its map.
 //!
+//! A hook's harm is `harm.rs`'s; a rule that fails in it fails the command.
+//!
 //! What a hook reaches for in its map (`Raise`) is done as the party's own hand would do it:
 //! another thing's use and a door are asked of those who hear them first, and a refusal is
 //! told (`HookRefused`) and leaves nothing of that reach behind. A reach for what is already
@@ -22,6 +24,7 @@ use alloc::boxed::Box;
 use omnis_core::Position;
 use omnis_data::placement::ResolvedPlacement;
 use omnis_data::{Data, Hook, HookEffect, ObjectEffect, Phase, Raise};
+use omnis_rules::RuleError;
 
 /// Whether the hook `at` is marked `once` and has answered.
 fn spent(world: &World, at: HookRef, hook: &Hook, bearer: Option<&ResolvedPlacement>) -> bool {
@@ -44,16 +47,16 @@ pub(crate) fn fire(
     phase: Phase,
     deed: &Deed,
     told: &mut Told,
-) {
+) -> Result<(), RuleError> {
     let Some((hook, _, bearer)) = find(data, at) else {
-        return;
+        return Ok(());
     };
     let failed = matches!(deed.act, Act::Use { success: false, .. });
     if hook.phase != phase || failed || at.map != world.position.map {
-        return;
+        return Ok(());
     }
     if spent(world, at, hook, bearer) || !answers(world, data, at, &deed.act) {
-        return;
+        return Ok(());
     }
     let id = hook.id.clone();
     if hook.once {
@@ -100,8 +103,9 @@ pub(crate) fn fire(
                     });
                 }
             }
-            // A before-hook's answers are `judge`'s; harm is step 5.4's.
-            HookEffect::Refuse(_) | HookEffect::Rewrite(_) | HookEffect::Harm { .. } => {}
+            HookEffect::Harm { .. } => super::harm::spring(world, data, effect, told)?,
+            // A before-hook's answers are `judge`'s.
+            HookEffect::Refuse(_) | HookEffect::Rewrite(_) => {}
             other => match (other.as_object(), bearer) {
                 (Some(effect), Some(placement)) => {
                     objects::effect_of(world, data, at.map, placement, &effect, told);
@@ -115,6 +119,7 @@ pub(crate) fn fire(
             },
         }
     }
+    Ok(())
 }
 
 /// Do what a hook reaches for in its map, or say why it may not be done.
