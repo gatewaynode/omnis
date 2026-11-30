@@ -1,5 +1,11 @@
 # Continuity notes
 
+**2026-11-30, late.** The owner: "Reported findings fixed" (5.5 and both corrections tried).
+Open, asked of the owner and unanswered: monsters closing in a fight do not spring traps (the
+owner noticed it; a fight has one distance per stack and no cells, and a hook hears only the
+party's deeds; my recommendation is to take it up with step 8, combat hooks, not before). Do not
+build it unasked. Next otherwise: 5.6.
+
 **2026-11-30, night.** The owner's second try of 5.5: the needle is right; the other traps gave
 no cause and a post could be walked into ("clipping" meant that, not the hedge). Corrected:
 `hooked` 0.1.6 (a `Message` before each trap's `Harm`; post and lever `blocks_movement`, posts back
