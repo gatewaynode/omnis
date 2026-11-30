@@ -79,6 +79,7 @@ fn a_lever_s_hooks_answer_its_pull_the_during_hook_first_and_reach_across_the_ma
             hook(HookOwner::Thing(at), 0),
             hook(HookOwner::Thing(at), 1),
             hook(HookOwner::Thing(at), 2),
+            hook(HookOwner::Thing(at), 3),
             hook(HookOwner::Kind(at), 0),
             Subscriber::Reconcile,
         ]
@@ -132,7 +133,23 @@ fn a_lever_s_hooks_answer_its_pull_the_during_hook_first_and_reach_across_the_ma
     // The prize is given once, and the save keeps that with the lever.
     let saved = &world.maps[&map].objects["lever"];
     assert_eq!(saved.hooked.iter().collect::<Vec<_>>(), ["prize"]);
-    enacted(&mut world, &data, act("lever", Verb::Push)).expect("back up");
+    let told = enacted(&mut world, &data, act("lever", Verb::Push)).expect("back up");
+    // Pushed back, the lever stands both posts up again (`rights`), so the row is no dead end.
+    assert_eq!(
+        story(&told),
+        [
+            "used lever true",
+            "lever up",
+            "fired lever/rights",
+            "other up",
+            "post up"
+        ]
+    );
+    // Both posts felled again by other means, the lever still up.
+    for post in ["other", "post"] {
+        let things = &mut world.maps.get_mut(&map).expect("the row").objects;
+        things.entry(post.into()).or_default().state = Some("down".into());
+    }
     let told = enacted(&mut world, &data, pull("lever")).expect("the second pull");
     assert_eq!(
         story(&told),

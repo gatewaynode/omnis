@@ -1023,3 +1023,18 @@ none of them could have the pointer resting anywhere I had not put it.
 - A behaviour of the real pointer needs one test through the real picking (`ui_game_app`,
   `ui_editor_app`). A test that writes `Hovered` itself proves only what I thought to write.
 - When I hide a thing, ask what still acts on it while it is hidden.
+
+## 2026-11-30 — A test rig offered for a try is walked as a player first
+
+The owner tried step 5.5 on the hooks fixture and found three things, all the fixture's: the
+trap's damage was said before its cause (I had listed `Harm` before `Message`), the lever felled
+a post that then barred the only way with no way to stand it up, and the posts were placed against
+the hedge and drew into it. I had built the maps for the engine's tests and then named them as the
+place to try, without once looking at them on screen or walking them through.
+
+- Before I name a map as a try path, I capture it (`--screenshot`) and walk it by commands as a
+  player would: every state it can reach must have a way on, and the lines must read in the order
+  things happen (cause, then effect).
+- A fixture's data is authored content: the order of a hook's effects is the order of its lines.
+- A placed thing keeps clear of its cell's sides (twice its offset plus its size under 8); a test
+  holds the hooks fixture to it.

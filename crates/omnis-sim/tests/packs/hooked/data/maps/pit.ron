@@ -8,10 +8,10 @@
     terrains: [(glyph: 'g', name: "grass", floor: "grass", ceiling: None, passable: true, visibility_depth: 6, step_minutes: 2)],
     layout: ["+-+-+-+-+-+-+", "|g g g g g g|", "+-+-+-+-+-+-+"],
     objects: [
-        (id: "trapped", kind: "hooked:object:post", x: 5, y: 0, pos: (3, 3), hooks: [
+        (id: "trapped", kind: "hooked:object:post", x: 5, y: 0, pos: (2, 2), hooks: [
             (id: "needle", on: Use(Pull), phase: During, then: [
-                Harm(dice: (count: 2, sides: 1, modifier: 0), kind: Poison, whom: Front, on_save: Half),
                 Message("hooked:text:needle"),
+                Harm(dice: (count: 2, sides: 1, modifier: 0), kind: Poison, whom: Front, on_save: Half),
             ]),
         ]),
     ],

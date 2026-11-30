@@ -1,5 +1,12 @@
 # Continuity notes
 
+**2026-11-30, evening.** The owner tried 5.5 and reported three things on the hooks fixture;
+corrected in the fixture (`hooked` 0.1.5: needle's `Message` before its `Harm`; lever hook `rights`
+on Push stands `other` and `post` up; posts at pos (2, 2)), with red tests in
+`omnis-vector/tests/hooks.rs`. **Awaiting the owner's try of the correction**; "clipping" was
+taken as the posts drawn into the hedge: if it is still seen, ask where (a thing in the party's own
+cell can be walked into). Then 5.6.
+
 **2026-11-30, later. Step 5.5 of the universal hooks is done** (the client's play; gate 1690
 passed, 19 ignored). **Reported to the owner as built, please try**: `just qa hooked:map:row`
 (flag `hooked:flag:pressed` arms the ward at 1 and bars the gate at 2: only a dev command sets it

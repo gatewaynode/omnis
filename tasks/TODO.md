@@ -1409,6 +1409,9 @@ the documentation alone.
       fight begun in the same command takes its lines back, which the fixture cannot reach (as in
       5.4). Said in the commit: `HookFired` has no line; under permadeath a party a trap kills whole
       is empty and meets party creation, as after a fight; `just qa` loads the hooks fixture.
+      Owner's try (2026-11-30), three findings, all the fixture's, corrected (`hooked` 0.1.5): the
+      needle's words come before its damage; the lever pushed back stands both posts up (`rights`),
+      so the fallen post is no dead end; the posts keep clear of the hedge. Awaiting the owner's try.
     - [ ] 5.6 Client, editor and MCP: the cell hook's form and tools, the placement's hooks field.
     - [ ] 5.7 Documents, the QA yard, `tasks/acceptance/hooks.md`, continuity. Owner's try.
   - [ ] 6. Noticing names the member; the reticle leaves the mouse for it. Owner's try.

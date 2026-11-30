@@ -376,7 +376,7 @@ fn hooks_resolve_with_their_kind_their_placement_and_their_cell() {
         .iter()
         .find(|p| p.id == "lever")
         .expect("placed");
-    assert_eq!(ids(&post.hooks), ["opens", "pulls", "prize"]);
+    assert_eq!(ids(&post.hooks), ["opens", "pulls", "prize", "rights"]);
     assert_eq!(post.hooks[0].on, HookOn::Use(omnis_data::Verb::Pull));
     assert_eq!(post.hooks[0].phase, Phase::After);
     let cells: Vec<_> = map.hooks.iter().map(|(at, h)| (*at, ids(h))).collect();

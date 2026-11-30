@@ -177,6 +177,13 @@ fn a_trap_s_harm_is_told_on_the_road() {
         "{:?}",
         notice.lines
     );
+    // The cause is said before what it did (owner, 2026-11-30).
+    let at = |line: &str| notice.lines.iter().position(|l| l == line);
+    assert!(
+        at("A needle springs from the post.") < at("Brenna takes 2 poison"),
+        "{:?}",
+        notice.lines
+    );
     // The darts a step on: said in the lines as the party walks onto them.
     walk(&mut app, 40);
     let s = session(&app);
@@ -216,4 +223,47 @@ fn a_party_a_trap_fells_meets_the_defeat_screen() {
     }
     walk(&mut app, 60);
     assert_eq!(session(&app).views.position.x, 0);
+}
+
+/// The lever fells the post in the next cell, which then bars the way; pushing the lever back
+/// stands the posts up again, so the row is never a dead end (owner, 2026-11-30).
+#[test]
+fn the_lever_pushed_back_opens_the_way_its_pull_closed() {
+    let mut app = hooked(ROW, (3, 0, Facing::West));
+    assert!(order(&mut app, pull("lever")).is_ok());
+    walk(&mut app, 60);
+    let s = session(&app);
+    assert_eq!(s.views.position.x, 3, "the fallen post bars the way");
+    assert_eq!(
+        count(&s.lines, "The fallen post bars the way."),
+        1,
+        "{:?}",
+        s.lines
+    );
+    let push = Command::Act {
+        object: "lever".into(),
+        verb: Verb::Push,
+        option: 0,
+    };
+    assert!(order(&mut app, push).is_ok());
+    walk(&mut app, 60);
+    assert!(session(&app).views.position.x < 3, "the way is open again");
+}
+
+/// A thing keeps clear of its cell's sides, so it is not drawn into the hedge beside it: every
+/// thing of the hooks fixture, as the look's margin asks (presentation-ARCHITECTURE, XR7).
+#[test]
+fn the_fixture_s_things_keep_clear_of_their_cells_sides() {
+    let data = common::hooked_data();
+    for name in [ROW, PIT] {
+        let map = &data.maps[&common::map(&data, name)];
+        for thing in &map.def.objects {
+            let kind = &data.objects[&data.registry.objects.get(&thing.kind).expect("its kind")];
+            let half = i16::from(kind.look.width.max(kind.look.depth));
+            for at in [thing.pos.0, thing.pos.1] {
+                let reach = 2 * i16::from(at).abs() + half;
+                assert!(reach < 8, "{} of {name} reaches its cell's side", thing.id);
+            }
+        }
+    }
 }
