@@ -1,7 +1,17 @@
 # Continuity notes
 
-**2026-11-30. Step 5.4 of the universal hooks is done** (harm from traps; see the commit after
-`e4e23903`). Counts: 19 commands, **93 events**, 84 rejections, SAVE_SCHEMA 9, protocol 2.
+**2026-11-30, before a compact.** The owner pushed through `240cbd09` and asked to compact and
+**pick up 5.5 after the catchup**. Tree clean. Gate at `240cbd09`: 1682 passed, 19 ignored.
+Open with the owner (said, unanswered): a trap sprung on the step that starts a fight by surprise
+leaves the death saves to the fight's rounds (my call; at-once there too if the owner says); the
+"unless" requirement; the standard controls' try. For 5.5, read first: `omnis-vector/src/collide.rs`
+(`blocks`, beside `object_blocks`), `tests/agreement.rs`, `bind.rs` near the refused step,
+`shell/text.rs` (event wording), how `CombatEnded { Defeat }` reaches the defeat screen. The yard
+has no hooks yet (5.7), so client tests need the `hooked` fixture or hooks added to a client
+fixture; report as "built, please try" only once the yard has hooked things, or say plainly what
+can be tried. Strings ASCII; red tests first; mutants on a green baseline.
+
+**2026-11-30. Step 5.4 of the universal hooks is done** (harm from traps; `240cbd09`). Counts: 19 commands, **93 events**, 84 rejections, SAVE_SCHEMA 9, protocol 2.
 **Next: 5.5, the client's play** (`tasks/plans/hooks-on-things.md`, "Client"): `collide.rs::blocks`
 asks `step_refused` (`tests/agreement.rs`), a refused step shows its text (`bind.rs`), log lines
 for `HookFired`/`HookMessage`/`HookRefused`, trap damage outside a fight, and the defeat screen on
