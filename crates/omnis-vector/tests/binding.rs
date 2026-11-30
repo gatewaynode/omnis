@@ -10,7 +10,8 @@ use common::{
 };
 use core::f32::consts::{FRAC_PI_2, FRAC_PI_4, PI};
 use omnis_sim::omnis_core::{Direction, Facing};
-use omnis_sim::{BlockReason, Command, Event, Mode, Settings};
+use omnis_sim::{BlockReason, Command, Event, Mode, Rejection, Settings};
+use omnis_vector::collide::Hold;
 use omnis_vector::geom::yaw_of;
 use omnis_vector::grid::cell_of;
 use omnis_vector::pose::Pose;
@@ -156,14 +157,14 @@ fn pressing_on_a_cliff_names_it_once_per_contact() {
     let east = yaw_of(Facing::East);
     let (pose, _, outs) = drive(&mut binder, &mut world, &data, start, (STEP, 0.0), east, 80);
     assert_eq!(position(&world), (2, 0), "the slope walks, the cliff holds");
-    let bumps: Vec<_> = outs.iter().filter_map(|o| o.bumped).collect();
-    assert_eq!(bumps, [BlockReason::Cliff]);
+    let bumps: Vec<_> = outs.iter().filter_map(|o| o.bumped.clone()).collect();
+    assert_eq!(bumps, [Hold::Blocked(BlockReason::Cliff)]);
     assert_eq!((binder.refusals, binder.disagreements), (0, 0));
     // Letting go and pressing again is a new contact.
     let (pose, _, _) = drive(&mut binder, &mut world, &data, pose, (0.0, 0.0), east, 5);
     let (_, _, outs) = drive(&mut binder, &mut world, &data, pose, (STEP, 0.0), east, 10);
-    let bumps: Vec<_> = outs.iter().filter_map(|o| o.bumped).collect();
-    assert_eq!(bumps, [BlockReason::Cliff]);
+    let bumps: Vec<_> = outs.iter().filter_map(|o| o.bumped.clone()).collect();
+    assert_eq!(bumps, [Hold::Blocked(BlockReason::Cliff)]);
 }
 
 #[test]
@@ -370,4 +371,50 @@ fn the_shut_gate_holds_the_pose_and_the_open_one_lets_it_through() {
         ((3, 4), 0, 0),
         "through to the yard's south wall"
     );
+}
+
+/// A step a pack's hook refuses never reaches the engine (universal hooks, step 5.5): the pose
+/// is held at the cell's side as at a wall, and the refusal is named once for the contact.
+#[test]
+fn a_hook_s_refusal_holds_the_pose_and_is_named_once_per_contact() {
+    let data = common::hooked_data();
+    let (mut world, mut binder) = common::town_session(&data);
+    let row = map(&data, "hooked:map:row");
+    let start = place(&mut world, row, 3, 0, Facing::West);
+    common::press_plate(&mut world, &data, 1);
+    let west = yaw_of(Facing::West);
+    let (pose, events, outs) = drive(
+        &mut binder,
+        &mut world,
+        &data,
+        start,
+        (-STEP, 0.0),
+        west,
+        80,
+    );
+    assert_eq!(position(&world), (3, 0), "the ward holds");
+    assert!(pose.x > 3.0, "the pose stays in the cell: {pose:?}");
+    assert!(events.is_empty(), "nothing was sent: {events:?}");
+    let ward = Hold::Refused(Rejection::Hook {
+        object: None,
+        hook: "ward".into(),
+        key: "hooked:text:warded".into(),
+    });
+    let bumps: Vec<_> = outs.iter().filter_map(|o| o.bumped.clone()).collect();
+    assert_eq!(bumps, [ward]);
+    assert_eq!((binder.refusals, binder.disagreements), (0, 0));
+    // Disarmed, the same push walks on: onto the slide, which carries the party to the end.
+    common::press_plate(&mut world, &data, 0);
+    let (_, _, outs) = drive(
+        &mut binder,
+        &mut world,
+        &data,
+        pose,
+        (-STEP, 0.0),
+        west,
+        120,
+    );
+    assert_eq!(position(&world), (0, 0));
+    assert!(outs.iter().any(|o| o.snapped), "the slide snaps the pose");
+    assert_eq!((binder.refusals, binder.disagreements), (0, 0));
 }

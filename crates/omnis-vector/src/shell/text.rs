@@ -10,7 +10,7 @@ use omnis_sim::omnis_data::EquipSlot;
 use omnis_sim::omnis_rules::Gains;
 use omnis_sim::{
     BlockReason, CheckKind, CombatOutcome, DevCommand, EffectEnd, EffectTarget, Event, ItemPlace,
-    Notice,
+    Notice, Rejection,
 };
 
 /// A HUD line for the events worth showing; the per-step chatter is left out. Members are
@@ -82,9 +82,25 @@ pub fn describe(event: &Event, names: &Names, data: &Data) -> Option<String> {
             CombatOutcome::Defeat => "The party has fallen".to_owned(),
         },
         Event::Message { key } => labels::message(data, *key).to_owned(),
+        // A cell's hook's own words. That a hook answered (`HookFired`) has no line: what it
+        // did has them.
+        Event::HookMessage { key, .. } => labels::text(data, key).to_owned(),
+        // What a hook reached for was stopped: the reason, as the party's own hand would hear it.
+        Event::HookRefused { why, .. } => refusal(data, why),
+        Event::PartyFell => "The party has fallen".to_owned(),
         Event::Folded { .. } => "The world has moved on".to_owned(),
         _ => return None,
     })
+}
+
+/// A refused command's line: a hook's refusal in the hook's own words (its text is the pack's
+/// reason for the player), anything else in the engine's.
+#[must_use]
+pub fn refusal(data: &Data, rejection: &Rejection) -> String {
+    match rejection {
+        Rejection::Hook { key, .. } => labels::text(data, key).to_owned(),
+        other => format!("Refused: {other}"),
+    }
 }
 
 /// A line for an item or a spell event (the retired client's `item_text.rs` and `spell_text.rs`,

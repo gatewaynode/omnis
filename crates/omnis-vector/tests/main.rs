@@ -49,6 +49,7 @@ mod full_log;
 mod game_io;
 mod geometry;
 mod ground;
+mod hooks;
 mod inventory;
 mod kit_icons;
 mod labels;

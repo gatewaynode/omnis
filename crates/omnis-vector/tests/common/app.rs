@@ -274,6 +274,24 @@ pub fn in_the_yard((x, y, facing): (u16, u16, Facing)) -> App {
     app
 }
 
+/// A game on the road in the hooks fixture, on `map` at `(x, y, facing)`.
+pub fn hooked(map: &str, (x, y, facing): (u16, u16, Facing)) -> App {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut packs = config().packs;
+    packs.push(root.join("crates/omnis-sim/tests/packs/hooked"));
+    let mut app = shell(Config { packs, ..config() }, true);
+    app.update();
+    {
+        let mut session = app.world_mut().resource_mut::<Session>();
+        let session = &mut *session;
+        let map = super::map(&session.data, map);
+        session.pose = super::place(&mut session.world, map, x, y, facing);
+        session.refresh();
+    }
+    app.update();
+    app
+}
+
 /// Put the party at `(x, y, facing)` on `map` and hold Forward until an encounter is met.
 fn walked_into(mut app: App, map: &str, (x, y, facing): (u16, u16, Facing)) -> App {
     app.update();

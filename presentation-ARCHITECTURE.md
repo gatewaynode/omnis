@@ -211,7 +211,7 @@ One cell is 1.0 unit. `geom::wall_height(&Terrain)` returns 1.0 and `EYE_HEIGHT`
 | `geom.rs` | Constants and conversions | `EYE_HEIGHT`, `wall_height`, `cell_centre`, `yaw_of`, `forward`, `right`, `wrap` |
 | `grid.rs` | Pure grid maths | `cell_of(x, z)`, `facing_of(yaw, current, margin)`, `nearest`, `relative(heading, facing)`, `rotation(from, to)`, `crossings(from, to, cell, margin)` |
 | `pose.rs` | The continuous pose | `Pose { x, z, yaw }`, `Pose::at(Position)`, `Motion { forward, strafe }`, `integrate` |
-| `collide.rs` | The collision mirror | `blocks(data, world, map, x, y, facing)`, `clamp(point, cell, radius, blocked)` |
+| `collide.rs` | The collision mirror | `Hold`, `blocks(data, world, map, level, x, y, facing)`, `clamp(point, cell, radius, blocked)` |
 | `ground.rs` | The ground under the view (§8.4) | `Ground::from_map`, `patch`, `height(x, z)`, `joined`, `eye(ground, pose)`, `ease_eye` |
 | `bind.rs` | Pose changes to commands, the command log | `Tuning`, `Outcome { pose, events, snapped, frozen, bumped, pressed }` (`bumped`: the side that first holds the pose, once per contact, so the shell can name a cliff's hold), `Binder { tuning, log, refusals, disagreements }`: `apply`, `advance(world, data, from, to)`, `settle`, `interact`, `replay` |
 | `trial.rs` | A command tried on a copy | `refusal`, `accepted` |
@@ -230,6 +230,13 @@ a wall, a closed door (`SimWorld::door_open`), a missing cell, impassable terrai
 step 2b an object's footprint across the step's path (`SimWorld::object_blocks`, the engine's own check,
 `api::object_blocks`, so the footprint geometry is never copied). `clamp` keeps the pose a body radius inside
 a blocking edge: a footprint holds the pose at its cell's side, not at the footprint's own edge.
+
+Last, a step that nothing blocks is asked of the pack's hooks (universal hooks, step 5.5):
+`SimWorld::step_refused`, the engine's own ask (`api::step_refused`), with nothing changed. So `blocks`
+answers a `Hold`: `Blocked(BlockReason)`, or `Refused(Rejection)` where a before-hook of the cell ahead or of
+a thing standing in it refuses the party. The pose is held at the cell's side as at a wall, the step is never
+sent, and the shell says the hook's own text once per contact (`shell/text.rs::refusal`). The agreement test
+holds this too, on the engine's hooks fixture, armed and not.
 
 The agreement test (`tests/agreement.rs`) places the party on every cell and heading of every loaded map
 through the fixture deref, applies `Step` and asserts that `blocks` agrees with `Event::Blocked` or `Moved`,

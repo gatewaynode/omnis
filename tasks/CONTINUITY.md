@@ -1,5 +1,20 @@
 # Continuity notes
 
+**2026-11-30, later. Step 5.5 of the universal hooks is done** (the client's play; gate 1690
+passed, 19 ignored). **Reported to the owner as built, please try**: `just qa hooked:map:row`
+(flag `hooked:flag:pressed` arms the ward at 1 and bars the gate at 2: only a dev command sets it
+past the plate, so the ward and the bar are hard to reach by hand) and `just qa hooked:map:pit`
+(pull the post, walk west over the traps to the fall). **Next: 5.6, the editor and MCP** (the cell
+hook's form and tools, the placement's hooks field, `omnis-mcp/src/editor_schema.rs`; about 30
+touch points mirroring lore: `edit/kinds.rs`, `document.rs`, `extend.rs`, `words.rs`, `forms.rs`,
+`grab.rs`, `select.rs`, `plan.rs`, `stamp.rs`; `editor/hook_text.rs` already exists from 5.2).
+What 5.5 built: `collide::Hold { Blocked, Refused }`, `blocks` asks `SimWorld::step_refused`;
+`shell/text.rs::refusal`; lines for `HookMessage`, `HookRefused`, `PartyFell` (`HookFired` silent);
+`Session::take_in` promotes the fight's lines after a `HookFired`; `labels::refused` and
+`actions::available` know `Rejection::Hook`. Tests `omnis-vector/tests/hooks.rs`,
+`common::hooked_data`, `common::press_plate`, `common::app::hooked`; runner `mut55.py`. Known:
+under permadeath a party killed whole by a trap is empty and meets party creation.
+
 **2026-11-30, before a compact.** The owner pushed through `240cbd09` and asked to compact and
 **pick up 5.5 after the catchup**. Tree clean. Gate at `240cbd09`: 1682 passed, 19 ignored.
 Open with the owner (said, unanswered): a trap sprung on the step that starts a fight by surprise

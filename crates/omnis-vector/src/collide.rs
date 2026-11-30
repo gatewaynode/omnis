@@ -4,16 +4,48 @@
 //! order, so the pose slides along walls and objects' footprints instead of walking into them
 //! (objects since M8.5 step 2b, through the engine's own check, `api::object_blocks`). The simulation stays
 //! authoritative; `tests/agreement.rs` holds the copy to it on every edge of the test maps.
+//! A step a pack's hook refuses is held too (universal hooks, step 5.5): the engine is asked
+//! (`api::step_refused`), not copied.
 
 use crate::sim::SimWorld;
-use omnis_sim::BlockReason;
 use omnis_sim::omnis_core::{Facing, Level, MapId, Position};
 use omnis_sim::omnis_data::Data;
+use omnis_sim::{BlockReason, Rejection};
+
+/// What holds a step back: the ground itself, or a pack's hook that refuses it.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Hold {
+    /// The engine would answer the step with `Blocked` and this reason.
+    Blocked(BlockReason),
+    /// The engine would reject the step: a before-hook of the cell ahead, or of a thing
+    /// standing in it, refuses the party (universal hooks, step 5), with its reason.
+    Refused(Rejection),
+}
 
 /// Why a step from `(x, y)` on `level` of `map` toward `heading` would be refused, or `None`
-/// when the simulation would take it. Mirrors `omnis_sim::apply::move`.
+/// when the simulation would take it. Mirrors `omnis_sim::apply::move`: what blocks first, then
+/// the hooks' answer, asked of the engine itself (`api::step_refused`).
 #[must_use]
 pub fn blocks(
+    data: &Data,
+    world: &SimWorld,
+    map: MapId,
+    level: Level,
+    x: u16,
+    y: u16,
+    heading: Facing,
+) -> Option<Hold> {
+    blocked(data, world, map, level, x, y, heading)
+        .map(Hold::Blocked)
+        .or_else(|| {
+            world
+                .step_refused(data, map, level, (x, y), heading)
+                .map(Hold::Refused)
+        })
+}
+
+/// The part of [`blocks`] that is the ground's: walls, doors, edges, cliffs and objects.
+fn blocked(
     data: &Data,
     world: &SimWorld,
     map: MapId,

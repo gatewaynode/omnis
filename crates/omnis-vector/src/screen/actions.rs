@@ -114,7 +114,8 @@ pub fn available(world: &SimWorld, data: &Data) -> Vec<Offer> {
         });
     } else if matches!(
         world.trial(data, &interact),
-        Err(Rejection::ChooseVerb { .. } | Rejection::VerbRefused { .. })
+        // A hook's refusal too: the verbs show the thing or the door dim, with the hook's reason.
+        Err(Rejection::ChooseVerb { .. } | Rejection::VerbRefused { .. } | Rejection::Hook { .. })
     ) {
         offers.push(Offer {
             label: "Use...".to_owned(),

@@ -164,7 +164,11 @@ fn labels(world: &SimWorld, data: &Data) -> Vec<String> {
 
 fn blocks(world: &SimWorld, data: &Data, y: u16, heading: Facing) -> Option<BlockReason> {
     let map = data.registry.maps.get("objects:map:yard").unwrap();
-    collide::blocks(data, world, map, Level::GROUND, 6, y, heading)
+    match collide::blocks(data, world, map, Level::GROUND, 6, y, heading) {
+        Some(collide::Hold::Blocked(reason)) => Some(reason),
+        Some(collide::Hold::Refused(why)) => panic!("no hook stands here: {why}"),
+        None => None,
+    }
 }
 
 #[test]

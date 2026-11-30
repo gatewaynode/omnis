@@ -73,6 +73,28 @@ pub fn objects_data() -> Data {
     .expect("the fixture loads")
 }
 
+/// The shipped packs and the engine's hooks fixture (universal hooks, step 5): the row of
+/// refusals and the pit of traps.
+pub fn hooked_data() -> Data {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    load_packs(&[
+        &root.join("packs/base"),
+        &root.join("crates/omnis-sim/tests/packs/test"),
+        &root.join("crates/omnis-sim/tests/packs/hooked"),
+    ])
+    .expect("the fixture loads")
+}
+
+/// Set the hooks fixture's flag, which arms its ward (1) and bars its gate (2).
+pub fn press_plate(world: &mut SimWorld, data: &Data, value: i64) {
+    let flag = data
+        .registry
+        .flags
+        .get("hooked:flag:pressed")
+        .expect("the fixture's flag");
+    world.flags.insert(flag, value);
+}
+
 /// The shipped packs and the engine's levels fixture (M8.5 step 1b): a tower of four levels
 /// joined by stairs, a ladder and a hole, on `levels:map:tower`.
 pub fn levels_data() -> Data {

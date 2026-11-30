@@ -256,6 +256,13 @@ and a thin shell in `src/shell/`; it depends only on `omnis-sim` and Bevy (`2d`,
   `Loot.asking`; sim `tests/stash.rs`.
   `collide::blocks` refuses a step through a footprint via `SimWorld::object_blocks`
   (the engine's `api::object_blocks`); `tests/agreement.rs` covers the yard, gate shut and open.
+  Hooks in play (universal hooks, step 5.5): `collide::Hold { Blocked, Refused }`, `blocks` asks
+  `SimWorld::step_refused` last; `Outcome.bumped` carries the hold and `shell/movement.rs` says a
+  refusal once per contact; `shell/text.rs::refusal` words any rejection (a hook's by its own text),
+  used by `Session::ordered`; `describe` words `HookMessage`, `HookRefused`, `PartyFell` (`HookFired`
+  has no line); `Session::take_in` gives the fight's lines to the HUD after a `HookFired` (a trap on
+  the road); `labels::refused` and `actions::available` know `Rejection::Hook`. Tests `tests/hooks.rs`,
+  `common::hooked_data`, `common::app::hooked`; `just qa hooked:map:row` / `hooked:map:pit`.
 - Shell: `session.rs` (`Config` flags incl. `--save`, `--settings`, `--screen`; `Packs`, always a resource; `Session`, only
   while a game runs: `start`, `new_game`, `loaded`, `restart`, `order`, `ordered` (the newest line or the refusal), `notice` (the outcome notice: the lines an `ordered` command said but a move's, or its refusal in alert, with where it was done; `take_in` under `note`), `save_log`), `movement.rs`,
   `controls.rs` (the pad; Camp, Actions and Menu bottom right; P6: `light` lights Camp by `Nav::allowed`; R toggles it in `screen.rs::action_keys`), `screen.rs` (the screen renderer and router:

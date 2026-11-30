@@ -5,6 +5,7 @@ use super::session::Session;
 use super::settings::Current;
 use super::{VectorSet, ViewState};
 use crate::bindings::Control;
+use crate::collide::Hold;
 use crate::look::{clamp_pitch, level};
 use crate::pose::{Motion, Pose, integrate};
 use bevy::input::mouse::AccumulatedMouseMotion;
@@ -375,8 +376,13 @@ fn advance(
     view.seen = Some((session.views.position.map, session.pose));
     // The mirror holds the pose at a cliff before the engine hears of a step, so the hold is
     // named with the line a step into it would give.
-    if let Some(reason) = out.bumped.filter(|&r| r == BlockReason::Cliff) {
-        session.note(&[Event::Blocked { reason }]);
+    // A hook's refusal is held the same way and is said in the hook's own words.
+    match out.bumped {
+        Some(Hold::Blocked(reason @ BlockReason::Cliff)) => {
+            session.note(&[Event::Blocked { reason }]);
+        }
+        Some(Hold::Refused(why)) => session.say(super::text::refusal(&session.data, &why)),
+        _ => {}
     }
     *intent = Intent {
         pending_turn: intent.pending_turn,

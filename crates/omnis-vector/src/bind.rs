@@ -1,13 +1,13 @@
 //! The binder: continuous pose changes become simulation commands, applied and reconciled
 //! (presentation-ARCHITECTURE.md §5.1–5.6). The simulation's position is authoritative throughout.
 
-use crate::collide::{blocks, clamp};
+use crate::collide::{Hold, blocks, clamp};
 use crate::grid::{crossings, facing_of, relative, rotation};
 use crate::pose::Pose;
 use crate::sim::SimWorld;
 use omnis_sim::omnis_core::{Facing, Position};
 use omnis_sim::omnis_data::Data;
-use omnis_sim::{BlockReason, Command, Event, Rejection, Replay, ReplayError, Settings};
+use omnis_sim::{Command, Event, Rejection, Replay, ReplayError, Settings};
 
 /// The binder's distances, in cells, and angles, in radians.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -45,10 +45,10 @@ pub struct Outcome {
     /// The world is no longer exploring; motion stops.
     pub frozen: bool,
     /// Why a closed side holds the pose, when this call first pressed on it. A held step never
-    /// reaches the simulation, so this stands in for its `Blocked`.
-    pub bumped: Option<BlockReason>,
+    /// reaches the simulation, so this stands in for its `Blocked` or its rejection by a hook.
+    pub bumped: Option<Hold>,
     /// Why a closed side holds the pose during this call, first or not.
-    pub pressed: Option<BlockReason>,
+    pub pressed: Option<Hold>,
 }
 
 /// Turns pose changes into commands, applies them, and keeps the accepted ones.
@@ -63,7 +63,7 @@ pub struct Binder {
     /// Steps the mirror allowed but the simulation blocked (a bug in the mirror).
     pub disagreements: u32,
     /// What held the pose on the last call, so a contact is named once.
-    pressing: Option<BlockReason>,
+    pressing: Option<Hold>,
 }
 
 impl Binder {
@@ -93,8 +93,8 @@ impl Binder {
     /// and a `Step` for every cell boundary crossed, in the order they are met.
     pub fn advance(&mut self, world: &mut SimWorld, data: &Data, from: Pose, to: Pose) -> Outcome {
         let mut out = self.motion(world, data, from, to);
-        out.bumped = out.pressed.filter(|&r| self.pressing != Some(r));
-        self.pressing = out.pressed;
+        out.bumped = out.pressed.clone().filter(|_| self.pressing != out.pressed);
+        self.pressing.clone_from(&out.pressed);
         out
     }
 
@@ -146,7 +146,7 @@ impl Binder {
         out: &mut Outcome,
     ) -> Option<(f32, f32)> {
         let (mut point, pressed) = self.clamp_here(world, data, target);
-        out.pressed = out.pressed.or(pressed);
+        out.pressed = out.pressed.take().or(pressed);
         for _ in 0..2 {
             let Some(here) = world.position(data) else {
                 break;
@@ -192,7 +192,7 @@ impl Binder {
             }
             let (held, pressed) = self.clamp_here(world, data, point);
             point = held;
-            out.pressed = out.pressed.or(pressed);
+            out.pressed = out.pressed.take().or(pressed);
         }
         Some(point)
     }
@@ -204,7 +204,7 @@ impl Binder {
         world: &SimWorld,
         data: &Data,
         point: (f32, f32),
-    ) -> ((f32, f32), Option<BlockReason>) {
+    ) -> ((f32, f32), Option<Hold>) {
         let Some(p) = world.position(data) else {
             return (point, None);
         };

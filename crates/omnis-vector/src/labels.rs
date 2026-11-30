@@ -278,12 +278,15 @@ pub fn check(kind: CheckKind, dc: i64) -> String {
     format!("{name} DC {dc}")
 }
 
-/// Any refusal worded short: an object's by [`object_refusal`], the rest by [`reason`].
+/// Any refusal worded short: an object's by [`object_refusal`], a hook's by its own text, the
+/// rest by [`reason`].
 #[must_use]
 pub fn refused(data: &Data, party: &PartyView, refusal: &Rejection) -> String {
     match refusal {
         Rejection::VerbRefused { reason } => object_refusal(data, reason),
         Rejection::NoSuchBeing { .. } => "no one there to approach".to_owned(),
+        // A hook's refusal: the pack's own words for it.
+        Rejection::Hook { key, .. } => text(data, key).to_owned(),
         other => reason(party, other),
     }
 }

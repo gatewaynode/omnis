@@ -542,7 +542,7 @@ impl Session {
                 (Ok(newest), said.collect(), Role::Interface)
             }
             Err(rejection) => {
-                let line = format!("Refused: {rejection}");
+                let line = super::text::refusal(&self.data, &rejection);
                 self.say(line.clone());
                 (Err(line.clone()), vec![line], Role::Alert)
             }
@@ -627,13 +627,26 @@ impl Session {
         self.fight_log.drain(..excess);
         // Each line, and whether a move said it: a notice leaves out a move's. The full log
         // keeps each event once: the HUD's line, else the fight's.
+        // What a hook's harm did on the road (a trap; universal hooks, step 5.5) is said as
+        // the HUD's own lines are: its saves, its damage and who went down, in the fight's words,
+        // from the hook's answer until a fight begins.
         let mut lines: Vec<(bool, String)> = Vec::new();
         let age = self.views.here.age;
+        let mut sprung = false;
         for (event, fight) in events.iter().zip(fight) {
+            sprung = match event {
+                Event::HookFired { .. } => true,
+                Event::CombatStarted { .. } => false,
+                _ => sprung,
+            };
             match (describe(event, &self.names, &self.data), fight) {
                 (Some(line), _) => {
                     self.history.push(age, line.clone());
                     lines.push((matches!(event, Event::Moved { .. }), line));
+                }
+                (None, Some(line)) if sprung => {
+                    self.history.push(age, line.clone());
+                    lines.push((false, line));
                 }
                 (None, Some(line)) => self.history.push(age, line),
                 (None, None) => {}
