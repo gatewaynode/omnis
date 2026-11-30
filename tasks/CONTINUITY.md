@@ -1,5 +1,16 @@
 # Continuity notes
 
+**2026-11-30, before a compact.** The owner answered the monsters-and-traps question: it is a
+backlog requirement of **step 8**, comprehensive (monsters' movement crosses squares with the same
+hooks; harm on monsters; traps as full objects with builder and faction; known traps avoided unless
+forced; the party may avoid a detected trap). Written under step 8 of
+`tasks/plans/universal-hooks.md` and in TODO; plan mode before building; not to be started now.
+**Next, at the owner's word: 5.6 after the compact and catchup** (the editor's form for a cell's
+hook, the placement's hooks field, the MCP editor schemas; about 30 touch points mirroring lore;
+`editor/hook_text.rs` exists from 5.2). 5.5 is confirmed by the owner. Note for 5.7: the yard's
+trapped chest and hidden plate will later become step 8's trap objects, so keep them small.
+Gate at `4f21b338`: 1694 passed, 19 ignored. Commits since the last push are local.
+
 **2026-11-30, late.** The owner: "Reported findings fixed" (5.5 and both corrections tried).
 Open, asked of the owner and unanswered: monsters closing in a fight do not spring traps (the
 owner noticed it; a fight has one distance per stack and no cells, and a hook hears only the

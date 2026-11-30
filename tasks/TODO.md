@@ -1426,6 +1426,13 @@ the documentation alone.
   - [ ] 7. Character hooks: items, conditions and features hook their bearer.
   - [ ] 8. Combat on the same hooks: reactions and the monsters' shield become one before-ask.
         Re-baselines the golden fight replay.
+        - [ ] **Backlog requirement (owner, 2026-11-30): monsters meet the world as the party
+          does.** Monsters' movement (advance, taunt, push, shove, retreat) crosses squares and
+          raises the same hooks; a hook's harm can land on monsters; traps become full objects
+          with a builder and a faction; a group that knows a trap and can avoid it does, unless
+          forced onto it; a party that has detected a trap may avoid it instead of disarming or
+          springing it. Comprehensive; its own plan in plan mode first. The full text and the
+          questions for the owner are under step 8 of `tasks/plans/universal-hooks.md`.
   - [ ] 9. Documents and report.
 - [ ] **The pointer leaves the mouse to show what a character notices** (owner, 2026-11-28, on the
   pointer's lag: "this might actually be a good thing"): when a member's perception or insight finds

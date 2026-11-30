@@ -116,6 +116,35 @@ hooks: [(
 8. **Combat on the same hooks.** The five cues become deeds; a member's reaction and the monsters'
    shield both answer a before-ask that rewrites the roll, and the two mechanisms become one. The dice
    convention is made one (a probe rolls on a copy).
+   **Added by the owner, 2026-11-30 (a backlog requirement of this step; "pretty comprehensive",
+   "a big set of features, but likely necessary"; to be planned in plan mode before it is built):
+   monsters meet the world as the party does.** The owner noticed that rats closing in a fight did
+   not spring the traps they crossed. The owner's words: "interesting tricks like taunting monsters
+   through trap fields or pushing them into their own traps with spells or shoves are exactly the
+   kinds of interesting tactical choices we want to expose to players"; "Monsters, both individuals
+   and mobs are going to need to be processed by the world in the same way as the party, with movement
+   crossing squares having the same sorts of hooks."
+   - **Monsters' movement crosses squares.** An individual or a mob that advances, is drawn on
+     (a taunt), is pushed (a spell, a shove) or retreats raises the same entering deed for each square
+     it crosses, heard by the same before, during and after hooks as the party's step. Today a fight
+     has one distance per stack and no cells (the owner's earlier decision for combat in feet): the
+     plan must say how a stack's distance maps onto the squares between it and the party, or what
+     replaces it.
+   - **A hook's harm can land on monsters.** `Harm` hits party members only today (`Whom::Everyone`,
+     `Front`); it must hit whoever sprang it, a stack or one of its number, with their saves, their
+     defenses and their lines in the fight log.
+   - **Traps become full objects**, with a **builder and a faction**. A group that knows of a trap and
+     is able to avoid it crosses without springing it (its own lair's traps, at the least).
+   - **Forced movement negates that.** One pushed into a trap by a spell or a shove springs it,
+     known or not.
+   - **The party gets the same escape.** A party that has detected a trap may avoid it when crossing
+     the square, as a third way beside disarming it and springing it.
+   - Questions the plan must put to the owner (mine, not answered): whether a trap sprung by monsters
+     is spent for the party; what "able to avoid" asks of a group (its kind, a check, its size); how
+     the party chooses to avoid (asked at the step, or a standing choice); whether a taunt is a new
+     action or an existing one; how this meets the hidden plate and trapped chest of 5.7, which are
+     hooks on things and cells today and would become these trap objects.
+
 9. **Documents and report**: ARCHITECTURE §4.2 and §4.8, `docs/api.md`, `horizons.md` (the veto note
    closed), the code map, the pack authoring notes for hooks, continuity.
 
