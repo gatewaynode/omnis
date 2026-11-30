@@ -210,6 +210,51 @@ fn a_footprint_in_the_path_blocks_a_step_into_or_out_of_its_cell() {
     );
 }
 
+/// What stands solid about a cell, for a client that keeps the party's picture out of it
+/// (owner, 2026-11-30: "a solid impassible object"): the blocking things of the cell and the
+/// eight around it, as they stand now.
+#[test]
+fn the_solid_footprints_about_a_cell_are_the_blocking_things_as_they_stand() {
+    use omnis_sim::api::solid_near;
+    let data = objects();
+    let mut world = in_yard(&data, 0, 5, 3, Facing::North);
+    let yard = world.position.map;
+    let near = |w: &World, x, y| solid_near(w, &data, yard, Level::GROUND, (x, y));
+    // The chest against the north side of (5, 3): its own box, inside its cell.
+    let chest = data.maps[&yard]
+        .objects
+        .iter()
+        .find(|p| p.x == 5 && p.y == 3)
+        .expect("the chest");
+    let look = &data.objects[&chest.kind].look;
+    let boxed = chest.footprint(look);
+    assert!(near(&world, 5, 3).contains(&boxed));
+    assert!(near(&world, 4, 4).contains(&boxed), "from a cell beside it");
+    assert!(!near(&world, 3, 3).contains(&boxed), "two cells off");
+    assert!((16 * 5..=16 * 6).contains(&boxed.x0) && (16 * 3..=16 * 4).contains(&boxed.y1));
+    // The gate across the gap is solid shut and not open; a thing taken away is not there.
+    // It reaches into two cells and is listed once.
+    let shut = near(&world, 3, 2).len();
+    assert_eq!(shut, 1);
+    world.maps.entry(yard).or_default().objects.insert(
+        "gate_1".into(),
+        omnis_sim::api::ObjectState {
+            state: Some("open".into()),
+            ..Default::default()
+        },
+    );
+    assert_eq!(near(&world, 3, 2).len(), shut - 1, "the open gate");
+    let with = near(&world, 5, 3).len();
+    world.maps.entry(yard).or_default().objects.insert(
+        chest.id.clone(),
+        omnis_sim::api::ObjectState {
+            removed: true,
+            ..Default::default()
+        },
+    );
+    assert_eq!(near(&world, 5, 3).len(), with - 1, "the chest taken away");
+}
+
 #[test]
 fn a_footprint_beside_the_path_lets_the_party_pass() {
     let data = objects();

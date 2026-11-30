@@ -1,7 +1,7 @@
 // A row of four cells with a door between the first two. A lever in the last cell opens the
 // door, pulls the post in the next cell and fells the one beside it; pushed back, it stands both
 // up again, so the fallen post that bars the way is never a dead end. A plate on the second cell
-// clicks once. The posts keep clear of the hedge.
+// clicks once. The posts are solid and stand beside the way.
 (
     schema: 1, id: "hooked:map:row", name: "hooked:text:row", kind: Outdoor, tileset: "test:tileset:outdoor",
     width: 4, height: 1, start: (3, 0, West),
@@ -9,14 +9,14 @@
     terrains: [(glyph: 'g', name: "grass", floor: "grass", ceiling: None, passable: true, visibility_depth: 6, step_minutes: 2)],
     layout: ["+-+-+-+-+", "|g:g g g|", "+-+-+-+-+"],
     objects: [
-        (id: "post", kind: "hooked:object:post", x: 3, y: 0, pos: (2, 2)),
+        (id: "post", kind: "hooked:object:post", x: 3, y: 0, pos: (3, 3)),
         (id: "lever", kind: "hooked:object:lever", x: 3, y: 0, pos: (-3, -3), hooks: [
             (id: "opens", on: Use(Pull), phase: After, then: [Raise(Door(x: 0, y: 0, facing: East, open: true))]),
             (id: "pulls", on: Use(Pull), phase: After, then: [Raise(Use(thing: "other", verb: Pull)), Raise(SetState(thing: "post", state: "down"))]),
             (id: "prize", on: Use(Pull), phase: After, then: [GiveGold(5)], once: true),
             (id: "rights", on: Use(Push), phase: After, then: [Raise(SetState(thing: "other", state: "up")), Raise(SetState(thing: "post", state: "up"))]),
         ]),
-        (id: "other", kind: "hooked:object:post", x: 2, y: 0, pos: (2, 2), hooks: [
+        (id: "other", kind: "hooked:object:post", x: 2, y: 0, pos: (3, 3), hooks: [
             (id: "guard", on: Enter, phase: Before, when_state: Some("down"), then: [Refuse("hooked:text:guarded")]),
         ]),
     ],

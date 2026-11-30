@@ -2,6 +2,7 @@
 (
     schema: 1, id: "hooked:object:post", name: "hooked:text:post",
     look: (shape: Post, width: 2, depth: 2, height: 4),
+    attributes: (blocks_movement: true),
     initial_state: "up", states: {"up": (), "down": ()},
     interactions: [(verb: Pull, effects: [SetState("down")])],
     hooks: [(id: "stuck", on: Use(Pull), phase: Before, when_state: Some("down"),

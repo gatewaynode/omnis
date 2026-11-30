@@ -1412,6 +1412,12 @@ the documentation alone.
       Owner's try (2026-11-30), three findings, all the fixture's, corrected (`hooked` 0.1.5): the
       needle's words come before its damage; the lever pushed back stands both posts up (`rights`),
       so the fallen post is no dead end; the posts keep clear of the hedge. Awaiting the owner's try.
+      Owner's second try (2026-11-30): the needle reads right; the other traps said nothing of
+      their cause, and a post could be walked into. Corrected (`hooked` 0.1.6: each trap has its
+      words before its harm; posts and lever block movement, back beside the way at (3, 3)); a
+      blocking thing is now solid inside its cell (`api::solid_near`, `collide::keep_out`), in
+      every map. 12 mutants, 11 caught; the twelfth showed a redundant call, removed. Awaiting
+      the owner's try.
     - [ ] 5.6 Client, editor and MCP: the cell hook's form and tools, the placement's hooks field.
     - [ ] 5.7 Documents, the QA yard, `tasks/acceptance/hooks.md`, continuity. Owner's try.
   - [ ] 6. Noticing names the member; the reticle leaves the mouse for it. Owner's try.

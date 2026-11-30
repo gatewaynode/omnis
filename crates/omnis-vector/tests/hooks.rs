@@ -188,6 +188,10 @@ fn a_trap_s_harm_is_told_on_the_road() {
     walk(&mut app, 40);
     let s = session(&app);
     assert_eq!(s.views.position.x, 4, "one step, then let go");
+    // A cell's trap says what it is before what it does (owner, 2026-11-30).
+    let line = |text: &str| s.lines.iter().position(|l| l == text);
+    assert!(line("Darts fly from the wall.").is_some(), "{:?}", s.lines);
+    assert!(line("Darts fly from the wall.") < line("Brenna takes 4 piercing"));
     assert_eq!(
         count(&s.lines, "Brenna takes 4 piercing"),
         1,
@@ -208,6 +212,11 @@ fn a_party_a_trap_fells_meets_the_defeat_screen() {
     assert_eq!(s.views.position.x, 0);
     assert!(s.views.fallen());
     assert_eq!(count(&s.lines, "The party has fallen"), 1, "{:?}", s.lines);
+    let said = s
+        .history
+        .iter()
+        .filter(|e| e.text == "The floor gives way.");
+    assert_eq!(said.count(), 1, "the fall says what it is");
     assert_eq!(top(&app), Some(ScreenId::Defeat));
     let text = screen_text(app.world());
     // The screen repeats how it ended: the trap's last lines.
@@ -248,22 +257,4 @@ fn the_lever_pushed_back_opens_the_way_its_pull_closed() {
     assert!(order(&mut app, push).is_ok());
     walk(&mut app, 60);
     assert!(session(&app).views.position.x < 3, "the way is open again");
-}
-
-/// A thing keeps clear of its cell's sides, so it is not drawn into the hedge beside it: every
-/// thing of the hooks fixture, as the look's margin asks (presentation-ARCHITECTURE, XR7).
-#[test]
-fn the_fixture_s_things_keep_clear_of_their_cells_sides() {
-    let data = common::hooked_data();
-    for name in [ROW, PIT] {
-        let map = &data.maps[&common::map(&data, name)];
-        for thing in &map.def.objects {
-            let kind = &data.objects[&data.registry.objects.get(&thing.kind).expect("its kind")];
-            let half = i16::from(kind.look.width.max(kind.look.depth));
-            for at in [thing.pos.0, thing.pos.1] {
-                let reach = 2 * i16::from(at).abs() + half;
-                assert!(reach < 8, "{} of {name} reaches its cell's side", thing.id);
-            }
-        }
-    }
 }

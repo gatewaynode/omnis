@@ -331,13 +331,14 @@ and places by `Place` (§4); lists are in marching or list order.
 | `journal_len(&World)` | `usize`: how many interactions (commands that changed what the world holds) the journal has since the world's base: what a load lays over the bases (PRD D28). Moving, turning and what changes only the party add none | none |
 | `step_lands(&World, &Data, Direction)` | `Option<Position>`: where a step would leave the party (through a portal, a stair or a hole, at its far end); a Tier 1 `Position` with its `MapId` | none |
 | `step_refused(&World, &Data, MapId, Level, (x, y), Facing)` | `Option<Rejection>`: why a hook would refuse a step from that cell toward that side (`Rejection::Hook`), if one would; the engine's own ask, for a client that moves the party's picture before it sends the step | none |
+| `solid_near(&World, &Data, MapId, Level, (x, y))` | `Vec<Footprint>`: the boxes the party cannot pass through, as they stand now, of the things that reach into that cell or one of the eight around it, in sixteenths of a cell from the map's north-west corner; for a client that moves the party's picture freely within a cell | none |
 | `site_ahead(&World, &Data, Direction)` | `Option<ServiceId>`: the service a step would enter (a registry number) | none |
 | `door_open(&World, MapId, Level, x, y, Facing)` | `bool`: whether that door is open in the world (not the party's knowledge); `false` for an edge without a door or a map not loaded. For a client that draws a map or predicts a step | none |
 | `objects_on_level(&World, &Data, MapId, Level)` | `(Vec<SeenObject>, Vec<PileView>)`: every object and pile on that level as the viewport would show them from anywhere (removed objects left out, hidden ones until found); objects in file order, piles north to south. For a client that draws a whole level | none |
 | `piles_in_reach(&World, &Data)` | `Vec<PileView>`: the piles `PickUp` takes from, each where it lies: the one on the party's cell, then the one in the cell it faces across an open edge. What `objects.get`'s `ground` adds up. For a client that lets a drawn pile be picked | none (`objects.get` gives the items) |
 | `beings_on_level(&World, &Data, MapId, Level)` | `Vec<BeingView>`: every group standing on that level as the viewport would show it from anywhere (not once beaten for good, nor while met), in file order. For a client that draws a whole level | none |
 
-`automap`, `map_text`, `door_open`, `objects_on_level`, `beings_on_level`, `step_lands`, `step_refused` and `site_ahead` are Tier 1 only and keep registry numbers;
+`automap`, `map_text`, `door_open`, `objects_on_level`, `beings_on_level`, `step_lands`, `step_refused`, `solid_near` and `site_ahead` are Tier 1 only and keep registry numbers;
 the ops answer with string ids.
 
 `split(&World, &Data) -> Split` and `join(Split, &Data, force) -> Result<World, JoinError>` (Tier 1, pure, registry
@@ -1310,7 +1311,7 @@ As of protocol 2:
   left as written, and no op takes the arguments to fill them. A text key reports no supplying
   pack, and a `rules.set` hot swap is not marked in a rule's `origin`. `refers_to` reads every loaded
   definition once per call.
-- **Tier 1 reads without an op**: `flags`, `flag_scope`, `journal_len`, `archive_len`, `history`, `told`, `split_report`, `split`, `join`, `step_lands`, `step_refused`, `site_ahead`, `door_open`, `door_broken`, `door_collapsed`, `door_damage`, `door_scars`, `damage_degree`, `objects_on_level`. `here` is reachable only
+- **Tier 1 reads without an op**: `flags`, `flag_scope`, `journal_len`, `archive_len`, `history`, `told`, `split_report`, `split`, `join`, `step_lands`, `step_refused`, `solid_near`, `site_ahead`, `door_open`, `door_broken`, `door_collapsed`, `door_damage`, `door_scars`, `damage_degree`, `objects_on_level`. `here` is reachable only
   inside `game.status`, which also serializes the world for its fingerprint.
 - **No push.** Clients poll (`events.tail`); events from a command go to whoever sent it. After
   `save.read` the log holds the saved events a full log tells (`told`), not `Visible`,
@@ -1342,6 +1343,9 @@ As of protocol 2:
 
 Additive (§13), so `PROTOCOL` stays 2:
 
+- 2026-11-30 (after the owner's try of step 5.5): Tier 1 gains `solid_near` and re-exports
+  `Footprint`: the blocking boxes about a cell, so a client can keep the party's picture out of a
+  thing inside its cell. Additive; protocol 2 unchanged.
 - 2026-11-30 (universal hooks, step 5.4): a hook may hurt the party (`Harm` among a hook's effects: a
   trap). The damage is rolled once on the `object` stream; each member hit (`Everyone`: all who are
   not dead; `Front`: the first who can act) makes the trap's saving throw when it has one (`Check`

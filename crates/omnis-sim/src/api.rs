@@ -67,7 +67,8 @@ pub use crate::party_view::{
 pub use crate::targets::{Chosen, Sight, TargetView, targets};
 // Objects in cells (M8.5 step 2): whether a footprint blocks a step, for a client's mirror.
 pub use crate::hooks::step_refused;
-pub use crate::objects::{ObjectState, blocks_step as object_blocks};
+pub use crate::objects::{ObjectState, blocks_step as object_blocks, solid_near};
+pub use omnis_data::footprint::Footprint;
 // What a client reads of objects: `objects.get`'s view, and what it draws of a whole level.
 pub use crate::objects_view::{
     CheckView, ItemCount, ObjectView, ObjectsView, PileView, SeenObject, VerbView, objects_view,

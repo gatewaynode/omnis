@@ -8,6 +8,7 @@
 //! (`api::step_refused`), not copied.
 
 use crate::sim::SimWorld;
+use omnis_sim::api::Footprint;
 use omnis_sim::omnis_core::{Facing, Level, MapId, Position};
 use omnis_sim::omnis_data::Data;
 use omnis_sim::{BlockReason, Rejection};
@@ -123,9 +124,59 @@ pub fn clamp(
     (x, z)
 }
 
+/// Keep a ground point that moved from `from` to `to` a body's `radius` outside every box of
+/// `solid` (the engine's blocking footprints, `api::solid_near`, in sixteenths of a cell): the
+/// move along the axis that entered a box is stopped at the box's face, so the point slides
+/// along it. A point that starts inside a box (a jump onto it) is left free to walk out.
+#[must_use]
+pub fn keep_out(from: (f32, f32), to: (f32, f32), radius: f32, solid: &[Footprint]) -> (f32, f32) {
+    let mut point = to;
+    for footprint in solid {
+        #[allow(clippy::cast_precision_loss)]
+        let cells = |sixteenths: i32| sixteenths as f32 / 16.0;
+        let (x0, x1) = (cells(footprint.x0) - radius, cells(footprint.x1) + radius);
+        let (z0, z1) = (cells(footprint.y0) - radius, cells(footprint.y1) + radius);
+        let within = |(x, z): (f32, f32)| x > x0 && x < x1 && z > z0 && z < z1;
+        if !within(point) {
+            continue;
+        }
+        if from.0 <= x0 {
+            point.0 = x0;
+        } else if from.0 >= x1 {
+            point.0 = x1;
+        } else if from.1 <= z0 {
+            point.1 = z0;
+        } else if from.1 >= z1 {
+            point.1 = z1;
+        }
+    }
+    point
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keep_out_stops_at_the_face_it_met_and_slides() {
+        // A box over the middle quarter of cell (1, 1), in sixteenths.
+        let solid = [Footprint {
+            x0: 22,
+            y0: 22,
+            x1: 26,
+            y1: 26,
+        }];
+        let (lo, hi) = (22.0 / 16.0 - 0.2, 26.0 / 16.0 + 0.2);
+        // From the west: held at the west face, the sideways part kept.
+        assert_eq!(keep_out((1.0, 1.5), (1.4, 1.6), 0.2, &solid), (lo, 1.6));
+        // From the east, the north and the south.
+        assert_eq!(keep_out((2.0, 1.5), (1.6, 1.5), 0.2, &solid), (hi, 1.5));
+        assert_eq!(keep_out((1.5, 1.0), (1.6, 1.4), 0.2, &solid), (1.6, lo));
+        assert_eq!(keep_out((1.5, 2.0), (1.5, 1.6), 0.2, &solid), (1.5, hi));
+        // Past it, or starting inside it: untouched.
+        assert_eq!(keep_out((1.0, 1.0), (1.1, 1.9), 0.2, &solid), (1.1, 1.9));
+        assert_eq!(keep_out((1.5, 1.5), (1.6, 1.5), 0.2, &solid), (1.6, 1.5));
+    }
 
     #[test]
     fn clamp_holds_closed_sides_and_frees_open_ones() {

@@ -1038,3 +1038,16 @@ place to try, without once looking at them on screen or walking them through.
 - A fixture's data is authored content: the order of a hook's effects is the order of its lines.
 - A placed thing keeps clear of its cell's sides (twice its offset plus its size under 8); a test
   holds the hooks fixture to it.
+
+## 2026-11-30 — A word in a report I cannot place is asked, or looked at, not guessed
+
+The owner wrote "clipping of the posts in the viewport". I took it as the posts drawn into the
+hedge, moved them, and reported it as corrected with a hedge ("taken to be"). It meant walking
+inside a post: a blocking thing was solid only across a step's path, never inside its own cell.
+The same day I had told the owner a trap with no message shows damage with no cause, as a note
+in the report; they then found exactly that.
+
+- When a report's word has two readings, reproduce it before fixing (walk into the thing, capture)
+  or ask which. A fix reported with "taken to be" is a guess the owner has to test for me.
+- A gap I can name in my own report ("shows damage with no cause") is a fault I chose to ship:
+  fix it or ask before reporting, do not list it.

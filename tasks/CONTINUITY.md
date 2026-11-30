@@ -1,5 +1,12 @@
 # Continuity notes
 
+**2026-11-30, night.** The owner's second try of 5.5: the needle is right; the other traps gave
+no cause and a post could be walked into ("clipping" meant that, not the hedge). Corrected:
+`hooked` 0.1.6 (a `Message` before each trap's `Harm`; post and lever `blocks_movement`, posts back
+at (3, 3)); engine `objects::solid_near` / `api::solid_near` (+ `api::Footprint`); client
+`collide::keep_out`, `Binder::outside`. This makes every blocking thing solid inside its cell on
+every map (the yard's chest too). **Awaiting the owner's try**, then 5.6.
+
 **2026-11-30, evening.** The owner tried 5.5 and reported three things on the hooks fixture;
 corrected in the fixture (`hooked` 0.1.5: needle's `Message` before its `Harm`; lever hook `rights`
 on Push stands `other` and `post` up; posts at pos (2, 2)), with red tests in

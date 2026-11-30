@@ -229,7 +229,11 @@ of a cell.
 a wall, a closed door (`SimWorld::door_open`), a missing cell, impassable terrain, a cliff, and since M8.5
 step 2b an object's footprint across the step's path (`SimWorld::object_blocks`, the engine's own check,
 `api::object_blocks`, so the footprint geometry is never copied). `clamp` keeps the pose a body radius inside
-a blocking edge: a footprint holds the pose at its cell's side, not at the footprint's own edge.
+a blocking edge. A blocking thing is solid inside a cell too (owner, 2026-11-30): `collide::keep_out` holds
+the pose a body radius outside every blocking footprint about the party's cell (`SimWorld::solid_near`, the
+engine's `api::solid_near`: the boxes themselves, as they stand now), stopping the move along the axis that
+met the box, so the pose slides along it. The step's path is half a cell wide and the body's radius under a
+quarter, so the pose can always reach a side the engine would let it cross.
 
 Last, a step that nothing blocks is asked of the pack's hooks (universal hooks, step 5.5):
 `SimWorld::step_refused`, the engine's own ask (`api::step_refused`), with nothing changed. So `blocks`

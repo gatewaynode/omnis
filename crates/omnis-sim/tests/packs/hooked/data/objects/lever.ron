@@ -2,6 +2,7 @@
 (
     schema: 1, id: "hooked:object:lever", name: "hooked:text:lever",
     look: (shape: Post, width: 1, depth: 1, height: 3),
+    attributes: (blocks_movement: true),
     initial_state: "up", states: {"up": (), "down": ()},
     interactions: [
         (verb: Pull, when_state: Some("up"), effects: [SetState("down")]),

@@ -263,6 +263,9 @@ and a thin shell in `src/shell/`; it depends only on `omnis-sim` and Bevy (`2d`,
   has no line); `Session::take_in` gives the fight's lines to the HUD after a `HookFired` (a trap on
   the road); `labels::refused` and `actions::available` know `Rejection::Hook`. Tests `tests/hooks.rs`,
   `common::hooked_data`, `common::app::hooked`; `just qa hooked:map:row` / `hooked:map:pit`.
+  Solid things (owner, 2026-11-30): engine `objects::solid_near` (`api::solid_near`, blocking
+  footprints about a cell, each once); client `collide::keep_out(from, to, radius, solid)` called by
+  `Binder::outside` in `substep`: the pose stops a radius outside a blocking box and slides.
 - Shell: `session.rs` (`Config` flags incl. `--save`, `--settings`, `--screen`; `Packs`, always a resource; `Session`, only
   while a game runs: `start`, `new_game`, `loaded`, `restart`, `order`, `ordered` (the newest line or the refusal), `notice` (the outcome notice: the lines an `ordered` command said but a move's, or its refusal in alert, with where it was done; `take_in` under `note`), `save_log`), `movement.rs`,
   `controls.rs` (the pad; Camp, Actions and Menu bottom right; P6: `light` lights Camp by `Nav::allowed`; R toggles it in `screen.rs::action_keys`), `screen.rs` (the screen renderer and router:

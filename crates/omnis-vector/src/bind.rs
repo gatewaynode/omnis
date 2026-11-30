@@ -1,7 +1,7 @@
 //! The binder: continuous pose changes become simulation commands, applied and reconciled
 //! (presentation-ARCHITECTURE.md §5.1–5.6). The simulation's position is authoritative throughout.
 
-use crate::collide::{Hold, blocks, clamp};
+use crate::collide::{Hold, blocks, clamp, keep_out};
 use crate::grid::{crossings, facing_of, relative, rotation};
 use crate::pose::Pose;
 use crate::sim::SimWorld;
@@ -145,7 +145,8 @@ impl Binder {
         yaw: f32,
         out: &mut Outcome,
     ) -> Option<(f32, f32)> {
-        let (mut point, pressed) = self.clamp_here(world, data, target);
+        let (held, pressed) = self.clamp_here(world, data, target);
+        let mut point = self.outside(world, data, prev, held);
         out.pressed = out.pressed.take().or(pressed);
         for _ in 0..2 {
             let Some(here) = world.position(data) else {
@@ -191,6 +192,8 @@ impl Binder {
                 return None;
             }
             let (held, pressed) = self.clamp_here(world, data, point);
+            // The things about the cell just left were kept out of already, and they are
+            // the ones in a body's reach.
             point = held;
             out.pressed = out.pressed.take().or(pressed);
         }
@@ -216,6 +219,23 @@ impl Binder {
             .filter(|&f| clamp(point, cell, radius, |g| g == f) != point)
             .find_map(reason);
         (clamp(point, cell, radius, |f| reason(f).is_some()), pressed)
+    }
+
+    /// A point that moved from `from` kept out of the blocking things about the simulation's
+    /// cell (`collide::keep_out` on the engine's own footprints): a thing is solid inside its
+    /// cell too, not only across a step's path.
+    fn outside(
+        &self,
+        world: &SimWorld,
+        data: &Data,
+        from: (f32, f32),
+        point: (f32, f32),
+    ) -> (f32, f32) {
+        let Some(p) = world.position(data) else {
+            return point;
+        };
+        let solid = world.solid_near(data, p.map, p.level, (p.x, p.y));
+        keep_out(from, point, self.tuning.radius, &solid)
     }
 
     /// Keep a point inside `here` on the side toward `heading` after a refused step.

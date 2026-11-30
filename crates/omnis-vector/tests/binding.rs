@@ -418,3 +418,71 @@ fn a_hook_s_refusal_holds_the_pose_and_is_named_once_per_contact() {
     assert!(outs.iter().any(|o| o.snapped), "the slide snaps the pose");
     assert_eq!((binder.refusals, binder.disagreements), (0, 0));
 }
+
+/// A thing that blocks movement is solid to the pose inside its own cell too (owner,
+/// 2026-11-30: "a solid impassible object"): the pose stops a body's radius from the thing's
+/// box and slides along it, and the way past it stays open.
+#[test]
+fn a_blocking_thing_is_solid_to_the_pose_within_its_cell() {
+    let data = common::hooked_data();
+    let (mut world, mut binder) = common::town_session(&data);
+    let pit = map(&data, "hooked:map:pit");
+    let start = place(&mut world, pit, 5, 0, Facing::West);
+    let west = yaw_of(Facing::West);
+    // The post stands in the south-east corner of (5, 0): its box, and the body's radius.
+    let post = world.solid_near(&data, pit, omnis_sim::omnis_core::Level::GROUND, (5, 0));
+    assert_eq!(post.len(), 1, "{post:?}");
+    #[allow(clippy::cast_precision_loss)]
+    let edge = |sixteenths: i32| sixteenths as f32 / 16.0 - binder.tuning.radius;
+    let (near_x, near_z) = (edge(post[0].x0), edge(post[0].y0));
+    let inside = |p: Pose| p.x > near_x + 0.001 && p.z > near_z + 0.001;
+    // Walked straight at it, corner on: held outside.
+    let (pose, _, _) = drive(
+        &mut binder,
+        &mut world,
+        &data,
+        start,
+        (STEP, STEP),
+        west,
+        60,
+    );
+    assert!(!inside(pose), "{pose:?} against ({near_x}, {near_z})");
+    assert!(
+        pose.x > 5.54 && pose.z > 0.54,
+        "it came up to the post: {pose:?}"
+    );
+    // Pushed south-east from north of it: held at its north face, sliding east to the hedge.
+    let north = Pose {
+        x: near_x + 0.05,
+        z: near_z - 0.05,
+        yaw: west,
+    };
+    let (pose, _, _) = drive(
+        &mut binder,
+        &mut world,
+        &data,
+        north,
+        (STEP, STEP),
+        west,
+        60,
+    );
+    assert!(!inside(pose), "{pose:?}");
+    assert!(pose.x > near_x + 0.2, "it slid along the face: {pose:?}");
+    assert!(
+        (pose.z - near_z).abs() < 0.001,
+        "held at the face: {pose:?}"
+    );
+    assert_eq!(position(&world), (5, 0));
+    // The way west is open as the engine has it.
+    let (_, _, _) = drive(
+        &mut binder,
+        &mut world,
+        &data,
+        start,
+        (-STEP, 0.0),
+        west,
+        30,
+    );
+    assert_eq!(position(&world), (4, 0));
+    assert_eq!((binder.refusals, binder.disagreements), (0, 0));
+}

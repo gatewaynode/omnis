@@ -10,8 +10,8 @@ use omnis_sim::api::{
     Rejection, ReloadRefused, Reply, RestView, SaveCheck, SeenObject, ServiceView, Settings,
     Status, World, apply, automap, beings_on_level, cast_view, combat_view, creation_view,
     dispatch, door_broken, door_collapsed, door_damage, door_open, door_scars, here, object_blocks,
-    objects_on_level, objects_view, party_view, reload, rest_view, service_view, status,
-    step_lands, step_refused, viewport,
+    objects_on_level, objects_view, party_view, reload, rest_view, service_view, solid_near,
+    status, step_lands, step_refused, viewport,
 };
 use omnis_sim::omnis_data::Data;
 use std::collections::BTreeMap;
@@ -243,6 +243,19 @@ impl SimWorld {
         heading: Facing,
     ) -> bool {
         object_blocks(&self.0, data, map, level, cell, heading)
+    }
+
+    /// The footprints the party cannot pass through about cell `(x, y)` (`api::solid_near`), in
+    /// sixteenths of a cell from the map's north-west corner.
+    #[must_use]
+    pub fn solid_near(
+        &self,
+        data: &Data,
+        map: MapId,
+        level: Level,
+        cell: (u16, u16),
+    ) -> Vec<omnis_sim::api::Footprint> {
+        solid_near(&self.0, data, map, level, cell)
     }
 
     /// Why a hook would refuse a step out of `(x, y)` toward `heading`, if one would

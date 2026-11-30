@@ -17,7 +17,7 @@ pub(crate) use outcome::check_of;
 pub(crate) use outcome::{effect_of, free_effect, gate};
 
 use crate::world::{MapState, World};
-use alloc::collections::BTreeSet;
+use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::string::String;
 use alloc::vec::Vec;
 use core::fmt;
@@ -253,6 +253,41 @@ pub fn blocks_step(
     cells
         .flat_map(|(cx, cy)| map.objects_at(level, cx, cy))
         .any(|(_, p)| blocks(world, data, map_id, p, &path))
+}
+
+/// The footprints the party cannot pass through, in their state now, of the things whose box
+/// reaches into cell `(x, y)` of `level` or one of the eight cells around it, in sixteenths of a cell
+/// from the map's north-west corner. For a client that moves the party's picture freely within
+/// a cell: [`blocks_step`] judges the step, this keeps the picture out of what stands there.
+#[must_use]
+pub fn solid_near(
+    world: &World,
+    data: &Data,
+    map_id: MapId,
+    level: Level,
+    (x, y): (u16, u16),
+) -> Vec<Footprint> {
+    let Some(map) = data.maps.get(&map_id) else {
+        return Vec::new();
+    };
+    if map.objects.is_empty() {
+        return Vec::new();
+    }
+    let state = world.maps.get(&map_id);
+    let around = |at: u16| at.saturating_sub(1)..=at.saturating_add(1);
+    // A thing is listed under every cell it reaches into: each is taken once.
+    let mut things = BTreeMap::new();
+    for cy in around(y) {
+        for cx in around(x) {
+            things.extend(map.objects_at(level, cx, cy));
+        }
+    }
+    let solid = things.into_values().filter_map(|p| {
+        let kind = data.objects.get(&p.kind)?;
+        let (look, moves, _) = standing(kind, state, p);
+        (moves && !removed(world, map_id, p)).then(|| p.footprint(look))
+    });
+    solid.collect()
 }
 
 fn blocks(
