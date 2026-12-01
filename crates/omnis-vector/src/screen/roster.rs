@@ -169,15 +169,15 @@ fn numbers(data: &Data, m: &MemberView) -> Row {
     }
 }
 
-/// The column, with the open row under `selected`. `speaking` is the member whose find is said
-/// on the view (`shell/attend.rs`, which pulses their row's border) and which way the find lies
-/// when it is out of the view: an arrow stands on that side of their row.
+/// The column, with the open row under `selected`. `speaking` is each member with a find said
+/// on the view (`shell/attend.rs`, which pulses their row's border) and which way their find
+/// lies when it is out of the view: an arrow stands on that side of their row.
 #[must_use]
 pub fn content(
     data: &Data,
     game: Game,
     selected: Option<CharacterId>,
-    speaking: Option<(CharacterId, Option<Way>)>,
+    speaking: &[(CharacterId, Option<Way>)],
 ) -> Panel {
     let party = &game.views.party;
     let actor = game.views.combat.as_ref().and_then(acting);
@@ -188,7 +188,8 @@ pub fn content(
             row_group = Some(m.in_front);
             rows.push(Row::text(note(if m.in_front { "front" } else { "back" })));
         }
-        let way = speaking.and_then(|(who, way)| way.filter(|_| who == m.member));
+        let said = speaking.iter().find(|(who, _)| *who == m.member);
+        let way = said.and_then(|(_, way)| *way);
         let mark = match way {
             Some(Way::Left) => "<- ",
             Some(Way::Down) => "v ",
@@ -251,7 +252,7 @@ pub fn apply(
     selected: &mut Option<CharacterId>,
     control: ControlId,
 ) -> Result<RosterEffect, Refused> {
-    let panel = content(data, game, *selected, None);
+    let panel = content(data, game, *selected, &[]);
     let found = panel
         .rows
         .iter()

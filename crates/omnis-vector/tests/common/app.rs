@@ -533,6 +533,30 @@ pub fn ui_editor_app() -> (App, Entity) {
     ui_window(app)
 }
 
+/// The shell in a game in the objects fixture's yard at `(x, y, facing)`, under Bevy's UI layout
+/// and picking (no renderer), with a window and a camera; the window's entity.
+pub fn ui_yard_app((x, y, facing): (u16, u16, Facing)) -> (App, Entity) {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut packs = config().packs;
+    packs.push(root.join("crates/omnis-sim/tests/packs/objects"));
+    let config = Config { packs, ..config() };
+    let mut app = ui_shell();
+    app.insert_resource(Packs::load(&config).expect("the packs load"));
+    let mut session = Session::start(&config).expect("the packs start a session");
+    let map = super::map(&session.data, "objects:map:yard");
+    session.world.position = Position {
+        map,
+        level: omnis_sim::omnis_core::Level::GROUND,
+        x,
+        y,
+        facing,
+    };
+    session.pose = Pose::at(session.world.position);
+    session.refresh();
+    app.insert_resource(session);
+    ui_window(app)
+}
+
 /// The shell in a game at the town's start, under Bevy's UI layout and picking (no renderer),
 /// with a window and a camera; the window's entity. For what the real pointer presses.
 pub fn ui_game_app() -> (App, Entity) {

@@ -185,7 +185,7 @@ fn the_order_is_not_set_in_a_fight() {
         unreplayable: None,
         history: &session.history,
     };
-    let panel = screen::roster::content(&session.data, game, None, None);
+    let panel = screen::roster::content(&session.data, game, None, &[]);
     let button = panel
         .rows
         .iter()

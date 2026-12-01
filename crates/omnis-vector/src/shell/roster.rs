@@ -203,7 +203,8 @@ pub(super) fn paint(
     let Some(game) = ctx.game else {
         return;
     };
-    let speaking = attending.as_deref().and_then(Attending::speaker);
+    let speaking = attending.as_deref().map(Attending::speakers);
+    let speaking = speaking.as_deref().unwrap_or_default();
     let panel = roster::content(ctx.data, game, screens.forms.selected, speaking);
     if drawn.0.as_ref() == Some(&(panel.clone(), place)) {
         return;

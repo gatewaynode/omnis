@@ -1503,8 +1503,12 @@ the documentation alone.
             `Act::Forgot`, `Event::Forgotten` (94 events), the ledger's arm; the client's line
             "Lost track of: Lever" and redraw. Thirteen mutants killed. No yard test changed.
             Added to the plan while building: the guard against a rule inside the eye's reach.
-      - [ ] C2 Client: every find its own box, no fade by itself, a click on the box, the
-            fight and screen case, the column.
+      - [x] C2 Client: every find its own box, no fade by itself, a click on the box, the
+            fight and screen case, the column. Built 2026-12-01. A box goes when clicked
+            (0.3 s), when its thing is forgotten, broken or gone; hidden, not dropped, while a
+            screen is up or in a fight; the same thing found again has one fresh box. Proven
+            through the real layout and picking: the box is centred on its find and a click on
+            it is not the view's. Twenty mutants killed (`mut66.py`). Not seen on screen.
       - [ ] C3 Client: the setting "Find messages fade".
       - [ ] C4 Documents, the sheet rewritten, the try path walked.
     - Review. Four commits. Departures said in each: the row is marked, not tinted;

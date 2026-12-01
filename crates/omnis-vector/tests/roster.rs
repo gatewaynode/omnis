@@ -48,7 +48,7 @@ fn lines(panel: &Panel) -> Vec<String> {
 fn each_member_shows_in_marching_order_with_their_numbers() {
     let session = start();
     let views = &session.views;
-    let panel = roster::content(&session.data, game(&session, views), None, None);
+    let panel = roster::content(&session.data, game(&session, views), None, &[]);
     let text = lines(&panel);
     let members = &views.party.members;
     let mut at = 0;
@@ -92,7 +92,7 @@ fn an_entry_is_yellow_under_half_its_hit_points_and_red_under_a_quarter() {
     assert_eq!(views.party.members[0].hp_max, 12);
     // The entry's name box and every span of its numbers line, but the condition word.
     let entry = |views: &Views| {
-        let panel = roster::content(&session.data, game(&session, views), None, None);
+        let panel = roster::content(&session.data, game(&session, views), None, &[]);
         let at = lines(&panel)
             .iter()
             .position(|l| l.starts_with(&name))
@@ -132,7 +132,7 @@ fn an_entry_is_yellow_under_half_its_hit_points_and_red_under_a_quarter() {
 #[test]
 fn the_acting_member_is_marked_in_a_fight() {
     let session = turn_of("Durin");
-    let panel = roster::content(&session.data, game(&session, &session.views), None, None);
+    let panel = roster::content(&session.data, game(&session, &session.views), None, &[]);
     let text = lines(&panel);
     assert!(text.iter().any(|l| l.starts_with("> Durin")), "{text:?}");
     assert_eq!(text.iter().filter(|l| l.starts_with("> ")).count(), 1);
@@ -150,7 +150,7 @@ fn an_entry_selects_its_member_and_the_screens_open_under_them() {
         Ok(RosterEffect::None)
     );
     assert_eq!(selected, Some(first));
-    let panel = roster::content(&session.data, g, selected, None);
+    let panel = roster::content(&session.data, g, selected, &[]);
     let text = lines(&panel);
     let at = text
         .iter()
@@ -170,7 +170,7 @@ fn an_entry_selects_its_member_and_the_screens_open_under_them() {
     roster::apply(&session.data, g, &mut selected, ControlId::Member(second)).unwrap();
     assert_eq!(selected, None);
     assert!(
-        !lines(&roster::content(&session.data, g, None, None))
+        !lines(&roster::content(&session.data, g, None, &[]))
             .iter()
             .any(|l| l.starts_with("Sheet"))
     );
@@ -182,7 +182,7 @@ fn each_screen_is_dim_with_its_reason_until_it_can_open() {
     let g = game(&session, &session.views);
     let first = session.views.party.members[0].member;
     let mut selected = Some(first);
-    let panel = roster::content(&session.data, g, selected, None);
+    let panel = roster::content(&session.data, g, selected, &[]);
     let reasons: Vec<_> = panel
         .rows
         .iter()
@@ -261,8 +261,8 @@ fn an_arrow_stands_by_the_row_of_the_member_whose_find_is_out_of_the_view() {
     let views = &session.views;
     let who = &views.party.members[1];
     let row = |way: Option<Way>| {
-        let speaking = Some((who.member, way));
-        let panel = roster::content(&session.data, game(&session, views), None, speaking);
+        let speaking = [(who.member, way)];
+        let panel = roster::content(&session.data, game(&session, views), None, &speaking);
         let all = lines(&panel);
         let marked = all
             .iter()

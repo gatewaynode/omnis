@@ -224,51 +224,61 @@ pub fn target(eye: &Eye, size: (f32, f32), body: &Body) -> (f32, f32) {
     sight(eye, size, body).at
 }
 
-/// Seconds the box stands whole before it starts to fade.
-pub const FULL: f32 = 4.0;
+/// Seconds a box takes to fade out once it is clicked away.
+pub const DISMISS: f32 = 0.3;
 
-/// Seconds after which the box is gone.
-pub const FADED: f32 = 8.0;
+/// Seconds a box takes to fade out at the end of the setting's time.
+pub const TAIL: f32 = 2.0;
 
 /// How often the borders pulse, times a second.
 pub const PULSE: f32 = 1.2;
 
-/// What a member says of a find: the box on the view, which outlives the pointer's visit. It
-/// fades with time, and sooner as the party walks from where the find was made, as the outcome
-/// notice does (`crate::notice::GONE`).
+/// What a member says of a find: its box on the view, which outlives the pointer's visit. It
+/// does not go by itself (owner, 2026-12-01): it is clicked away, or timed out when the
+/// settings give it a time, or dropped by the shell when its thing is forgotten or gone.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Saying {
     /// What was found.
     pub found: Found,
-    /// Seconds since it was said.
+    /// Seconds it has been shown.
     age: f32,
-    /// The party's ground point when it was said, `(X, Z)` in cells.
-    origin: (f32, f32),
+    /// Its age when it was clicked away, once it has been.
+    gone: Option<f32>,
 }
 
 impl Saying {
-    /// `found`, said with the party at `origin`.
+    /// `found`, said now.
     #[must_use]
-    pub fn new(found: Found, origin: (f32, f32)) -> Saying {
+    pub fn new(found: Found) -> Saying {
         Saying {
             found,
             age: 0.0,
-            origin,
+            gone: None,
         }
     }
 
-    /// `dt` seconds on.
+    /// `dt` seconds on, shown.
     pub fn tick(&mut self, dt: f32) {
         self.age += dt;
     }
 
-    /// How opaque the box is with the party at `here`: whole for [`FULL`] seconds and gone at
-    /// [`FADED`], times the notice's own fade with the distance walked.
+    /// Clicked away: it fades out from now.
+    pub fn dismiss(&mut self) {
+        if self.gone.is_none() {
+            self.gone = Some(self.age);
+        }
+    }
+
+    /// How opaque the box is: whole, until it is clicked away ([`DISMISS`] seconds to nothing)
+    /// or has been shown the `fade_after` seconds of the settings ([`TAIL`] seconds to nothing);
+    /// with no such time it stays whole.
     #[must_use]
-    pub fn alpha(&self, here: (f32, f32)) -> f32 {
-        let by_time = ((FADED - self.age) / (FADED - FULL)).clamp(0.0, 1.0);
-        let walked = (here.0 - self.origin.0).hypot(here.1 - self.origin.1);
-        by_time * (1.0 - walked / crate::notice::GONE).clamp(0.0, 1.0)
+    pub fn alpha(&self, fade_after: Option<f32>) -> f32 {
+        let clicked = self
+            .gone
+            .map_or(1.0, |gone| 1.0 - (self.age - gone) / DISMISS);
+        let timed = fade_after.map_or(1.0, |secs| 1.0 - (self.age - secs) / TAIL);
+        clicked.min(timed).clamp(0.0, 1.0)
     }
 }
 
@@ -322,34 +332,38 @@ mod tests {
         assert_eq!(words(Notice::Spell, "Rune"), "Sensed by magic: Rune.");
     }
 
-    fn saying() -> Saying {
-        Saying::new(found(), (2.5, 2.5))
+    #[test]
+    fn a_box_stays_whole_until_it_is_clicked_away() {
+        let mut s = Saying::new(found());
+        s.tick(1000.0);
+        assert_eq!(s.alpha(None), 1.0, "it does not go by itself");
+        s.dismiss();
+        assert_eq!(s.alpha(None), 1.0);
+        s.tick(DISMISS / 2.0);
+        assert!((s.alpha(None) - 0.5).abs() < 0.001);
+        // A second click does not start it over.
+        s.dismiss();
+        s.tick(DISMISS / 2.0 + 0.001);
+        assert_eq!(s.alpha(None), 0.0);
     }
 
     #[test]
-    fn the_box_is_whole_for_a_while_and_fades_out_with_time() {
-        let mut s = saying();
-        let here = (2.5, 2.5);
-        assert_eq!(s.alpha(here), 1.0);
-        s.tick(FULL);
-        assert_eq!(s.alpha(here), 1.0, "whole until then");
-        s.tick((FADED - FULL) / 2.0);
-        assert!((s.alpha(here) - 0.5).abs() < 0.001, "{}", s.alpha(here));
-        s.tick((FADED - FULL) / 2.0);
-        assert_eq!(s.alpha(here), 0.0);
-        s.tick(10.0);
-        assert_eq!(s.alpha(here), 0.0);
-    }
-
-    #[test]
-    fn walking_from_where_it_was_said_fades_it_sooner() {
-        let mut s = saying();
-        let gone = crate::notice::GONE;
-        assert!((s.alpha((2.5 + gone / 2.0, 2.5)) - 0.5).abs() < 0.001);
-        assert_eq!(s.alpha((2.5, 2.5 - gone)), 0.0, "gone by the cell's edge");
-        // Both at once: half by time, half by distance.
-        s.tick(FULL + (FADED - FULL) / 2.0);
-        assert!((s.alpha((2.5 + gone / 2.0, 2.5)) - 0.25).abs() < 0.001);
+    fn with_a_time_in_the_settings_it_fades_out_after_it() {
+        let mut s = Saying::new(found());
+        s.tick(5.0);
+        assert_eq!(s.alpha(Some(5.0)), 1.0, "whole for its time");
+        assert_eq!(s.alpha(Some(10.0)), 1.0);
+        s.tick(TAIL / 2.0);
+        assert!((s.alpha(Some(5.0)) - 0.5).abs() < 0.001);
+        s.tick(TAIL / 2.0);
+        assert_eq!(s.alpha(Some(5.0)), 0.0);
+        assert_eq!(s.alpha(None), 1.0, "and never with none");
+        // Clicked away during its time, the click's fade is the sooner.
+        let mut s = Saying::new(found());
+        s.tick(1.0);
+        s.dismiss();
+        s.tick(DISMISS + 0.001);
+        assert_eq!(s.alpha(Some(5.0)), 0.0);
     }
 
     #[test]

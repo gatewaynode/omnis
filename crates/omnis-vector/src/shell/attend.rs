@@ -2,11 +2,13 @@
 //! shell's half of `crate::attend`. Each find the session took in is shown in turn while the
 //! party explores with no screen up: the place of the thing is worked out afresh every frame, so
 //! the pointer stays on it while the party walks or turns, and `shell/cursor.rs` draws the
-//! pointer there instead of at the mouse. A box centred on the find says who noticed and what
-//! (owner, 2026-12-01): it outlives the pointer's visit, fades with time and with the distance
-//! walked as the outcome notice does, and its border pulses to neon yellow, as does the border
-//! of that member's row in the party column. On real time, as the pointer's rings are. Nothing
-//! is held: the party moves as before.
+//! pointer there instead of at the mouse. Every find has a box centred on it that says who
+//! noticed and what (owner, 2026-12-01): it outlives the pointer's visit and does not go by
+//! itself. A click on it fades it away, the settings may give it a time, and it is dropped when
+//! its thing is forgotten by the party (`Event::Forgotten`), broken or gone. Its border pulses
+//! to neon yellow, as does the border of that member's row in the party column. A find made in
+//! a fight or with a screen up has its box once the view is bare again. On real time, as the
+//! pointer's rings are. Nothing is held: the party moves as before.
 
 use super::VectorSet;
 use super::aim::{Floor, eye_of};
@@ -17,9 +19,9 @@ use super::screen::Screens;
 use super::screen_draw::Side;
 use super::session::Session;
 use super::settings::Current;
-use super::theme::{Edge, Theme};
+use super::theme::{Edge, Fill, Theme};
 use crate::aim::Aim;
-use crate::attend::{self, Attention, Phase, Saying, Sight, Way};
+use crate::attend::{self, Attention, Found, Phase, Saying, Sight, Way};
 use crate::cursor;
 use crate::screen::ControlId;
 use crate::screen::actions::pointable;
@@ -31,12 +33,26 @@ use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 use omnis_sim::omnis_core::CharacterId;
 
-/// The pointer away from the mouse, if it is, and what is said of the newest find.
+/// One find's box: what is said, where its thing is on the screen now, and how opaque it is.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Told {
+    /// What is said.
+    pub saying: Saying,
+    /// Where the thing is, and which way when it is out of the view; `None` while the view is
+    /// not bare (a screen, a fight): the box is kept and not shown.
+    pub sight: Option<Sight>,
+    /// How opaque the box is, 0 to 1.
+    pub alpha: f32,
+}
+
+/// The pointer away from the mouse, if it is, and what is said of each find.
 #[derive(Resource, Debug, Clone, Default, PartialEq)]
 pub struct Attending {
     /// The find the pointer is away for.
     pub now: Option<Attention>,
-    /// Where the pointer is drawn for it, in the window's logical pixels.
+    /// The finds the pointer has yet to visit, oldest first.
+    pub waiting: Vec<Found>,
+    /// Where the pointer is drawn for `now`, in the window's logical pixels.
     pub at: Option<(f32, f32)>,
     /// Whether the pointer rests on the thing (it is neither on its way nor coming back).
     pub resting: bool,
@@ -44,23 +60,38 @@ pub struct Attending {
     /// left click acts on it (`shell/aim.rs`), wherever the mouse is. At any other time a click
     /// goes where the mouse is (owner, 2026-12-01).
     pub thing: Option<Aim>,
-    /// What is said of the newest find: the box, which outlives the pointer's visit.
-    pub said: Option<Saying>,
-    /// Where that find is on the screen, and which way when it is out of the view.
-    pub sight: Option<Sight>,
-    /// How opaque the box is, 0 to 1.
-    pub alpha: f32,
+    /// What is said of each find, oldest first: the boxes, which outlive the pointer's visit.
+    pub said: Vec<Told>,
     /// How far toward neon yellow the borders are, 0 to 1.
     pub glow: f32,
 }
 
 impl Attending {
-    /// The member whose find is said, and which way it lies when it is out of the view: their
-    /// row of the party column pulses and carries the arrow.
+    /// Each member with a find said, and which way their newest find out of the view lies:
+    /// their row of the party column pulses and carries the arrow.
     #[must_use]
-    pub fn speaker(&self) -> Option<(CharacterId, Option<Way>)> {
-        let by = self.said.as_ref()?.found.by?;
-        Some((by, self.sight.and_then(|s| s.way)))
+    pub fn speakers(&self) -> Vec<(CharacterId, Option<Way>)> {
+        let mut out: Vec<(CharacterId, Option<Way>)> = Vec::new();
+        for told in &self.said {
+            let Some(by) = told.saying.found.by else {
+                continue;
+            };
+            let way = told.sight.and_then(|s| s.way);
+            match out.iter_mut().find(|(who, _)| *who == by) {
+                Some(entry) => entry.1 = way.or(entry.1),
+                None => out.push((by, way)),
+            }
+        }
+        out
+    }
+
+    /// The box of the object `id` is clicked away.
+    pub fn dismiss(&mut self, id: &str) {
+        for told in &mut self.said {
+            if told.saying.found.object == id {
+                told.saying.dismiss();
+            }
+        }
     }
 }
 
@@ -94,7 +125,7 @@ fn moved(seen: &Seen, mouse: Option<(f32, f32)>, last: Option<(f32, f32)>) -> (f
     }
 }
 
-/// The find shown this frame and where the pointer is for it.
+/// The finds said this frame and where the pointer is.
 pub(super) fn attend(
     mut seen: Seen,
     mut attending: ResMut<Attending>,
@@ -111,8 +142,15 @@ pub(super) fn attend(
     }
 }
 
-/// [`attend`]'s answer: nothing while a screen is up, in a fight or in the editor, when the
-/// finds waiting are forgotten (they stay lines of the log).
+/// The seconds a box is shown before it fades, by the settings; `None` for never.
+fn fade_after(current: Option<&Current>) -> Option<f32> {
+    let _ = current;
+    None
+}
+
+/// [`attend`]'s answer. With no game there is nothing. While the view is not bare (a screen, a
+/// fight, the editor) the boxes are kept and not shown, a find made then gets its box and no
+/// visit, and the pointer is the mouse's.
 fn shown(
     seen: &mut Seen,
     attending: &Attending,
@@ -121,64 +159,93 @@ fn shown(
     drift: (f32, f32),
     floor: &mut Floor,
 ) -> Attending {
-    let none = Attending::default();
     let (Some(session), Some(size)) = (seen.session.as_deref_mut(), size) else {
-        return none;
+        return Attending::default();
     };
     let top = (seen.screens.as_deref()).and_then(|s| s.nav.top(Some(&session.views)));
     let pos = session.world.exploring_at(&session.data);
     // A fight is not exploring, so `pos` covers it.
-    let (Some(pos), None, None) = (pos, top, seen.editing.as_deref()) else {
-        session.noticed.clear();
-        return none;
-    };
-    let looking = seen.intent.looking;
-    let home = cursor::place(mouse, size, looking);
-    // The next find leaves from where the pointer is drawn now, and is what is said from now.
-    let here = (session.pose.x, session.pose.z);
-    let (mut now, mut said) = (attending.now.clone(), attending.said.clone());
-    if now.is_none() && !session.noticed.is_empty() {
-        let from = (seen.pointer.as_deref().and_then(|p| p.at))
-            .or(home)
-            .unwrap_or((size.0 / 2.0, size.1 / 2.0));
-        let found = session.noticed.remove(0);
-        said = Some(Saying::new(found.clone(), here));
-        now = Some(Attention::new(found, from));
-    }
-    let Some(mut said) = said else {
-        return none;
-    };
-    let data = &session.data;
-    // The thing as it is drawn; one on another map or level, or gone, is not shown.
-    let seen_thing = (said.found.map == pos.map)
-        .then(|| {
-            let ground = floor.of(data.maps.get(&pos.map)?, pos.map, pos.level);
-            let (objects, _) = session.world.objects_on(data, pos.map, pos.level);
-            let o = objects.iter().find(|o| o.object == said.found.object)?;
-            let eye = eye_of(session.pose, &seen.view, ground);
-            let body = Body::of(o.x, o.y, o.pos, o.facing, &o.look, ground);
-            let reach = !pointable(&session.views.objects, vec![o.clone()]).is_empty();
-            let thing = reach.then(|| Aim::Object {
-                object: o.object.clone(),
-                at: (o.x, o.y),
-            });
-            Some((attend::sight(&eye, size, &body), thing))
-        })
-        .flatten();
-    let Some((sight, thing)) = seen_thing else {
-        return none;
+    let bare = match (pos, top, seen.editing.as_deref()) {
+        (Some(pos), None, None) => Some(pos),
+        _ => None,
     };
     let still = seen.current.as_deref().is_some_and(|c| c.0.reduced_motion);
-    let dt = seen.time.delta_secs();
-    said.tick(dt);
-    let alpha = said.alpha(here);
     let mut next = Attending {
-        sight: Some(sight),
-        alpha,
+        waiting: attending.waiting.clone(),
+        said: attending.said.clone(),
         glow: attend::pulse(seen.time.elapsed_secs(), still),
-        ..none.clone()
+        ..Attending::default()
     };
-    if let Some(mut now) = now {
+    // Each new find is said from now, in place of what was said of the same thing before.
+    for found in session.noticed.drain(..) {
+        next.said
+            .retain(|t| (t.saying.found.map, &t.saying.found.object) != (found.map, &found.object));
+        next.said.push(Told {
+            saying: Saying::new(found.clone()),
+            sight: None,
+            alpha: 1.0,
+        });
+        next.waiting.push(found);
+    }
+    let Some(pos) = bare else {
+        next.waiting.clear();
+        for told in &mut next.said {
+            told.sight = None;
+        }
+        return next;
+    };
+    // Each thing as it is drawn now. One the party no longer knows (forgotten), one broken or
+    // gone, or one on another map or level has nothing said of it any more.
+    let data = &session.data;
+    let (objects, _) = session.world.objects_on(data, pos.map, pos.level);
+    let Some(map) = data.maps.get(&pos.map) else {
+        return Attending::default();
+    };
+    let ground = floor.of(map, pos.map, pos.level);
+    let eye = eye_of(session.pose, &seen.view, ground);
+    let (dt, fade) = (seen.time.delta_secs(), fade_after(seen.current.as_deref()));
+    let mut things: Vec<(String, Option<Aim>)> = Vec::new();
+    next.said.retain_mut(|told| {
+        let found = &told.saying.found;
+        let drawn = (objects.iter())
+            .find(|o| found.map == pos.map && o.object == found.object && !o.broken);
+        let Some(o) = drawn else {
+            return false;
+        };
+        let body = Body::of(o.x, o.y, o.pos, o.facing, &o.look, ground);
+        told.sight = Some(attend::sight(&eye, size, &body));
+        told.saying.tick(dt);
+        told.alpha = told.saying.alpha(fade);
+        let reach = !pointable(&session.views.objects, vec![o.clone()]).is_empty();
+        things.push((
+            o.object.clone(),
+            reach.then(|| Aim::Object {
+                object: o.object.clone(),
+                at: (o.x, o.y),
+            }),
+        ));
+        told.alpha > 0.0
+    });
+    // The pointer visits one find at a time, and only one that is still said.
+    let said_of = |found: &Found| {
+        (next.said.iter())
+            .find(|t| t.saying.found == *found)
+            .and_then(|t| t.sight)
+    };
+    let home = cursor::place(mouse, size, seen.intent.looking);
+    let mut now = attending.now.clone();
+    while now.is_none() && !next.waiting.is_empty() {
+        let found = next.waiting.remove(0);
+        if said_of(&found).is_some() {
+            let from = (seen.pointer.as_deref().and_then(|p| p.at))
+                .or(home)
+                .unwrap_or((size.0 / 2.0, size.1 / 2.0));
+            now = Some(Attention::new(found, from));
+        }
+    }
+    if let Some(mut now) = now
+        && let Some(sight) = said_of(&now.found)
+    {
         now.tick(dt, drift);
         next.at = now.place(sight.at, home, still);
         let phase = now.phase(still);
@@ -188,41 +255,45 @@ fn shown(
         }
         if phase != Phase::Over {
             next.resting = phase == Phase::Resting;
-            next.thing = thing.filter(|_| next.resting);
+            next.thing = (things.iter())
+                .find(|(id, _)| *id == now.found.object)
+                .and_then(|(_, thing)| thing.clone())
+                .filter(|_| next.resting);
             next.now = Some(now);
         }
     }
-    if next.now.is_none() && alpha <= 0.0 {
-        return none;
-    }
-    next.said = Some(said);
     next
 }
 
-/// The box on the find: who noticed, and what they say.
+/// A part of a find's box.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Said {
     /// The point the box is centred on: a node of no size at the find, its one child the box.
     Anchor,
-    /// The box itself.
+    /// The box itself: a live control, a click on it fades it away.
     Panel,
-    /// The member's name, its heading; empty for a spell's find.
+    /// The member's name, its heading; left out for a spell's find.
     Name,
     /// The words.
     Words,
 }
 
-/// The widest the box stands, in pixels.
+/// Whose box an anchor is: the found object's id.
+#[derive(Component, Debug, Clone, PartialEq, Eq)]
+pub struct SaidOf(pub String);
+
+/// The widest a box stands, in pixels.
 pub const SAID_WIDTH: f32 = 320.0;
 
-/// Half the room kept for the box's height when it is held on the screen, in pixels.
+/// Half the room kept for a box's height when it is held on the screen, in pixels.
 const SAID_HALF_HEIGHT: f32 = 36.0;
 
-fn spawn(mut commands: Commands) {
-    let line = |part: Said, size: f32| {
+/// A box for `told`, hidden until it is placed.
+fn spawn(commands: &mut Commands, id: &str, name: Option<String>, words: String) {
+    let line = |part: Said, text: String, size: f32| {
         (
             part,
-            Text::new(""),
+            Text::new(text),
             TextFont {
                 font_size: FontSize::Px(size),
                 ..default()
@@ -235,6 +306,7 @@ fn spawn(mut commands: Commands) {
     commands
         .spawn((
             Said::Anchor,
+            SaidOf(id.to_owned()),
             // No size of its own: its child, centred, spreads evenly about this point.
             Node {
                 position_type: PositionType::Absolute,
@@ -251,6 +323,7 @@ fn spawn(mut commands: Commands) {
             anchor
                 .spawn((
                     Said::Panel,
+                    super::controls::pressable(),
                     Node {
                         max_width: Val::Px(SAID_WIDTH),
                         flex_shrink: 0.0,
@@ -262,11 +335,14 @@ fn spawn(mut commands: Commands) {
                     },
                     BorderColor::all(Color::NONE),
                     BackgroundColor(Color::NONE),
-                    Pickable::IGNORE,
+                    // Its shade is the theme's, whatever the fade has made of its alpha.
+                    Fill::Shade(0),
                 ))
                 .with_children(|panel| {
-                    panel.spawn(line(Said::Name, 16.0));
-                    panel.spawn(line(Said::Words, 18.0));
+                    if let Some(name) = name {
+                        panel.spawn(line(Said::Name, name, 16.0));
+                    }
+                    panel.spawn(line(Said::Words, words, 18.0));
                 });
         });
 }
@@ -276,25 +352,23 @@ fn pulsed(base: Color, glow: f32) -> Color {
     base.mix(&Color::srgb_from_array(POINTER_OUTER), glow)
 }
 
-/// The anchor: where the box is centred, and whether it is shown.
-type Anchor = (&'static Said, &'static mut Node, &'static mut Visibility);
+/// An anchor: whose it is, where its box is centred, and whether it is shown.
+type Anchor = (
+    Entity,
+    &'static SaidOf,
+    &'static mut Node,
+    &'static mut Visibility,
+    &'static Children,
+);
 
-/// The box's own colours.
+/// A box's own colours and its lines.
 type Panel = (
-    &'static Said,
     &'static mut BorderColor,
     &'static mut BackgroundColor,
+    &'static Children,
 );
 
-/// The box's lines.
-type Lines = (
-    &'static Said,
-    &'static mut Text,
-    &'static mut TextColor,
-    &'static mut Node,
-);
-
-/// The window, the theme and the interface's scale, for the box.
+/// The window, the theme and the interface's scale, for the boxes.
 #[derive(bevy::ecs::system::SystemParam)]
 struct Screen<'w, 's> {
     windows: Query<'w, 's, &'static Window, With<PrimaryWindow>>,
@@ -302,99 +376,111 @@ struct Screen<'w, 's> {
     ui: Option<Res<'w, UiScale>>,
 }
 
-/// The box on the find while something is said: the member's name over their words, its border
-/// pulsing to neon yellow, all of it faded as the saying is. It takes no click.
+/// A box for each find said: made when it is first said, centred on its find, its border
+/// pulsing to neon yellow, faded as its saying is, hidden while the view is not bare, and
+/// taken away with its saying.
 fn say(
+    mut commands: Commands,
     attending: Res<Attending>,
     session: Option<Res<Session>>,
     screen: Screen,
-    mut anchor: Query<Anchor, Without<Text>>,
-    mut panel: Query<Panel, Without<Text>>,
-    mut lines: Query<Lines>,
+    mut anchors: Query<Anchor, With<Said>>,
+    mut panels: Query<Panel, (With<Said>, Without<SaidOf>)>,
+    mut inks: Query<&mut TextColor, With<Said>>,
 ) {
-    let said = || {
-        let (saying, sight) = (attending.said.as_ref()?, attending.sight?);
-        let (session, window) = (session.as_deref()?, screen.windows.single().ok()?);
-        let name = saying.found.by.map(|by| session.names.member(by));
-        let thing = session.names.object(&session.data, &saying.found.object);
-        let half = (SAID_WIDTH / 2.0, SAID_HALF_HEIGHT);
-        let at = attend::centred(sight.at, (window.width(), window.height()), half);
-        Some((name, attend::words(saying.found.how, &thing), at))
-    };
-    let said = said().filter(|_| attending.alpha > 0.0);
     let theme = screen.theme.as_deref().copied().unwrap_or_default();
-    let alpha = attending.alpha;
+    let size = (screen.windows.single().ok()).map(|w| (w.width(), w.height()));
     // A node's lengths are multiplied by the interface scale; the pointer's place is not.
     let scale = screen.ui.as_deref().map_or(1.0, |u| u.0).max(f32::EPSILON);
-    for (part, mut node, mut visibility) in &mut anchor {
-        if *part != Said::Anchor {
+    let mut have: Vec<&str> = Vec::new();
+    for (entity, of, mut node, mut visibility, children) in &mut anchors {
+        let Some(told) = (attending.said.iter()).find(|t| t.saying.found.object == of.0) else {
+            commands.entity(entity).despawn();
             continue;
-        }
-        let Some((_, _, at)) = &said else {
+        };
+        have.push(&told.saying.found.object);
+        let (Some(sight), Some(size)) = (told.sight, size) else {
             visibility.set_if_neq(Visibility::Hidden);
             continue;
         };
         visibility.set_if_neq(Visibility::Visible);
+        let at = attend::centred(sight.at, size, (SAID_WIDTH / 2.0, SAID_HALF_HEIGHT));
         let place = (Val::Px(at.0 / scale), Val::Px(at.1 / scale));
         if (node.left, node.top) != place {
             (node.left, node.top) = place;
         }
-    }
-    if said.is_none() {
-        return;
-    }
-    for (part, mut border, mut back) in &mut panel {
-        if *part == Said::Panel {
+        for &child in children {
+            let Ok((mut border, mut back, lines)) = panels.get_mut(child) else {
+                continue;
+            };
             let edge = pulsed(theme.colour(Role::Interface), attending.glow);
-            *border = BorderColor::all(edge.with_alpha(alpha));
-            back.0 = theme.shade(0).with_alpha(alpha);
+            *border = BorderColor::all(edge.with_alpha(told.alpha));
+            // The hover shade (`controls::shade`) sets the colour; the fade sets its alpha.
+            back.0 = back.0.with_alpha(told.alpha);
+            for (i, line) in lines.iter().enumerate() {
+                if let Ok(mut ink) = inks.get_mut(line) {
+                    // The heading, when there is one, is the first line.
+                    let role = if i == 0 && lines.len() > 1 {
+                        Role::Title
+                    } else {
+                        Role::Interface
+                    };
+                    ink.0 = theme.colour(role).with_alpha(told.alpha);
+                }
+            }
         }
     }
-    for (part, mut text, mut tint, mut node) in &mut lines {
-        let Some((name, words, _)) = &said else {
-            continue;
-        };
-        let (line, role) = match part {
-            Said::Name => (name.clone().unwrap_or_default(), Role::Title),
-            Said::Words => (words.clone(), Role::Interface),
-            Said::Anchor | Said::Panel => continue,
-        };
-        // A spell's find has no heading: its line takes no room.
-        let display = if line.is_empty() {
-            Display::None
-        } else {
-            Display::Flex
-        };
-        if node.display != display {
-            node.display = display;
+    let Some(session) = session.as_deref() else {
+        return;
+    };
+    for told in &attending.said {
+        let found = &told.saying.found;
+        if !have.contains(&found.object.as_str()) {
+            let name = found.by.map(|by| session.names.member(by));
+            let thing = session.names.object(&session.data, &found.object);
+            spawn(
+                &mut commands,
+                &found.object,
+                name,
+                attend::words(found.how, &thing),
+            );
         }
-        if text.0 != line {
-            text.0 = line;
-        }
-        tint.0 = theme.colour(role).with_alpha(alpha);
     }
 }
 
-/// The border of the speaking member's row of the party column pulses as the box's does, and
-/// is the theme's again once nothing is said.
+/// A click on a box fades it away.
+fn dismiss(
+    pressed: Query<&ChildOf, (super::controls::Pressing, With<Said>)>,
+    anchors: Query<&SaidOf>,
+    mut attending: ResMut<Attending>,
+) {
+    for parent in &pressed {
+        if let Ok(of) = anchors.get(parent.parent()) {
+            attending.dismiss(&of.0);
+        }
+    }
+}
+
+/// The border of each speaking member's row of the party column pulses as the boxes' do, and
+/// is the theme's again once nothing of theirs is said.
 fn glow_row(
     attending: Res<Attending>,
     theme: Option<Res<Theme>>,
     mut rows: Query<(&Side, &Edge, &mut BorderColor)>,
     mut lit: Local<bool>,
 ) {
-    let speaker = attending.speaker().map(|(by, _)| by);
-    if speaker.is_none() && !*lit {
+    let speakers = attending.speakers();
+    if speakers.is_empty() && !*lit {
         return;
     }
-    *lit = speaker.is_some();
+    *lit = !speakers.is_empty();
     let theme = theme.map(|t| *t).unwrap_or_default();
     for (side, edge, mut border) in &mut rows {
         let ControlId::Member(member) = side.0 else {
             continue;
         };
         let own = theme.colour(edge.0);
-        let colour = if speaker == Some(member) {
+        let colour = if speakers.iter().any(|(who, _)| *who == member) {
             pulsed(own, attending.glow)
         } else {
             own
@@ -406,17 +492,16 @@ fn glow_row(
     }
 }
 
-/// Registers the travel ahead of the aim, which reads it, the box after it and the row's
+/// Registers the travel ahead of the aim, which reads it, the boxes after it and the row's
 /// pulse after the column is drawn.
 pub(super) fn plugin(app: &mut App) {
-    app.init_resource::<Attending>()
-        .add_systems(Startup, spawn)
-        .add_systems(
-            Update,
-            (
-                attend.before(super::aim::aim).before(VectorSet::Grab),
-                say.after(attend),
-                glow_row.after(attend).after(super::roster::paint),
-            ),
-        );
+    app.init_resource::<Attending>().add_systems(
+        Update,
+        (
+            attend.before(super::aim::aim).before(VectorSet::Grab),
+            dismiss.before(attend),
+            say.after(attend),
+            glow_row.after(attend).after(super::roster::paint),
+        ),
+    );
 }
