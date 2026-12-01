@@ -1065,3 +1065,23 @@ plus the session's edits re-applied, checked by the diff's totals.
 - Uncommitted work is the only copy: before a script touches the tree, `git stash create` (or a
   copy of the diff in the scratchpad) so a slip costs nothing.
 
+
+## 2026-12-01 — A new piece of the screen is asked as a thing, not assumed from its neighbour
+
+The owner tried step 6 and corrected the member's box: it should stay centred on the find after
+the reticle has gone back, fade slowly as the other message boxes do, and pulse its border to
+neon yellow; the member's row should pulse the same way, with an arrow when the find is out of
+view. I had asked what the box says and nothing about where it stands, how long it lives or how
+it draws the eye, and tied all three to the reticle because the code was already there. I also
+marked the row with the fight's "> " when the interface had no highlight, and reported it as a
+departure instead of asking.
+
+- For anything new on the screen, ask before building: where it stands, when it goes, and what
+  makes the player look at it. "Beside the thing that triggered it, for as long as that lasts"
+  is my default, not the owner's.
+- "Like the other message boxes" is the standing answer for lifetime and fade: look at how the
+  existing boxes behave (`notice.rs`) before inventing a new lifetime.
+- When the plan says "highlighted" and the interface has no highlight, that is a question for
+  the owner at that moment, not a substitution to report afterwards.
+- A consequence I only find while testing (the swallowed click) is asked as soon as it is
+  found; it was, and the owner chose. Keep doing that.

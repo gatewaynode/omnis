@@ -255,17 +255,29 @@ fn a_selection_is_dropped_when_its_member_is_not_in_the_party() {
 }
 
 #[test]
-fn the_member_whose_find_is_shown_is_marked_as_one_acting_is() {
+fn an_arrow_stands_by_the_row_of_the_member_whose_find_is_out_of_the_view() {
+    use omnis_vector::attend::Way;
     let session = start();
     let views = &session.views;
     let who = &views.party.members[1];
-    let panel = roster::content(&session.data, game(&session, views), None, Some(who.member));
-    let marked: Vec<String> = (lines(&panel).into_iter())
-        .filter(|l| l.contains("> "))
-        .collect();
-    assert_eq!(marked.len(), 1, "{marked:?}");
+    let row = |way: Option<Way>| {
+        let speaking = Some((who.member, way));
+        let panel = roster::content(&session.data, game(&session, views), None, speaking);
+        let all = lines(&panel);
+        let marked = all
+            .iter()
+            .filter(|l| l.contains("<-") || l.contains("->") || l.starts_with("v "));
+        assert!(marked.count() <= 1, "{all:?}");
+        (all.into_iter())
+            .find(|l| l.contains(&who.name))
+            .expect("their row")
+    };
+    let plain = row(None);
     assert!(
-        marked[0].starts_with(&format!("> {}", who.name)),
-        "{marked:?}"
+        plain.starts_with(&who.name),
+        "in the view: no arrow: {plain}"
     );
+    assert_eq!(row(Some(Way::Left)), format!("<- {plain}"));
+    assert_eq!(row(Some(Way::Right)), format!("{plain} ->"));
+    assert_eq!(row(Some(Way::Down)), format!("v {plain}"));
 }

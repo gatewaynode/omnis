@@ -196,12 +196,8 @@ fn with_the_look_on_the_middle_of_the_view_points() {
     tap(&mut app, KeyCode::KeyR);
     app.update();
     assert_eq!(accepted(&app), before + 1);
-    // The use let a member spot the hidden lever, and the pointer went to it (`attend.rs`):
-    // left alone it is back at the middle of the view within its time.
-    for _ in 0..280 {
-        app.update();
-    }
-    assert_eq!(aimed(&app), Some(crate_1()));
+    // The use let a member spot the hidden lever and the pointer is away for it
+    // (`attend.rs`): the click still goes where the look points.
     click(&mut app, SKY);
     assert_eq!(accepted(&app), before + 2);
     assert!(looking(&app), "the click was the crate's");

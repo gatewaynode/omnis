@@ -109,9 +109,10 @@ impl Seen<'_, '_> {
         if top.is_some() || fighting || self.editing.is_some() || over_control(&self.controls) {
             return None;
         }
-        // The pointer away from the mouse for a find: only the thing it rests on is pointed at.
-        if let Some(away) = self.attending.as_deref().filter(|a| a.now.is_some()) {
-            return away.thing.clone();
+        // The pointer resting on a found thing in reach: that thing is pointed at, wherever
+        // the mouse is. At any other time the mouse's own place decides (owner, 2026-12-01).
+        if let Some(thing) = self.attending.as_deref().and_then(|a| a.thing.clone()) {
+            return Some(thing);
         }
         let data = &session.data;
         let pos = session.world.exploring_at(data)?;

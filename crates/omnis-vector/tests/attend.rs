@@ -143,7 +143,7 @@ fn a_nudge_of_the_mouse_brings_it_back_and_a_smaller_one_does_not() {
     hover(&mut app, mouse);
     run(&mut app, 30);
     assert_eq!(shown(&app), None);
-    assert_eq!(*app.world().resource::<Attending>(), Attending::default());
+    assert_eq!(app.world().resource::<Attending>().at, None);
     assert_eq!(pointer(&app).at, Some(mouse));
     assert_eq!(pointer(&app).shape, Shape::Plain);
 }
@@ -257,10 +257,10 @@ fn once_the_party_no_longer_explores_a_find_is_forgotten() {
 /// The box: whether it is shown, its heading (`None` when it takes no room) and its words.
 fn said(app: &mut App) -> (bool, Option<String>, String) {
     let world = app.world_mut();
-    let mut panel = world.query_filtered::<(&Said, &Visibility), Without<Text>>();
-    let shown = panel
+    let mut anchor = world.query_filtered::<(&Said, &Visibility), Without<Text>>();
+    let shown = anchor
         .iter(world)
-        .any(|(part, v)| *part == Said::Panel && *v == Visibility::Visible);
+        .any(|(part, v)| *part == Said::Anchor && *v == Visibility::Visible);
     let mut lines = world.query::<(&Said, &Text, &Node)>();
     let line = |world: &World, lines: &mut QueryState<(&Said, &Text, &Node)>, which: Said| {
         lines
@@ -274,6 +274,47 @@ fn said(app: &mut App) -> (bool, Option<String>, String) {
     (shown, (display != Display::None).then_some(name), words)
 }
 
+/// The box's border colour and the alpha of its words.
+fn box_ink(app: &mut App) -> (Color, f32) {
+    let world = app.world_mut();
+    let mut panel = world.query_filtered::<(&Said, &BorderColor), Without<Text>>();
+    let border = panel
+        .iter(world)
+        .find(|(part, _)| **part == Said::Panel)
+        .map(|(_, b)| b.top)
+        .expect("the box");
+    let mut lines = world.query::<(&Said, &TextColor)>();
+    let words = lines
+        .iter(world)
+        .find(|(part, _)| **part == Said::Words)
+        .map(|(_, t)| t.0.alpha())
+        .expect("the words");
+    (border, words)
+}
+
+/// The border of `member`'s row of the party column.
+fn row_border(app: &mut App, member: omnis_sim::omnis_core::CharacterId) -> Color {
+    use omnis_vector::screen::ControlId;
+    use omnis_vector::shell::screen_draw::Side;
+    let world = app.world_mut();
+    let mut rows = world.query::<(&Side, &BorderColor)>();
+    rows.iter(world)
+        .find(|(side, _)| side.0 == ControlId::Member(member))
+        .map(|(_, b)| b.top)
+        .expect("the member's row")
+}
+
+/// The pointer's yellow, which the borders pulse to.
+fn yellow() -> Color {
+    Color::srgb_from_array(omnis_vector::style::POINTER_OUTER)
+}
+
+/// How far `c` is from `other`, as colours.
+fn apart(c: Color, other: Color) -> f32 {
+    let (a, b) = (c.to_srgba(), other.to_srgba());
+    (a.red - b.red).abs() + (a.green - b.green).abs() + (a.blue - b.blue).abs()
+}
+
 /// The party column's lines as drawn.
 fn column(app: &mut App) -> Vec<String> {
     let world = app.world_mut();
@@ -281,8 +322,8 @@ fn column(app: &mut App) -> Vec<String> {
     texts.iter(world).map(|t| t.0.clone()).collect()
 }
 
-/// A find of `id` by the party's first member, by their eye.
-fn spotted(app: &mut App, id: &str) -> String {
+/// A find of `id` by the party's first member, by their eye: their id and name.
+fn spotted(app: &mut App, id: &str) -> (omnis_sim::omnis_core::CharacterId, String) {
     let mut session = app.world_mut().resource_mut::<Session>();
     let (map, first) = (
         session.views.position.map,
@@ -294,7 +335,7 @@ fn spotted(app: &mut App, id: &str) -> String {
         how: Notice::Passive,
         map,
     });
-    first.name
+    (first.member, first.name)
 }
 
 fn aimed(app: &App) -> Option<Aim> {
@@ -310,29 +351,137 @@ fn accepted(app: &App) -> usize {
 }
 
 #[test]
-fn the_box_says_who_noticed_and_what_and_their_row_is_marked() {
+fn the_box_says_who_noticed_and_what_and_outlives_the_pointer_s_visit() {
     let mut app = by_the_crate();
-    assert!(!said(&mut app).0, "no box with the pointer at the mouse");
-    let name = spotted(&mut app, "crate_1");
+    assert!(!said(&mut app).0, "no box with nothing said");
+    let (_, name) = spotted(&mut app, "crate_1");
     run(&mut app, frames(OUT));
-    assert_eq!(
-        said(&mut app),
-        (true, Some(name.clone()), "I see a Crate.".to_owned())
-    );
-    let marked = format!("> {name}");
-    assert!(
-        column(&mut app).iter().any(|l| l.starts_with(&marked)),
-        "their row of the party column"
-    );
-    // Back at the mouse, the box is gone and the row is as it was.
+    let words = (true, Some(name), "I see a Crate.".to_owned());
+    assert_eq!(said(&mut app), words);
+    assert_eq!(box_ink(&mut app).1, 1.0, "whole");
+    // The pointer back at the mouse, the box still stands on the find.
     hover(&mut app, (MOUSE.0 + 2.0 * NUDGE, MOUSE.1));
     run(&mut app, 30);
-    assert!(!said(&mut app).0);
-    assert!(!column(&mut app).iter().any(|l| l.starts_with(&marked)));
+    assert_eq!(shown(&app), None);
+    assert_eq!(said(&mut app), words);
+    // Past its whole time it fades, and then it is gone.
+    run(&mut app, frames(attend::FULL + 2.0) - frames(OUT) - 32);
+    let faded = box_ink(&mut app).1;
+    assert!(faded > 0.2 && faded < 0.8, "half faded: {faded}");
+    assert!(said(&mut app).0);
+    run(&mut app, frames(2.2));
+    assert!(!said(&mut app).0, "gone");
+    assert_eq!(*app.world().resource::<Attending>(), Attending::default());
 }
 
 #[test]
-fn a_spell_s_find_has_a_box_with_no_name_and_marks_no_row() {
+fn walking_from_where_it_was_said_fades_the_box_away() {
+    let mut app = by_the_crate();
+    spotted(&mut app, "crate_1");
+    run(&mut app, frames(OUT));
+    assert_eq!(box_ink(&mut app).1, 1.0);
+    // Half way to the cell's edge, then past it. The pose is the test's own to move.
+    app.world_mut().resource_mut::<Session>().pose.z += 0.25;
+    run(&mut app, 1);
+    let (border, faded) = box_ink(&mut app);
+    assert!(faded > 0.3 && faded < 0.7, "{faded}");
+    assert!(
+        (border.alpha() - faded).abs() < 0.01,
+        "the border fades with the words"
+    );
+    app.world_mut().resource_mut::<Session>().pose.z += 0.3;
+    run(&mut app, 1);
+    assert!(!said(&mut app).0, "gone at the cell's edge");
+}
+
+#[test]
+fn the_box_s_border_and_the_member_s_row_pulse_to_yellow() {
+    let mut app = by_the_crate();
+    let (member, _) = spotted(&mut app, "crate_1");
+    let own = row_border(&mut app, member);
+    run(&mut app, frames(OUT));
+    // Over a beat the borders come near the yellow and go far from it, together.
+    let (mut nearest, mut farthest, mut row_nearest, mut row_farthest) =
+        (9.0_f32, 0.0_f32, 9.0_f32, 0.0_f32);
+    for _ in 0..frames(1.0 / attend::PULSE) {
+        app.update();
+        let d = apart(box_ink(&mut app).0, yellow());
+        (nearest, farthest) = (nearest.min(d), farthest.max(d));
+        let d = apart(row_border(&mut app, member), yellow());
+        (row_nearest, row_farthest) = (row_nearest.min(d), row_farthest.max(d));
+    }
+    assert!(nearest < 0.05 && farthest > 0.3, "{nearest} {farthest}");
+    assert!(
+        row_nearest < 0.05 && row_farthest > 0.3,
+        "{row_nearest} {row_farthest}"
+    );
+    // No other row pulses.
+    let other = app.world().resource::<Session>().views.party.members[1].member;
+    let before = row_border(&mut app, other);
+    run(&mut app, 7);
+    assert_eq!(row_border(&mut app, other), before);
+    // Nothing said any more, the member's row is its own colour again.
+    run(&mut app, frames(attend::FADED));
+    assert_eq!(row_border(&mut app, member), own);
+}
+
+#[test]
+fn under_reduced_motion_the_borders_stand_yellow() {
+    let mut app = by_the_crate();
+    app.world_mut().resource_mut::<Current>().0.reduced_motion = true;
+    let (member, _) = spotted(&mut app, "crate_1");
+    run(&mut app, 3);
+    for _ in 0..5 {
+        app.update();
+        assert!(apart(box_ink(&mut app).0, yellow()) < 0.01);
+        assert!(apart(row_border(&mut app, member), yellow()) < 0.01);
+    }
+}
+
+#[test]
+fn a_find_out_of_the_view_puts_the_box_at_the_edge_and_an_arrow_by_the_row() {
+    // The chest is behind the party.
+    let mut app = by_the_crate();
+    let (_, name) = spotted(&mut app, "chest_1");
+    run(&mut app, frames(OUT));
+    let sight = app.world().resource::<Attending>().sight.expect("said");
+    let way = sight.way.expect("out of the view");
+    let rows = column(&mut app);
+    let row = rows
+        .iter()
+        .find(|l| l.contains(&format!("{name}  ")))
+        .expect("their row");
+    match way {
+        attend::Way::Left => assert!(row.starts_with(&format!("<- {name}")), "{row}"),
+        attend::Way::Right => assert!(row.ends_with(" ->"), "{row}"),
+        attend::Way::Down => panic!("the chest is not underfoot"),
+    }
+    assert!(
+        sight.at.0 == attend::EDGE || sight.at.0 == SIZE.0 - attend::EDGE,
+        "{sight:?}"
+    );
+    assert!(said(&mut app).0, "the box stands at the edge");
+    // A find in the view has no arrow.
+    let mut app = by_the_crate();
+    let (_, name) = spotted(&mut app, "crate_1");
+    run(&mut app, frames(OUT));
+    assert_eq!(
+        app.world().resource::<Attending>().sight.expect("said").way,
+        None
+    );
+    let rows = column(&mut app);
+    let row = rows
+        .iter()
+        .find(|l| l.contains(&format!("{name}  ")))
+        .expect("their row");
+    assert!(
+        row.starts_with(&name) && !row.contains("->") && !row.contains("<-"),
+        "{row}"
+    );
+}
+
+#[test]
+fn a_spell_s_find_has_a_box_with_no_name_and_no_row_pulses() {
     let mut app = by_the_crate();
     find(&mut app, "crate_1");
     run(&mut app, frames(OUT));
@@ -340,28 +489,30 @@ fn a_spell_s_find_has_a_box_with_no_name_and_marks_no_row() {
         said(&mut app),
         (true, None, "Sensed by magic: Crate.".to_owned())
     );
-    assert!(!column(&mut app).iter().any(|l| l.starts_with("> ")));
+    assert_eq!(app.world().resource::<Attending>().speaker(), None);
 }
 
 #[test]
-fn the_box_stands_beside_the_pointer() {
+fn the_box_is_centred_on_the_find() {
     let mut app = by_the_crate();
     find(&mut app, "crate_1");
     run(&mut app, frames(OUT));
-    let at = pointer(&app).at.expect("drawn");
-    let place = attend::beside(at, SIZE);
-    assert!(
-        place.from_left && !place.from_top,
-        "the crate is low: {at:?}"
-    );
+    let on = resting_on(&app, "crate_1");
     let world = app.world_mut();
-    let mut panel = world.query_filtered::<(&Said, &Node), Without<Text>>();
-    let (_, node) = panel.single(world).expect("one box");
+    let mut anchor = world.query_filtered::<(&Said, &Node, &Children), Without<Text>>();
+    let (_, node, children) = anchor
+        .iter(world)
+        .find(|(part, ..)| **part == Said::Anchor)
+        .expect("the anchor");
+    // A point of no size on the find, its one child the box, centred about it.
+    assert_eq!((node.left, node.top), (Val::Px(on.0), Val::Px(on.1)));
+    assert_eq!((node.width, node.height), (Val::Px(0.0), Val::Px(0.0)));
     assert_eq!(
-        (node.left, node.top, node.right, node.bottom),
-        (Val::Px(place.x), Val::Auto, Val::Auto, Val::Px(place.y)),
-        "to its right and over it"
+        (node.justify_content, node.align_items),
+        (JustifyContent::Center, AlignItems::Center)
     );
+    assert_eq!(children.len(), 1);
+    assert_eq!(world.get::<Said>(children[0]), Some(&Said::Panel));
 }
 
 #[test]
@@ -394,7 +545,8 @@ fn a_click_while_it_rests_on_a_thing_in_reach_is_the_thing_s() {
 }
 
 #[test]
-fn a_click_while_it_rests_on_a_thing_out_of_reach_only_brings_it_back() {
+fn a_click_at_any_other_time_goes_where_the_mouse_is_and_brings_it_back() {
+    // Resting on a thing out of reach: the click on the sky is the view's, and takes the look.
     let mut app = by_the_crate();
     find(&mut app, "chest_1");
     run(&mut app, frames(OUT));
@@ -403,9 +555,22 @@ fn a_click_while_it_rests_on_a_thing_out_of_reach_only_brings_it_back() {
     let before = accepted(&app);
     click(&mut app, MOUSE);
     assert_eq!(accepted(&app), before);
-    assert!(!looking(&app), "the look is not taken");
+    assert!(looking(&app), "the click was the view's");
     run(&mut app, 30);
-    assert_eq!(shown(&app), None);
+    assert_eq!(shown(&app), None, "and the pointer came back");
+
+    // On its way to a thing, the mouse on the crate: the click is the crate's.
+    let mut app = by_the_crate();
+    let spot = crate::aim::middle(&app, &object(&app, "crate_1"));
+    hover(&mut app, spot);
+    find(&mut app, "chest_1");
+    run(&mut app, 3);
+    assert_eq!(shown(&app).as_deref(), Some("chest_1"));
+    assert!(!app.world().resource::<Attending>().resting);
+    assert!(aimed(&app).is_some(), "the mouse's own place decides");
+    let before = accepted(&app);
+    click(&mut app, spot);
+    assert_eq!(accepted(&app), before + 1, "Examine was sent");
 }
 
 /// The box's system touches the box alone (it once hid every node that was not text).
@@ -414,7 +579,7 @@ fn the_box_coming_and_going_leaves_the_rest_of_the_screen_shown() {
     let mut app = by_the_crate();
     let before = omnis_vector::shell::screen_text::screen_text(app.world());
     assert!(before.contains("Party"), "{before}");
-    let name = spotted(&mut app, "crate_1");
+    let (_, name) = spotted(&mut app, "crate_1");
     run(&mut app, frames(OUT));
     let during = omnis_vector::shell::screen_text::screen_text(app.world());
     assert!(
@@ -422,8 +587,7 @@ fn the_box_coming_and_going_leaves_the_rest_of_the_screen_shown() {
         "{during}"
     );
     assert!(during.contains(&name));
-    hover(&mut app, (MOUSE.0 + 2.0 * NUDGE, MOUSE.1));
-    run(&mut app, 30);
+    run(&mut app, frames(attend::FADED));
     let after = omnis_vector::shell::screen_text::screen_text(app.world());
     assert!(
         after.contains("Party") && !after.contains("I see a Crate."),
@@ -455,8 +619,10 @@ fn from_the_yard_s_start_a_turn_left_has_a_member_spot_the_lever() {
     assert!(shown);
     assert_eq!(words, "I see a Lever.");
     let name = name.expect("a member's find");
-    let marked = format!("> {name}");
-    assert!(column(&mut app).iter().any(|l| l.starts_with(&marked)));
+    let (by, way) = (app.world().resource::<Attending>().speaker()).expect("their row pulses");
+    assert_eq!(way, None, "the lever is in the view: no arrow");
+    let session = app.world().resource::<Session>();
+    assert_eq!(session.names.member(by), name);
     let at = pointer(&app).at.expect("drawn");
     assert!(near(at, resting_on(&app, "lever_1")), "{at:?}");
     assert!(at.0 > 0.0 && at.0 < SIZE.0 && at.1 > 0.0 && at.1 < SIZE.1);

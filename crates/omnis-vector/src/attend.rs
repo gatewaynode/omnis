@@ -167,29 +167,128 @@ fn held_in(point: (f32, f32), size: (f32, f32)) -> (f32, f32) {
     (within(point.0, size.0), within(point.1, size.1))
 }
 
-/// Where the pointer rests for `body` on a screen of `size` seen from `eye`: the middle of the
-/// body's rectangle, kept inside the screen. A body with no rectangle (a corner behind the eye):
-/// the bottom middle when it is underfoot; else where its own middle is, kept inside; and behind
-/// the eye, the middle of the screen's side it lies to.
+/// Which way a find out of the view lies.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Way {
+    /// To the left, or behind and nearer by the left.
+    Left,
+    /// To the right, or behind and nearer by the right.
+    Right,
+    /// Underfoot.
+    Down,
+}
+
+/// Where a thing is on the screen.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Sight {
+    /// Where the pointer rests for it and the box is centred: on it, or at the screen's edge
+    /// toward it.
+    pub at: (f32, f32),
+    /// Which way it lies when it is not in the view; `None` when it is.
+    pub way: Option<Way>,
+}
+
+/// Where `body` is on a screen of `size` seen from `eye`. In the view (its rectangle's middle on
+/// the screen): that middle, kept inside. Out of it: the bottom middle when it is underfoot,
+/// else the screen's edge on the side it lies to, at the height of its own middle when that is
+/// before the eye.
 #[must_use]
-pub fn target(eye: &Eye, size: (f32, f32), body: &Body) -> (f32, f32) {
-    if let Some([left, top, right, bottom]) = aim::rect(eye, size, body) {
-        return held_in(((left + right) / 2.0, (top + bottom) / 2.0), size);
+pub fn sight(eye: &Eye, size: (f32, f32), body: &Body) -> Sight {
+    let on_screen = |p: (f32, f32)| (0.0..=size.0).contains(&p.0) && (0.0..=size.1).contains(&p.1);
+    let whole = aim::rect(eye, size, body).map(|[l, t, r, b]| ((l + r) / 2.0, (t + b) / 2.0));
+    if let Some(point) = whole.filter(|p| on_screen(*p)) {
+        return Sight {
+            at: held_in(point, size),
+            way: None,
+        };
     }
     let middle = body.at(0.0, 0.0, 0.5);
     let (dx, dz) = (middle[0] - eye.at[0], middle[2] - eye.at[2]);
     if dx.hypot(dz) < UNDERFOOT {
-        return (size.0 / 2.0, (size.1 - EDGE).max(size.1 / 2.0));
+        return Sight {
+            at: (size.0 / 2.0, (size.1 - EDGE).max(size.1 / 2.0)),
+            way: Some(Way::Down),
+        };
     }
-    if let Some(point) = aim::project(eye, size, middle) {
-        return held_in(point, size);
+    let right = aim::across(eye, middle) >= 0.0;
+    let y = (whole.or_else(|| aim::project(eye, size, middle))).map_or(size.1 / 2.0, |p| p.1);
+    Sight {
+        at: held_in((if right { size.0 } else { 0.0 }, y), size),
+        way: Some(if right { Way::Right } else { Way::Left }),
     }
-    let x = if aim::across(eye, middle) < 0.0 {
-        0.0
-    } else {
-        size.0
-    };
-    held_in((x, size.1 / 2.0), size)
+}
+
+/// Where the pointer rests for `body`: [`sight`]'s place.
+#[must_use]
+pub fn target(eye: &Eye, size: (f32, f32), body: &Body) -> (f32, f32) {
+    sight(eye, size, body).at
+}
+
+/// Seconds the box stands whole before it starts to fade.
+pub const FULL: f32 = 4.0;
+
+/// Seconds after which the box is gone.
+pub const FADED: f32 = 8.0;
+
+/// How often the borders pulse, times a second.
+pub const PULSE: f32 = 1.2;
+
+/// What a member says of a find: the box on the view, which outlives the pointer's visit. It
+/// fades with time, and sooner as the party walks from where the find was made, as the outcome
+/// notice does (`crate::notice::GONE`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Saying {
+    /// What was found.
+    pub found: Found,
+    /// Seconds since it was said.
+    age: f32,
+    /// The party's ground point when it was said, `(X, Z)` in cells.
+    origin: (f32, f32),
+}
+
+impl Saying {
+    /// `found`, said with the party at `origin`.
+    #[must_use]
+    pub fn new(found: Found, origin: (f32, f32)) -> Saying {
+        Saying {
+            found,
+            age: 0.0,
+            origin,
+        }
+    }
+
+    /// `dt` seconds on.
+    pub fn tick(&mut self, dt: f32) {
+        self.age += dt;
+    }
+
+    /// How opaque the box is with the party at `here`: whole for [`FULL`] seconds and gone at
+    /// [`FADED`], times the notice's own fade with the distance walked.
+    #[must_use]
+    pub fn alpha(&self, here: (f32, f32)) -> f32 {
+        let by_time = ((FADED - self.age) / (FADED - FULL)).clamp(0.0, 1.0);
+        let walked = (here.0 - self.origin.0).hypot(here.1 - self.origin.1);
+        by_time * (1.0 - walked / crate::notice::GONE).clamp(0.0, 1.0)
+    }
+}
+
+/// How far toward neon yellow the borders are after `secs` seconds, 0 to 1: a smooth swing
+/// [`PULSE`] times a second, and steadily all the way when `still` (reduced motion).
+#[must_use]
+pub fn pulse(secs: f32, still: bool) -> f32 {
+    if still {
+        return 1.0;
+    }
+    0.5 - 0.5 * (secs * PULSE * std::f32::consts::TAU).cos()
+}
+
+/// Where the middle of a box `half` wide and high (its half sizes) stands for a find at `at` on
+/// a screen of `size`: on the find, moved only as far as keeps the whole box on the screen.
+#[must_use]
+pub fn centred(at: (f32, f32), size: (f32, f32), half: (f32, f32)) -> (f32, f32) {
+    let within =
+        |v: f32, half: f32, most: f32| v.clamp(half.min(most / 2.0), (most - half).max(most / 2.0));
+    (within(at.0, half.0, size.0), within(at.1, half.1, size.1))
 }
 
 /// What the box says of the thing named `thing`: a member's own words for what their eye or
@@ -204,46 +303,6 @@ pub fn words(how: Notice, thing: &str) -> String {
         Notice::Passive => format!("I see {a} {thing}."),
         Notice::Search => format!("I found {a} {thing}."),
         Notice::Spell => format!("Sensed by magic: {thing}."),
-    }
-}
-
-/// How far the box stands from the pointer's middle.
-pub const GAP: f32 = 22.0;
-
-/// Where the box stands beside the pointer at `at` on a screen of `size`: its corner nearest
-/// the pointer, as distances from the screen's left or right and top or bottom, so that it
-/// opens away from the nearer edges and stays on the screen.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Beside {
-    /// From the left when true, from the right when false.
-    pub from_left: bool,
-    /// The distance across.
-    pub x: f32,
-    /// From the top when true, from the bottom when false.
-    pub from_top: bool,
-    /// The distance down or up.
-    pub y: f32,
-}
-
-/// [`Beside`] for the pointer at `at`: to its right and under it, unless it is in the right
-/// third or the lower third of the screen.
-#[must_use]
-pub fn beside(at: (f32, f32), size: (f32, f32)) -> Beside {
-    let from_left = at.0 <= size.0 * 2.0 / 3.0;
-    let from_top = at.1 <= size.1 * 2.0 / 3.0;
-    Beside {
-        from_left,
-        x: if from_left {
-            at.0 + GAP
-        } else {
-            size.0 - at.0 + GAP
-        },
-        from_top,
-        y: if from_top {
-            at.1 + GAP
-        } else {
-            size.1 - at.1 + GAP
-        },
     }
 }
 
@@ -263,24 +322,55 @@ mod tests {
         assert_eq!(words(Notice::Spell, "Rune"), "Sensed by magic: Rune.");
     }
 
+    fn saying() -> Saying {
+        Saying::new(found(), (2.5, 2.5))
+    }
+
     #[test]
-    fn the_box_opens_away_from_the_nearer_edges() {
-        let size = (1500.0, 900.0);
-        let b = beside((300.0, 200.0), size);
-        assert_eq!(
-            (b.from_left, b.x, b.from_top, b.y),
-            (true, 322.0, true, 222.0)
-        );
-        let b = beside((1000.0, 600.0), size);
+    fn the_box_is_whole_for_a_while_and_fades_out_with_time() {
+        let mut s = saying();
+        let here = (2.5, 2.5);
+        assert_eq!(s.alpha(here), 1.0);
+        s.tick(FULL);
+        assert_eq!(s.alpha(here), 1.0, "whole until then");
+        s.tick((FADED - FULL) / 2.0);
+        assert!((s.alpha(here) - 0.5).abs() < 0.001, "{}", s.alpha(here));
+        s.tick((FADED - FULL) / 2.0);
+        assert_eq!(s.alpha(here), 0.0);
+        s.tick(10.0);
+        assert_eq!(s.alpha(here), 0.0);
+    }
+
+    #[test]
+    fn walking_from_where_it_was_said_fades_it_sooner() {
+        let mut s = saying();
+        let gone = crate::notice::GONE;
+        assert!((s.alpha((2.5 + gone / 2.0, 2.5)) - 0.5).abs() < 0.001);
+        assert_eq!(s.alpha((2.5, 2.5 - gone)), 0.0, "gone by the cell's edge");
+        // Both at once: half by time, half by distance.
+        s.tick(FULL + (FADED - FULL) / 2.0);
+        assert!((s.alpha((2.5 + gone / 2.0, 2.5)) - 0.25).abs() < 0.001);
+    }
+
+    #[test]
+    fn the_borders_swing_to_yellow_and_back_and_stand_yellow_when_still() {
+        assert!(pulse(0.0, false).abs() < 0.001);
         assert!(
-            b.from_left && b.from_top,
-            "the thirds' own lines are still near"
+            (pulse(0.5 / PULSE, false) - 1.0).abs() < 0.001,
+            "half a beat on"
         );
-        let b = beside((1001.0, 601.0), size);
-        assert_eq!(
-            (b.from_left, b.x, b.from_top, b.y),
-            (false, 521.0, false, 321.0)
-        );
+        assert!(pulse(1.0 / PULSE, false).abs() < 0.001, "a whole beat on");
+        assert!((pulse(0.25 / PULSE, false) - 0.5).abs() < 0.001);
+        assert_eq!(pulse(0.0, true), 1.0);
+        assert_eq!(pulse(0.37, true), 1.0);
+    }
+
+    #[test]
+    fn the_box_is_centred_on_the_find_and_kept_whole_on_the_screen() {
+        let (size, half) = ((1600.0, 900.0), (160.0, 40.0));
+        assert_eq!(centred((800.0, 450.0), size, half), (800.0, 450.0));
+        assert_eq!(centred((20.0, 880.0), size, half), (160.0, 860.0));
+        assert_eq!(centred((1590.0, 5.0), size, half), (1440.0, 40.0));
     }
 
     const SIZE: (f32, f32) = (1600.0, 900.0);
@@ -440,6 +530,14 @@ mod tests {
             (SIZE.0 - EDGE, 450.0)
         );
         assert_eq!(target(&eye(), SIZE, &body(0.5, 4.5)), (EDGE, 450.0));
+        // And each says which way it lies; one in the view says none.
+        let way = |x: f32, z: f32| sight(&eye(), SIZE, &body(x, z)).way;
+        assert_eq!(way(2.5, 0.5), None);
+        assert_eq!(way(6.5, 1.5), Some(Way::Right));
+        assert_eq!(way(-1.5, 1.5), Some(Way::Left));
+        assert_eq!(way(4.5, 4.5), Some(Way::Right));
+        assert_eq!(way(0.5, 4.5), Some(Way::Left));
+        assert_eq!(way(2.6, 2.4), Some(Way::Down));
     }
 
     #[test]

@@ -6,6 +6,7 @@
 //! the packs give names only (VA9).
 
 use super::{Control, ControlId, Game, Panel, Refused, Row, Span};
+use crate::attend::Way;
 use crate::combat_menu::acting;
 use crate::labels;
 use crate::style::{Role, Size};
@@ -168,14 +169,15 @@ fn numbers(data: &Data, m: &MemberView) -> Row {
     }
 }
 
-/// The column, with the open row under `selected`. `speaking` is the member whose find the
-/// pointer is showing (`shell/attend.rs`): their row is marked as the one acting in a fight is.
+/// The column, with the open row under `selected`. `speaking` is the member whose find is said
+/// on the view (`shell/attend.rs`, which pulses their row's border) and which way the find lies
+/// when it is out of the view: an arrow stands on that side of their row.
 #[must_use]
 pub fn content(
     data: &Data,
     game: Game,
     selected: Option<CharacterId>,
-    speaking: Option<CharacterId>,
+    speaking: Option<(CharacterId, Option<Way>)>,
 ) -> Panel {
     let party = &game.views.party;
     let actor = game.views.combat.as_ref().and_then(acting);
@@ -186,14 +188,20 @@ pub fn content(
             row_group = Some(m.in_front);
             rows.push(Row::text(note(if m.in_front { "front" } else { "back" })));
         }
-        let marked = actor == Some(m.member) || speaking == Some(m.member);
-        let mark = if marked { "> " } else { "" };
+        let way = speaking.and_then(|(who, way)| way.filter(|_| who == m.member));
+        let mark = match way {
+            Some(Way::Left) => "<- ",
+            Some(Way::Down) => "v ",
+            _ if actor == Some(m.member) => "> ",
+            _ => "",
+        };
+        let tail = if way == Some(Way::Right) { " ->" } else { "" };
         rows.push(Row {
             tint: Some(health(m)),
             ..Row::controls(vec![Control::button(
                 ControlId::Member(m.member),
                 format!(
-                    "{mark}{}  {} {}",
+                    "{mark}{}  {} {}{tail}",
                     m.name,
                     labels::class(data, &m.class),
                     m.level
