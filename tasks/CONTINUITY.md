@@ -1,5 +1,10 @@
 # Continuity notes
 
+**2026-12-01, the owner's new requirement, before the compact.** A hook builder, prefabricated
+hooks (non-object traps among them), and a trap's disarm difficulty with an optional tool or
+spell: written with my open questions under step 8 of `tasks/plans/universal-hooks.md` and in
+TODO. Not planned, not started; the owner has not said where it falls in the order (asked).
+
 **2026-12-01, before a compact.** The owner: "Manually checked, editor looks good" (5.6 accepted
 by hand). The yard's plate and chest (5.7, `tasks/acceptance/hooks.md` Part 3) were not said to be
 tried: do not call them accepted. Tree clean at `e385271b`; gate 1713 passed, 19 ignored; commits

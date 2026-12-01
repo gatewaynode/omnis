@@ -145,6 +145,25 @@ hooks: [(
      action or an existing one; how this meets the hidden plate and trapped chest of 5.7, which are
      hooks on things and cells today and would become these trap objects.
 
+   **Added by the owner, 2026-12-01 (a requirement; not planned, not started): a hook builder,
+   prefabricated hooks, and a trap's disarming.** The owner's words: "We'll need some sort of hook
+   builder and a set of prefabricated hooks like non-object traps. Traps will also need a DC for
+   disarm and a field for special tools needed to disarm (thieves disarm kit, carpentry kit,
+   certain spells, etc) but not all traps will need the special tools so it should be optional."
+   - **A hook builder**: the editor builds a hook's `requires` and `then` from controls, where
+     5.6 has them typed as text in the pack's form.
+   - **Prefabricated hooks**: a set an author picks from, among them traps that are not objects
+     (a cell's hook today).
+   - **A trap has a disarm difficulty**, and **optionally** what is needed to disarm it: a tool
+     (a thieves' kit, a carpenter's kit) or certain spells. A trap with none named needs none.
+   - Questions the plan must put to the owner (mine, not answered): where prefabs live (the base
+     pack's data, so a pack may add its own, or the editor's); whether a placed prefab is a copy
+     or stays linked to its source; how a trap that is not an object is found and disarmed, since
+     today only a thing can be hidden, found and worked (the yard's plate is a thing for that
+     reason) and a hook never rolls; which skill the disarm rolls and what a failed try does
+     (springs it, or nothing); whether "certain spells" disarm by being cast at the trap or stand
+     in for the tool; how this joins the trap objects with a builder and a faction above.
+
 9. **Documents and report**: ARCHITECTURE §4.2 and §4.8, `docs/api.md`, `horizons.md` (the veto note
    closed), the code map, the pack authoring notes for hooks, continuity.
 
