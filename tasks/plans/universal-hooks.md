@@ -152,15 +152,16 @@ hooks: [(
    certain spells, etc) but not all traps will need the special tools so it should be optional."
    - **A hook builder**: the editor builds a hook's `requires` and `then` from controls, where
      5.6 has them typed as text in the pack's form.
-   - **Prefabricated hooks**: a set an author picks from, among them traps that are not objects
-     (a cell's hook today).
+   - **Prefabricated hooks**: a set an author picks from.
+   - **Decided by the owner, 2026-12-01, after the note that only a thing can be hidden, found
+     and worked: "change that to all traps are objects and we can deal with that in step 8."**
+     There is no trap that is not an object; a prefabricated trap is an object. This requirement
+     is step 8's, with the trap objects above, and does not come before step 6.
    - **A trap has a disarm difficulty**, and **optionally** what is needed to disarm it: a tool
      (a thieves' kit, a carpenter's kit) or certain spells. A trap with none named needs none.
    - Questions the plan must put to the owner (mine, not answered): where prefabs live (the base
      pack's data, so a pack may add its own, or the editor's); whether a placed prefab is a copy
-     or stays linked to its source; how a trap that is not an object is found and disarmed, since
-     today only a thing can be hidden, found and worked (the yard's plate is a thing for that
-     reason) and a hook never rolls; which skill the disarm rolls and what a failed try does
+     or stays linked to its source; which skill the disarm rolls and what a failed try does
      (springs it, or nothing); whether "certain spells" disarm by being cast at the trap or stand
      in for the tool; how this joins the trap objects with a builder and a faction above.
 

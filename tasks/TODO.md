@@ -1471,8 +1471,8 @@ the documentation alone.
   - [ ] 8. Combat on the same hooks: reactions and the monsters' shield become one before-ask.
         Re-baselines the golden fight replay.
         - [ ] **Requirement (owner, 2026-12-01): a hook builder in the editor, prefabricated
-              hooks (traps that are not objects among them), and for a trap a disarm difficulty
-              with an optional tool or spell needed.** Written with its open questions under
+              hooks, and for a trap a disarm difficulty with an optional tool or spell needed.
+              All traps are objects (owner, the same day); it is step 8's.** Written with its open questions under
               step 8 of `tasks/plans/universal-hooks.md`. Plan mode before building; not started.
         - [ ] **Backlog requirement (owner, 2026-11-30): monsters meet the world as the party
           does.** Monsters' movement (advance, taunt, push, shove, retreat) crosses squares and

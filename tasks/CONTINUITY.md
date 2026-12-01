@@ -1,5 +1,10 @@
 # Continuity notes
 
+**2026-12-01, last word before the compact.** The owner: "all traps are objects and we can deal
+with that in step 8." So the hook builder, prefabs and disarm (difficulty, optional tool or spell)
+are step 8's, no non-object traps, and **step 6 is next** as planned. The note below is superseded
+on those two points.
+
 **2026-12-01, the owner's new requirement, before the compact.** A hook builder, prefabricated
 hooks (non-object traps among them), and a trap's disarm difficulty with an optional tool or
 spell: written with my open questions under step 8 of `tasks/plans/universal-hooks.md` and in
