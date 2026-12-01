@@ -1,5 +1,40 @@
 # Continuity notes
 
+**2026-12-01, late: the owner's second correction of step 6 is under way; C1 is committed.**
+Plan `tasks/plans/noticing-forgetting.md` (approved); steps in TODO under step 6. The owner's
+words: the box "shouldn't fade automatically"; it goes on a click, or when the party is ten
+squares away "resetting the detection check"; the timed fade is a setting. Answers (asked, do
+not re-ask): a click **on the box** dismisses it; past ten squares **the thing is hidden again**
+(engine), and **leaving its map forgets too**; **used things stay known**; the number is a
+**pack rule with a code default** (not written in base); **each find keeps its own box**; the
+setting is on the Settings screen, "Find messages fade": never (default), 5, 10, 20, 30 s.
+- Done: `39e9cd17` (first correction: the box centred on the find, pulses, arrow, the click to
+  the mouse) and `19155b3f` (C1: `notice::forget`, `forget_tiles` default 10, never inside
+  `notice_tiles` + 1, `Act::Forgot`, `Event::Forgotten`, 94 events, "Lost track of: X"). Gate
+  1756 passed, 19 ignored. Local commits; the owner pushes.
+- **Next: C2**, client (`omnis-vector/src/attend.rs`, `shell/attend.rs`): `Attending.said` becomes
+  a list of `Saying`s, each with its own box entity spawned and despawned with it (today one
+  fixed `Said::Anchor` with a `Said::Panel` child, spawned at Startup); remove `Saying::alpha`'s
+  time and walking fade (`FULL`, `FADED`, `notice::GONE`); a box is a live control
+  (`controls::pressable()`, read with `Pressing`, as `shell/notice.rs::close`) and a click on it
+  fades it quickly and drops it; a box drops when its thing is no longer in `objects_on`
+  (forgotten, removed); boxes are hidden, not dropped, while a screen is up or in a fight, and
+  a find made then gets its box afterwards without the reticle's visit (`session.noticed` is
+  cleared there today); `Attending::speaker` and `roster::content`'s `speaking` become lists
+  (every speaking member pulses; the arrow is their newest find's out of view). Test a box's
+  click through the real picking (`tests/common/app.rs::ui_game_app` pattern), not `press_ui`
+  alone. Mind: a `Query` over plain UI components needs a marker filter (my box once hid the
+  whole interface); `column()` in `tests/attend.rs` returns every text, the box's heading too.
+- Then C3 (the setting: `Prefs.find_fade`, `FIND_FADES`, `Field::FindFade`, pattern `run_speed`;
+  `tests/settings.rs` pins the left panel's control ids and the row after GAMEPLAY), then C4
+  (rewrite `tasks/acceptance/noticing.md`, which still describes step 6.3; presentation-PRD X24
+  and presentation-ARCHITECTURE 10.7, which describe the box beside the pointer; `docs/hooks.md`;
+  the code map; walk the try path: turn left at the yard's start, click the box away, walk ten
+  squares east into the hall and back).
+- To raise after this work: `omnis-sim/src/event.rs` is over 1000 lines (it was before);
+  `shell/session.rs` is 986. The yard's plate and chest (hooks sheet Part 3) and the standard
+  controls are still not said to be tried.
+
 **2026-12-01, step 6 of the universal hooks is built whole; awaiting the owner's try.** Plan
 `tasks/plans/noticing.md`; sheet `tasks/acceptance/noticing.md`. Commits (local, the owner
 pushes): `80ace641` (6.1 `Event::Noticed.by`, the log names the member), `bfe5e2f2` (6.2 the
