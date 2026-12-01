@@ -704,6 +704,7 @@ fn look(world: &mut World, data: &Data, events: &mut Told) {
             }
         }
     }
+    objects::notice::forget(world, data, events);
     objects::notice::look(world, data, &tiles, events);
     events.push(Event::Visible { tiles });
 }

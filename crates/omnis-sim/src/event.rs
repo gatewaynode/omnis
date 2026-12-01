@@ -806,6 +806,15 @@ pub enum Event {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         by: Option<CharacterId>,
     },
+    /// The party lost a find it had left untouched: the object is hidden again and must be
+    /// found afresh (owner, 2026-12-01). Told when the party is `forget_tiles` squares from it
+    /// or has left its map.
+    Forgotten {
+        /// The placement's id.
+        object: String,
+        /// The id of the map it is on: the party's, or the one it left.
+        map: String,
+    },
     /// A member searched the party's cell and the one it faces; each object found follows as
     /// `Noticed`, then the lore it turned up as `Lore`.
     Searched {

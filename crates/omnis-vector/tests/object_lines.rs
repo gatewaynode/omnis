@@ -136,6 +136,17 @@ fn a_search_says_who_searched_and_what_they_rolled() {
 }
 
 #[test]
+fn a_find_forgotten_is_said_by_its_name() {
+    let data = objects_data();
+    let world = yard(&data, 2, 3, Facing::South);
+    let lost = Event::Forgotten {
+        object: "rune_1".to_owned(),
+        map: "objects:map:yard".to_owned(),
+    };
+    assert_eq!(said(&world, &data, &[lost]), ["Lost track of: Rune"]);
+}
+
+#[test]
 fn each_way_of_noticing_names_the_object_and_who_noticed() {
     let data = objects_data();
     let world = yard(&data, 2, 3, Facing::South);

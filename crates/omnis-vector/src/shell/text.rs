@@ -418,6 +418,8 @@ fn objects(event: &Event, names: &Names, data: &Data) -> Option<String> {
                 (Notice::Spell, _) => format!("Sensed by magic: {}", object(id)),
             }
         }
+        // A find on a map the party has left is named by the map it was on, not this one.
+        Event::Forgotten { object: id, .. } => format!("Lost track of: {}", object(id)),
         Event::GoldFound { amount } => format!("Found {}", labels::coins(*amount)),
         Event::ItemFound { item, count } => {
             format!("Found {}; into the stores", counted(item, *count))

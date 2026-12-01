@@ -789,6 +789,7 @@ pub fn reshapes(event: &Event) -> bool {
         | Event::ObjectRepaired { .. }
         | Event::DoorRepaired { .. }
         | Event::Noticed { .. }
+        | Event::Forgotten { .. }
         | Event::EncounterStarted { .. }
         | Event::Bribed { .. }
         | Event::Check {

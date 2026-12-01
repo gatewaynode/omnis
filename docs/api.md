@@ -991,7 +991,7 @@ verb for logs (`party`, `item`, `cast`, `dev` for those without a word of their 
 
 ## 9. Events
 
-`Event` has 93 variants. Events carry ids, numbers and roll traces, never text: a member is its
+`Event` has 94 variants. Events carry ids, numbers and roll traces, never text: a member is its
 `CharacterId`, a definition its string id, a place a `Place`. Most commands end with a
 `Visible` event. Groups as in ARCHITECTURE.md §4.2.
 
@@ -1103,6 +1103,7 @@ Tier 2 does not carry them yet (§14).
 | Event | Fields | Meaning |
 |---|---|---|
 | `Noticed` | `object` (placement id in the party's map), `how` (`Passive`, `Search`, `Spell`), `by` (the member whose eye or search found it; left out when a spell showed it and in logs written before 2026-12-01) | A hidden object was found and is in reach from now on. `Passive`: after a look while exploring, the party's best passive Perception (members who can act) met its difficulty, its cell in sight within `notice_tiles` (2) cells; `Spell`: a reveal in force (`Utility::Reveal`, a lasting effect like light) reached it within its range on the party's level, seen or not, and it has an aura; `Search`: after `Searched`. Comes before `Visible`. |
+| `Forgotten` | `object` (placement id), `map` (the id of the map it is on: the party's, or the one it left) | A find the party left untouched is hidden again: not drawn, not in reach, not a target, until found afresh (a sharp eye spots it again when near and in sight; a search must be made again). After every accepted command: when the party is `forget_tiles` squares from it (a rules value, 10 when no pack sets it, 0 forgets nothing; never less than `notice_tiles` + 1, so the eye does not find and lose a thing in turn; as a king moves, levels not counted) or on another map. Never a thing the party has used (it has a saved state), nor one a reveal in force shows. Comes before the `Noticed` of the same command. |
 | `Searched` | `member` (`CharacterId`), `roll` (`Roll`) | `Search`: who searched and the Investigation roll; each object found follows as `Noticed`, then the lore it turned up as `Lore`. |
 | `Lore` | `key` (a text key), `object` (placement id; left out for a cell's) | Lore a search turned up in reach (owner, 2026-10-16): each cell's (`MapDef.lore`), then each object's (a placement's own, else its kind's), when it asks no `dc` or the search's roll meets it; a `once` lore is told the first time only, which the save keeps (`MapState.lore_told`, `ObjectState.told`). |
 | `ObjectUsed` | `object` (placement id in the party's map), `verb`, `success` | `Act` went through; its checks (`Check`) come before it, its effects after it on success, the kind's failure text on a failed check. |
@@ -1343,6 +1344,10 @@ As of protocol 2:
 
 Additive (§13), so `PROTOCOL` stays 2:
 
+- 2026-12-01 (owner, on step 6): finds are forgotten. Event `Forgotten { object, map }` (94
+  events) and the deed `Forgot { thing }`; the rules value `forget_tiles` (a code default of 10,
+  not written in base). No save change: the party's found set only shrinks. A save made before
+  this loses its untouched finds on other maps at the first command.
 - 2026-12-01 (universal hooks, step 6): `Event::Noticed` gains `by`, the member who noticed (the
   sharpest eye, the first among equals; the searcher; left out for a spell's find), as the deed
   `Noticed` already said. Additive: 93 events, protocol 2, an older save's log reads.

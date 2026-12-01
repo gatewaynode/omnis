@@ -405,6 +405,11 @@ pub enum Act {
         /// Whose eye or search found it; nobody's when a spell showed it.
         by: Option<CharacterId>,
     },
+    /// The party lost a find it had left untouched: it is hidden again (owner, 2026-12-01).
+    Forgot {
+        /// The object.
+        thing: Thing,
+    },
     /// A hook a pack declares answered a deed (`hooks.rs`): what it did are the deeds after
     /// this one. One marked `once` is spent.
     Hooked {

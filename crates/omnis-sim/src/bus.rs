@@ -104,6 +104,7 @@ pub fn topic_of(act: &Act, map: MapId) -> Topic {
         | Act::ObjectBroken { thing }
         | Act::ObjectRepaired { thing }
         | Act::Noticed { thing, .. }
+        | Act::Forgot { thing }
         | Act::Hooked {
             bearer: Bearer::Thing(thing),
             ..

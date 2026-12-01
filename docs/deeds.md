@@ -19,7 +19,7 @@ The engine has one way in: a command is applied to the world, and what happened 
 |---|---|---|
 | What they are | The telling of what happened | The list of who changed what |
 | For whom | A client: the screen, the log, a test of the rules | A hook on a thing, a mediator, an audit |
-| How many kinds | 93 | A few dozen when complete |
+| How many kinds | 94 | A few dozen when complete |
 | How many a command | As many as the telling needs (a cone of tiles, each roll) | A small fixed number |
 | What they carry | String ids, numbers, roll traces; never text | The engine's own ids, the actor, the change |
 | Saved | In the party's log | Not saved today |
@@ -31,7 +31,7 @@ Events are right for a client and wrong for two other needs:
   came to stand in this cell". It should not have to pick that out of narration.
 - **Mediation and fraud control.** A second machine that checks what a player's machine did (a
   multiplayer host, an audit) needs the changes that have value, each with a name on it: this
-  account's party spent this much, took this item, set this flag. It does not need 93 kinds of
+  account's party spent this much, took this item, set this flag. It does not need 94 kinds of
   telling, and it must not have to trust that it read them all.
 
 So the events stay exactly as they are, and the deeds are a second, much smaller record. A step
@@ -261,6 +261,7 @@ Deeds raised today:
 | `Level { member, level }` | training at a service, the dev edit | |
 | `SpellLearned { member, spell }` | a service | |
 | `Noticed { thing, by }` | `objects::notice::mark` | A hidden object found. `by` is the member with the sharpest eye (the first among equals) or the one who searched; nobody when a spell showed it, and then the deed is the caster's. The event `Noticed` carries the same `by` (step 6). |
+| `Forgot { thing }` | `objects::notice::forget` | A find left untouched is hidden again: the party is `forget_tiles` squares from it or has left its map (owner, 2026-12-01). The party's deed. |
 | `Hooked { bearer, hook }` | `hooks::fire` | A pack's during-hook or after-hook answered a deed. `bearer` is the `Thing` that carries it (its own hook or its kind's) or the `Cell`. The deeds of what it did follow it. A `once` hook is spent with it: the journal's change to the thing, or `CellHook`, is explained by this deed. |
 
 The item deeds are raised where each change is made, not inside the list helpers `add_to` and
@@ -280,7 +281,7 @@ the command began. Its topic is what it was done to, and it is heard there first
 
 | Deed | Raised on | Then |
 |---|---|---|
-| `Use`, `ObjectState`, `ObjectRemoved`, `ObjectDamaged`, `ObjectBroken`, `ObjectRepaired`, `Noticed`, a thing's `Hooked` | `Thing` | its `Kind`, its `Cell`, its `Map`, its `Region` |
+| `Use`, `ObjectState`, `ObjectRemoved`, `ObjectDamaged`, `ObjectBroken`, `ObjectRepaired`, `Noticed`, `Forgot`, a thing's `Hooked` | `Thing` | its `Kind`, its `Cell`, its `Map`, its `Region` |
 | `Door`, `DoorDamaged`, `DoorBroken`, `DoorCleared`, `DoorRepaired` | `Edge` | its tile's `Cell`, `Map`, `Region` |
 | `Enter`, a cell's `Hooked` | `Cell` | `Map`, `Region` |
 | A member's (`Equipped`, `Unequipped`, `ItemUsed`, `Cast`, `Joined`, `Left`, `Down`, `Up`, `Death`, `Hurt`, `Healed`, `Condition`, `Experience`, `Level`, `SpellLearned`) | `Member` | the `Map` the party stands in, its `Region` |

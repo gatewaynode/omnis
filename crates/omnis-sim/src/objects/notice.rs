@@ -26,6 +26,8 @@ use omnis_rules::{RollMode, passive, reveal_range};
 
 /// Cells a sharp eye reaches when the rules do not say.
 const NOTICE_TILES: u16 = 2;
+/// Squares from a find at which it is forgotten when the rules do not say.
+const FORGET_TILES: u16 = 10;
 /// Minutes a search takes when the rules do not say.
 const SEARCH_MINUTES: u32 = 10;
 
@@ -166,6 +168,57 @@ fn tell(world: &mut World, data: &Data, total: i64, events: &mut Told) {
             }
         };
         events.push(Event::Lore { key, object });
+    }
+}
+
+/// What the party forgets after a command (owner, 2026-12-01): a find it has left untouched is
+/// hidden again once the party is `forget_tiles` squares from it (as a king moves, levels not
+/// counted) or on another map, and must be found afresh. Never a thing the party has used (it
+/// has a saved state), nor one a reveal in force would show again at once. A rule of 0 forgets
+/// nothing, and no rule forgets within the eye's reach (`notice_tiles`). The one place that
+/// forgets.
+pub(crate) fn forget(world: &mut World, data: &Data, events: &mut Told) {
+    let far = rule(data, "forget_tiles").map_or(FORGET_TILES, |v| u16::try_from(v).unwrap_or(0));
+    if far == 0 || world.known.found().next().is_none() {
+        return;
+    }
+    // Never inside the eye's own reach, or a thing would be spotted and lost on alternate steps.
+    let near = rule(data, "notice_tiles").map_or(NOTICE_TILES, |v| u16::try_from(v).unwrap_or(0));
+    let far = far.max(near.saturating_add(1));
+    let here = world.position.map;
+    let reveal = reveal_range(&world.party.effects).map(u16::from);
+    let lost: Vec<(omnis_core::MapId, String)> = world
+        .known
+        .found()
+        .filter(|(map, id)| {
+            if saved(world, *map, id).is_some() {
+                return false;
+            }
+            if *map != here {
+                return true;
+            }
+            let placed = data
+                .maps
+                .get(map)
+                .and_then(|m| m.objects.iter().find(|p| p.id == *id));
+            placed.is_some_and(|p| {
+                let off = distance(world, p);
+                let aura = (data.objects.get(&p.kind)).is_some_and(|k| k.attributes.aura.is_some());
+                let shown = aura && reveal.is_some_and(|r| off <= r);
+                off >= far && !shown
+            })
+        })
+        .cloned()
+        .collect();
+    for (map, object) in lost {
+        world.known.forget(map, &object);
+        events.did(Act::Forgot {
+            thing: Thing::of(map, &object),
+        });
+        events.push(Event::Forgotten {
+            object,
+            map: data.registry.maps.name(map).unwrap_or_default().into(),
+        });
     }
 }
 

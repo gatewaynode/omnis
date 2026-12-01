@@ -1493,6 +1493,20 @@ the documentation alone.
           presentation-PRD X24, presentation-ARCHITECTURE 10.7, the code map, the sheet (four
           parts and what to judge); the try path from the yard's start is a test.
           **Awaiting the owner's try**, and the answer on the swallowed click.
+    - [x] The owner's first correction (2026-12-01), `39e9cd17`: the box centred on the find
+          and outliving the pointer's visit, the pulses, the arrow, the click to the mouse.
+    - [ ] The owner's second correction (2026-12-01), plan
+          `tasks/plans/noticing-forgetting.md` (approved): boxes that stay, finds forgotten.
+      - [x] C1 Engine: a find left untouched is hidden again `forget_tiles` squares off
+            (default 10, a rules value, 0 never, never inside the eye's reach) or when the
+            party leaves its map; a used thing never; a reveal in force keeps what it shows.
+            `Act::Forgot`, `Event::Forgotten` (94 events), the ledger's arm; the client's line
+            "Lost track of: Lever" and redraw. Thirteen mutants killed. No yard test changed.
+            Added to the plan while building: the guard against a rule inside the eye's reach.
+      - [ ] C2 Client: every find its own box, no fade by itself, a click on the box, the
+            fight and screen case, the column.
+      - [ ] C3 Client: the setting "Find messages fade".
+      - [ ] C4 Documents, the sheet rewritten, the try path walked.
     - Review. Four commits. Departures said in each: the row is marked, not tinted;
       `cursor::place` unchanged; no guard of a fight's own. The click's consequence was not
       foreseen in the plan and is asked. Not seen on screen: the capture draws no pointer.

@@ -165,6 +165,10 @@ impl Books {
                     let new = self.noticed.insert((thing.map, thing.id.clone()));
                     assert!(new, "found what was found: {deed:?}");
                 }
+                Act::Forgot { ref thing } => {
+                    let was = self.noticed.remove(&(thing.map, thing.id.clone()));
+                    assert!(was, "forgot what was not found: {deed:?}");
+                }
                 Act::Gold { by } => self.gold += by,
                 Act::Food { by } => self.food += by,
                 Act::Bank { by } => self.bank += by,

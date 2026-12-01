@@ -567,3 +567,149 @@ fn what_a_spell_shows_is_nobody_s_find_and_the_caster_s_deed() {
     assert_eq!(finds(&told.deeds), [rune]);
     assert_eq!(finders(&told), [None], "the event names nobody");
 }
+
+// Forgetting (owner, 2026-12-01; `tasks/plans/noticing-forgetting.md`): a find left untouched
+// is hidden again once the party is `forget_tiles` squares from it, or leaves its map.
+
+/// The lever spotted from (0, 2): one member with a sharp enough eye.
+fn lever_spotted(data: &Data) -> World {
+    let mut world = eyed(data, 0, 2, Facing::South, 10);
+    let events = turn(&mut world, data, Rotation::Around);
+    assert_eq!(noticed(&events), [("lever_1".to_owned(), Notice::Passive)]);
+    world
+}
+
+/// The objects each `Forgotten` event names, with its map's id.
+fn forgotten(events: &[Event]) -> Vec<(String, String)> {
+    events
+        .iter()
+        .filter_map(|e| match e {
+            Event::Forgotten { object, map } => Some((object.clone(), map.clone())),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The party set down at `(x, y)` of its map, and a turn made there.
+fn turned_at(world: &mut World, data: &Data, x: u16, y: u16) -> Vec<Event> {
+    (world.position.x, world.position.y) = (x, y);
+    turn(world, data, Rotation::Left)
+}
+
+#[test]
+fn a_find_left_untouched_is_forgotten_ten_squares_off_and_not_nine() {
+    let data = objects();
+    let mut world = lever_spotted(&data);
+    let nine = turned_at(&mut world, &data, 9, 2);
+    assert_eq!(forgotten(&nine), [], "nine squares from (0, 0)");
+    assert!(found(&world, &data, "lever_1"));
+    let told = {
+        (world.position.x, world.position.y) = (10, 2);
+        enacted(&mut world, &data, Command::Turn(Rotation::Left)).expect("a turn")
+    };
+    let yard_id = "objects:map:yard".to_owned();
+    assert_eq!(forgotten(&told), [("lever_1".to_owned(), yard_id)]);
+    assert!(!found(&world, &data, "lever_1"));
+    let forgot = |d: &&Deed| matches!(d.act, Act::Forgot { .. });
+    let deeds: Vec<&Deed> = told.deeds.iter().filter(forgot).collect();
+    assert_eq!(deeds.len(), 1);
+    assert_eq!(
+        deeds[0].act,
+        Act::Forgot {
+            thing: Thing::of(yard(&data), "lever_1")
+        }
+    );
+    // Once: nothing more is said of it while it stays unfound.
+    assert_eq!(forgotten(&turn(&mut world, &data, Rotation::Left)), []);
+    // It is hidden as it was before it was found: not in reach, and found again as the first time.
+    (world.position.x, world.position.y, world.position.facing) = (0, 2, Facing::South);
+    let back = turn(&mut world, &data, Rotation::Around);
+    assert_eq!(noticed(&back), [("lever_1".to_owned(), Notice::Passive)]);
+    assert!(found(&world, &data, "lever_1"));
+}
+
+#[test]
+fn the_pack_s_rule_sets_how_far_and_nought_means_never() {
+    let mut data = objects();
+    data.rules.insert_value("forget_tiles", 3);
+    let mut world = lever_spotted(&data);
+    assert_eq!(forgotten(&turned_at(&mut world, &data, 2, 2)), []);
+    assert_eq!(forgotten(&turned_at(&mut world, &data, 3, 2)).len(), 1);
+
+    data.rules.insert_value("forget_tiles", 0);
+    let mut world = lever_spotted(&data);
+    assert_eq!(forgotten(&turned_at(&mut world, &data, 30, 2)), []);
+    world.position.map = data.registry.maps.get("test:map:town").expect("the town");
+    assert_eq!(forgotten(&turned_at(&mut world, &data, 1, 1)), []);
+    assert!(world.known.has_noticed(yard(&data), "lever_1"));
+}
+
+#[test]
+fn leaving_the_map_forgets_what_was_found_on_it() {
+    let data = objects();
+    let mut world = lever_spotted(&data);
+    world.position.map = data.registry.maps.get("test:map:town").expect("the town");
+    let events = turned_at(&mut world, &data, 1, 1);
+    assert_eq!(
+        forgotten(&events),
+        [("lever_1".to_owned(), "objects:map:yard".to_owned())]
+    );
+    assert!(!world.known.has_noticed(yard(&data), "lever_1"));
+}
+
+#[test]
+fn a_thing_the_party_has_used_is_never_forgotten() {
+    let data = objects();
+    let mut world = lever_spotted(&data);
+    // Walk to it and pull it.
+    (world.position.x, world.position.y, world.position.facing) = (0, 1, Facing::North);
+    let pull = Command::Act {
+        object: "lever_1".into(),
+        verb: omnis_data::Verb::Pull,
+        option: 0,
+    };
+    apply(&mut world, &data, pull).expect("pulled");
+    assert_eq!(forgotten(&turned_at(&mut world, &data, 20, 2)), []);
+    world.position.map = data.registry.maps.get("test:map:town").expect("the town");
+    assert_eq!(forgotten(&turned_at(&mut world, &data, 1, 1)), []);
+    assert!(world.known.has_noticed(yard(&data), "lever_1"));
+}
+
+#[test]
+fn a_reveal_in_force_keeps_what_it_shows_and_nothing_else() {
+    let (mut world, events, mut data) = reveal(2, 1, Facing::South, "objects:spell:sense_magic");
+    assert_eq!(noticed(&events), [("rune_1".to_owned(), Notice::Spell)]);
+    // The fixture's reveal reaches three cells; forgetting is set to three.
+    data.rules.insert_value("forget_tiles", 3);
+    // The lever has no aura: known, three cells off, inside the spell's range, it is lost.
+    world.known.notice(yard(&data), "lever_1");
+    world.position.facing = Facing::East;
+    let events = turned_at(&mut world, &data, 3, 1);
+    assert_eq!(
+        forgotten(&events),
+        [("lever_1".to_owned(), "objects:map:yard".to_owned())],
+        "the rune, three cells off too, is the spell's"
+    );
+    for _ in 0..3 {
+        let events = turn(&mut world, &data, Rotation::Left);
+        assert_eq!(forgotten(&events), []);
+        assert!(
+            noticed(&events).iter().all(|(id, _)| id != "rune_1"),
+            "and it is not found over and over"
+        );
+    }
+    assert!(found(&world, &data, "rune_1"));
+}
+
+#[test]
+fn no_rule_forgets_inside_the_eye_s_own_reach() {
+    let mut data = objects();
+    data.rules.insert_value("forget_tiles", 1);
+    // Spotted two cells off, the eye's reach: kept there, turn after turn, and lost at three.
+    let mut world = lever_spotted(&data);
+    for _ in 0..4 {
+        let events = turn(&mut world, &data, Rotation::Left);
+        assert_eq!((forgotten(&events), noticed(&events)), (vec![], vec![]));
+    }
+    assert_eq!(forgotten(&turned_at(&mut world, &data, 3, 2)).len(), 1);
+}

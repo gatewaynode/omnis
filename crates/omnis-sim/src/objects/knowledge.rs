@@ -34,6 +34,16 @@ impl Knowledge {
         self.noticed.insert((map, id.into()));
     }
 
+    /// The party loses the placement `id` on `map`: it is hidden again. Whether it was known.
+    pub fn forget(&mut self, map: MapId, id: &str) -> bool {
+        self.noticed.remove(&(map, id.into()))
+    }
+
+    /// What the party has found, each as its map and its placement's id.
+    pub fn found(&self) -> impl Iterator<Item = &(MapId, String)> {
+        self.noticed.iter()
+    }
+
     /// Whether the party has been told the placement's `once` lore.
     #[must_use]
     pub fn was_told(&self, map: MapId, id: &str) -> bool {
