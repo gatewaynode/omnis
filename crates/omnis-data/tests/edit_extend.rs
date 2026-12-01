@@ -64,6 +64,9 @@ fn placed(def: &MapDef) -> Vec<(String, i8, u16, u16)> {
     for l in &def.lore {
         push(format!("lore {}", l.id), l.level.0, l.x, l.y);
     }
+    for h in &def.hooks {
+        push(format!("hook {}", h.hook.id), h.level.0, h.x, h.y);
+    }
     all
 }
 

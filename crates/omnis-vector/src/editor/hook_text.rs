@@ -1,27 +1,40 @@
 //! A placement's hooks in the object form (universal hooks, step 5): one text field holding their
 //! RON, so an edit of the object keeps its hooks and they can be changed in place. What they say
-//! is checked by the loader when the map is checked, as everything a form writes is.
+//! is checked by the loader when the map is checked, as everything a form writes is. A cell's
+//! hook's requirements and effects are held the same way (`listed`, `read`; step 5.6).
 
 use omnis_sim::omnis_data::Hook;
 use omnis_sim::omnis_data::ron_io;
+use serde::Serialize;
+use serde::de::DeserializeOwned;
 
 /// The longest text of a placement's hooks the form holds.
 pub(super) const HOOKS_MAX: usize = 4000;
 
 /// A placement's hooks as the form shows them: their RON on one line, nothing when none.
 pub(super) fn hooks_text(hooks: &[Hook]) -> String {
-    if hooks.is_empty() {
+    listed(hooks)
+}
+
+/// A list of the pack's shapes as a form shows it: its RON on one line, nothing when empty.
+pub(super) fn listed<T: Serialize>(items: &[T]) -> String {
+    if items.is_empty() {
         return String::new();
     }
-    ron_io::to_compact(&hooks).unwrap_or_default()
+    ron_io::to_compact(&items).unwrap_or_default()
+}
+
+/// The list a form's text holds, none for an empty field; an error names the field `what`.
+pub(super) fn read<T: DeserializeOwned>(what: &str, text: &str) -> Result<Vec<T>, String> {
+    if text.trim().is_empty() {
+        return Ok(Vec::new());
+    }
+    ron_io::parse(text).map_err(|e| format!("{what}: {e}"))
 }
 
 /// The hooks a form's text holds; none for an empty field.
 pub(super) fn hooks_of(text: &str) -> Result<Vec<Hook>, String> {
-    if text.trim().is_empty() {
-        return Ok(Vec::new());
-    }
-    ron_io::parse(text).map_err(|e| format!("hooks: {e}"))
+    read("hooks", text)
 }
 
 #[cfg(test)]

@@ -335,6 +335,16 @@ impl Editor {
                 (l.x, l.y) = (x, y);
                 Place::Lore(l)
             }),
+            PlaceKey::Hook { id } => {
+                def.hooks
+                    .iter()
+                    .find(|h| h.hook.id == *id)
+                    .cloned()
+                    .map(|mut h| {
+                        (h.x, h.y) = (x, y);
+                        Place::Hook(h)
+                    })
+            }
             PlaceKey::RestEvent { .. } => None,
         };
         let Some(new) = new else {

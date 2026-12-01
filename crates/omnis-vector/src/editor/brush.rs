@@ -206,6 +206,7 @@ impl Entry {
             Entry::Stamp(Placing::Object) => Some("package"),
             Entry::Stamp(Placing::Ground) => Some("layers"),
             Entry::Stamp(Placing::Lore) => Some("scroll-text"),
+            Entry::Stamp(Placing::Hook) => Some("webhook"),
         }
     }
 
@@ -266,6 +267,7 @@ const fn stamp_words(kind: Placing) -> &'static str {
         Placing::Object => "Object: a thing placed on the cell",
         Placing::Ground => "Ground pile: items on the floor",
         Placing::Lore => "Lore: a text a search turns up",
+        Placing::Hook => "Hook: what the cell does when entered",
     }
 }
 

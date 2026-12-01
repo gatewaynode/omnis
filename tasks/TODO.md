@@ -1420,7 +1420,35 @@ the documentation alone.
       (2026-11-30): "Reported findings fixed." Raised by the owner then, open: monsters closing
       in a fight do not spring the traps they cross (a fight has distances, not cells; a hook
       hears the party's deeds only). Asked what is wanted; not built.
-    - [ ] 5.6 Client, editor and MCP: the cell hook's form and tools, the placement's hooks field.
+    - [x] 5.6 Client, editor and MCP: the cell hook's form and tools, the placement's hooks field.
+      (The object form's hooks field was built with 5.1.) Items, 2026-11-30:
+      - [x] Data: `Place::Hook(CellHook)`, `Target::Hook { id }`; the document places, replaces
+            and removes one; words; a note path may name one.
+      - [x] Data, faults since 5.1: a resize moves a cell's hooks with their cells and lists the
+            ones a cut drops; the cells a hook names (`Rewrite(Enter)`, `Raise(Door)`, a
+            placement's too) move with the map; a removed level takes its hooks.
+      - [x] Editor: `Placing::Hook` in the palette (icon, words, tips), its stamp (the detail is
+            the text it says: a new one says it when the cell is entered), the picker and the
+            properties, the form (id, x, y, on, phase, once; `requires` and `then` as text in
+            the pack's form, checked as the loader checks a cell's hook), the plan's mark, the
+            cell's list, move by grab and by selection, copy by right click.
+      - [x] MCP: `Place` and `Target` gain `Hook`; an object placement's `hooks`; the schemas of
+            `Hook`, its requirements and effects, an instance of every branch read back.
+      - [x] `forms.rs` is at 999 lines: the terrain form moves to `forms/terrain.rs`.
+      - [x] Documents (`docs/api.md` editor ops, code map), captures of the editor with a hook
+            placed, gate, mutants, Sentrux.
+      - Review, 2026-11-30. Built as planned, with these said plainly: `requires` and `then` are
+        typed as text in the pack's form (no pickers); the form writes no `when_state` (a cell
+        has no state); a copied hook that says nothing is listed in the picker by its first
+        effect's word; copies get fresh ids; on a cut, a cell a hook names is held inside the
+        map and the loader says what no longer fits; the MCP schema offers the Item, Flag,
+        School and Rule requirements only (Skill and Ability are rolled, by the same loader
+        rule); a placement's own hooks have no mark on the plan; a kind's hooks stay RON
+        files. Not checked by the loader, found while here: that a `Door` hook's cell has a
+        door. 40 mutants, all killed (`mut56.py`). Seen as pixels: the palette's icon and the
+        plan's marks; the form and the properties modal were read as screen text only.
+        My slip: a scratch check overwrote `editor/stamp.rs` (restored from git and re-applied;
+        LESSONS).
     - [ ] 5.7 Documents, the QA yard, `tasks/acceptance/hooks.md`, continuity. Owner's try.
   - [ ] 6. Noticing names the member; the reticle leaves the mouse for it. Owner's try.
   - [ ] 7. Character hooks: items, conditions and features hook their bearer.

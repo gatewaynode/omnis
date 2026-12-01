@@ -118,6 +118,16 @@ pub(super) fn extend(state: &mut State, sides: Sides) -> Result<(), EditError> {
     shift(&mut def.objects, |o| (&mut o.x, &mut o.y), to);
     shift(&mut def.ground, |g| (&mut g.x, &mut g.y), to);
     shift(&mut def.lore, |l| (&mut l.x, &mut l.y), to);
+    shift(&mut def.hooks, |h| (&mut h.x, &mut h.y), to);
+    // The cells a hook names go with the map; one left outside is put on the nearest cell
+    // inside, as the start is, and the loader says what no longer fits there.
+    let own = def.objects.iter_mut().flat_map(|o| &mut o.hooks);
+    for hook in own.chain(def.hooks.iter_mut().map(|h| &mut h.hook)) {
+        hook.cells_mut(|x, y| {
+            *x = clamp(*x, sides.west, size.0);
+            *y = clamp(*y, sides.north, size.1);
+        });
+    }
     Ok(())
 }
 
@@ -255,6 +265,9 @@ pub(super) fn losses(state: &State, sides: Sides) -> Result<Losses, EditError> {
     }
     for l in &def.lore {
         thing(format!("lore {}", l.id), l.x, l.y);
+    }
+    for h in &def.hooks {
+        thing(format!("hook {}", h.hook.id), h.x, h.y);
     }
     if gone(def.start.0, def.start.1) {
         lost.start = Some((

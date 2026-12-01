@@ -16,6 +16,7 @@ const fn hint(kind: Placing) -> &'static str {
         Placing::Encounter => "A count for each, the group's disposition, and where it stands.",
         Placing::Object => "Where each stands on the cell, and whether it is hidden.",
         Placing::Ground => "A count for each, and where the pile lies.",
+        Placing::Hook => "What each answers, when, and what it does.",
         Placing::Portal | Placing::Activity | Placing::Lore => "Nothing to set.",
     }
 }

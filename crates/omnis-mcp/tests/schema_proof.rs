@@ -9,8 +9,14 @@
 use crate::common;
 
 use common::commands::{draft, instances};
-use omnis_cli::omnis_sim::omnis_core::Rotation;
-use omnis_cli::omnis_sim::omnis_data::Alignment;
+use omnis_cli::omnis_sim::omnis_core::rng::Dice;
+use omnis_cli::omnis_sim::omnis_core::{Facing, Level, Rotation};
+use omnis_cli::omnis_sim::omnis_data::edit::Place;
+use omnis_cli::omnis_sim::omnis_data::object::Requirement;
+use omnis_cli::omnis_sim::omnis_data::{
+    Ability, Alignment, CellHook, DamageType, Hook, HookEffect, HookOn, Phase, Raise, Rewrite,
+    Saved, School, Verb, Whom,
+};
 use omnis_cli::omnis_sim::omnis_rules::Draft;
 use omnis_cli::omnis_sim::{CombatCommand, Command};
 use omnis_mcp::schema::Schema;
@@ -279,4 +285,222 @@ fn the_validator_refuses_what_a_schema_forbids() {
         "an unread keyword"
     );
     assert!(refuses(json!({"type": "integer"}), json!(true)));
+}
+
+/// Every damage type, as a hook's schema lists them by hand: a new one fails the build here.
+fn damage_types() -> Vec<DamageType> {
+    use DamageType::{
+        Acid, Bludgeoning, Cold, Fire, Force, Lightning, Necrotic, Piercing, Poison, Psychic,
+        Radiant, Slashing, Thunder,
+    };
+    let all = vec![
+        Acid,
+        Bludgeoning,
+        Cold,
+        Fire,
+        Force,
+        Lightning,
+        Necrotic,
+        Piercing,
+        Poison,
+        Psychic,
+        Radiant,
+        Slashing,
+        Thunder,
+    ];
+    for kind in &all {
+        match kind {
+            Acid | Bludgeoning | Cold | Fire | Force | Lightning | Necrotic | Piercing | Poison
+            | Psychic | Radiant | Slashing | Thunder => {}
+        }
+    }
+    all
+}
+
+/// Every school of magic, as a hook's schema lists them by hand: a new one fails the build here.
+fn schools() -> Vec<School> {
+    use School::{
+        Abjuration, Conjuration, Divination, Enchantment, Evocation, Illusion, Necromancy,
+        Transmutation,
+    };
+    let all = vec![
+        Abjuration,
+        Conjuration,
+        Divination,
+        Enchantment,
+        Evocation,
+        Illusion,
+        Necromancy,
+        Transmutation,
+    ];
+    for school in &all {
+        match school {
+            Abjuration | Conjuration | Divination | Enchantment | Evocation | Illusion
+            | Necromancy | Transmutation => {}
+        }
+    }
+    all
+}
+
+/// A hook of every shape the schema offers: each thing it may answer, each requirement that
+/// holds without a roll, each effect with each value of its lists.
+fn hooks() -> Vec<Hook> {
+    let hook = |on, phase, requires: Vec<Requirement>, then: Vec<HookEffect>| Hook {
+        id: "h".into(),
+        on,
+        phase,
+        when_state: None,
+        requires,
+        then,
+        once: false,
+    };
+    let after = |then: HookEffect| hook(HookOn::Enter, Phase::After, Vec::new(), vec![then]);
+    let level = Level(1);
+    let mut all = vec![
+        hook(
+            HookOn::Enter,
+            Phase::Before,
+            Vec::new(),
+            vec![HookEffect::Refuse("p:text:no".into())],
+        ),
+        hook(
+            HookOn::Door,
+            Phase::Before,
+            Vec::new(),
+            vec![HookEffect::Rewrite(Rewrite::Enter { level, x: 1, y: 2 })],
+        ),
+        after(HookEffect::SetState("open".into())),
+        after(HookEffect::SetFlag {
+            name: "p:flag:f".into(),
+            value: -2,
+        }),
+        after(HookEffect::Message("p:text:m".into())),
+        after(HookEffect::GiveGold(u32::MAX)),
+        after(HookEffect::GiveItem {
+            id: "p:item:i".into(),
+            count: 3,
+        }),
+        after(HookEffect::Remove),
+        after(HookEffect::Raise(Raise::SetState {
+            thing: "post".into(),
+            state: "down".into(),
+        })),
+        Hook {
+            when_state: Some("closed".into()),
+            once: true,
+            ..after(HookEffect::GiveGold(0))
+        },
+    ];
+    for verb in Verb::ALL {
+        let thing = "lever".into();
+        let pulls = HookEffect::Raise(Raise::Use { thing, verb });
+        all.push(hook(
+            HookOn::Use(verb),
+            Phase::During,
+            Vec::new(),
+            vec![pulls],
+        ));
+    }
+    for facing in Facing::ALL {
+        let (x, y, open) = (3, 4, facing == Facing::North);
+        all.push(after(HookEffect::Raise(Raise::Door {
+            level,
+            x,
+            y,
+            facing,
+            open,
+        })));
+    }
+    let mut requirements = vec![
+        Requirement::Item {
+            id: "p:item:key".into(),
+            consume: true,
+        },
+        Requirement::Flag {
+            name: "p:flag:f".into(),
+            min: 1,
+        },
+        Requirement::Rule {
+            slot: "p.slot".into(),
+        },
+    ];
+    requirements.extend(schools().into_iter().map(Requirement::School));
+    for requirement in requirements {
+        let then = vec![HookEffect::Message("p:text:m".into())];
+        all.push(hook(HookOn::Enter, Phase::After, vec![requirement], then));
+    }
+    for (i, kind) in damage_types().into_iter().enumerate() {
+        let even = i % 2 == 0;
+        all.push(after(HookEffect::Harm {
+            dice: Dice {
+                count: 2,
+                sides: 6,
+                modifier: -1,
+            },
+            kind,
+            save: even.then_some((Ability::ALL[i % 6], 13)),
+            whom: if even { Whom::Everyone } else { Whom::Front },
+            on_save: if even { Saved::Half } else { Saved::Nothing },
+        }));
+    }
+    all
+}
+
+/// The editor's hook schema (universal hooks, step 5.6) is held to the Rust type as the command
+/// schema is: every shape validates and reads back, and nothing the schema offers goes unused.
+#[test]
+fn every_part_of_a_hook_validates_reads_back_and_uses_the_whole_schema() {
+    let schema = Hook::schema();
+    let all = hooks();
+    let mut used = Used::new();
+    for hook in &all {
+        let wire = serde_json::to_value(hook).unwrap();
+        if let Err(why) = check(&schema, &wire, "", &mut used) {
+            panic!("{hook:?} as {wire}: {why}");
+        }
+        let back: Hook = serde_json::from_value(wire).unwrap();
+        assert_eq!(&back, hook);
+    }
+    let mut every = Used::new();
+    offered(&schema, "", &mut every);
+    let unused: Vec<&String> = every.difference(&used).collect();
+    assert!(unused.is_empty(), "no instance uses {unused:?}");
+    // A cell's hook is one with its cell.
+    let cell = CellHook {
+        level: Level(-1),
+        x: 3,
+        y: 4,
+        hook: all[0].clone(),
+    };
+    let wire = serde_json::to_value(&cell).unwrap();
+    check(&CellHook::schema(), &wire, "", &mut Used::new()).unwrap();
+    assert_eq!(
+        serde_json::from_value::<CellHook>(wire.clone()).unwrap(),
+        cell
+    );
+    // A placement carries the same hooks, four at most, and a place may be a cell's hook.
+    let place = Place::schema();
+    let branch = |name: &str| {
+        let branches = place["oneOf"].as_array().expect("branches");
+        let found = branches.iter().find_map(|b| b["properties"].get(name));
+        found.unwrap_or_else(|| panic!("the {name} branch")).clone()
+    };
+    let own = &branch("Object")["properties"]["hooks"];
+    let hook = serde_json::to_value(&all[0]).unwrap();
+    check(own, &json!([hook.clone()]), "", &mut Used::new()).unwrap();
+    let five = json!([hook.clone(), hook.clone(), hook.clone(), hook.clone(), hook]);
+    assert!(check(own, &five, "", &mut Used::new()).is_err());
+    check(&branch("Hook"), &wire, "", &mut Used::new()).unwrap();
+    // What the loader refuses on its shape, the schema does not offer: a rolled requirement,
+    // a field the type does not have, a hook that does nothing.
+    let mut rolled = serde_json::to_value(&all[0]).unwrap();
+    rolled["requires"] = json!([{"Skill": {"skill": "Stealth", "dc": 10}}]);
+    serde_json::from_value::<Hook>(rolled.clone()).expect("the type reads it");
+    assert!(check(&schema, &rolled, "", &mut Used::new()).is_err());
+    let mut extra = serde_json::to_value(&all[0]).unwrap();
+    extra["script"] = json!("x");
+    assert!(check(&schema, &extra, "", &mut Used::new()).is_err());
+    let mut idle = serde_json::to_value(&all[0]).unwrap();
+    idle["then"] = json!([]);
+    assert!(check(&schema, &idle, "", &mut Used::new()).is_err());
 }

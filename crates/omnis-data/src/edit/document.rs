@@ -703,6 +703,13 @@ fn apply_place(def: &mut MapDef, place: Place) -> Result<(), EditError> {
             "ground piles",
         ),
         Place::Lore(l) => upsert(&mut def.lore, l, |a, b| a.id == b.id, many, "lore"),
+        Place::Hook(h) => upsert(
+            &mut def.hooks,
+            h,
+            |a, b| a.hook.id == b.hook.id,
+            many,
+            "cell hooks",
+        ),
         Place::Remove(target) => remove(def, target),
     }
 }
@@ -736,6 +743,7 @@ fn remove(def: &mut MapDef, target: Target) -> Result<(), EditError> {
             format!("a pile at level {level} ({x}, {y})"),
         ),
         Target::Lore { id } => take(&mut def.lore, |l| l.id == id, format!("lore '{id}'")),
+        Target::Hook { id } => take(&mut def.hooks, |h| h.hook.id == id, format!("hook '{id}'")),
     }
 }
 
@@ -928,6 +936,7 @@ fn remove_level(state: &mut State, level: i8) -> Result<(), EditError> {
     def.objects.retain(|o| o.level != gone);
     def.ground.retain(|g| g.level != gone);
     def.lore.retain(|l| l.level != gone);
+    def.hooks.retain(|h| h.level != gone);
     // The start cannot go with its level: it returns to the ground at its cell (the loader's
     // standing check names the cell if the ground has none there; W1 step 3).
     if def.start_level == gone {

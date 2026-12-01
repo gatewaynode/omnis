@@ -256,4 +256,5 @@ fn in_map(def: &MapDef, path: &str) -> bool {
     def.objects.iter().any(|o| o.id == path)
         || def.encounters.iter().any(|e| e.id == path)
         || def.lore.iter().any(|l| l.id == path)
+        || def.hooks.iter().any(|h| h.hook.id == path)
 }

@@ -266,6 +266,18 @@ and a thin shell in `src/shell/`; it depends only on `omnis-sim` and Bevy (`2d`,
   Solid things (owner, 2026-11-30): engine `objects::solid_near` (`api::solid_near`, blocking
   footprints about a cell, each once); client `collide::keep_out(from, to, radius, solid)` called by
   `Binder::outside` in `substep`: the pose stops a radius outside a blocking box and slides.
+  A cell's hook in the editor (universal hooks, step 5.6): data `edit::Place::Hook(CellHook)` /
+  `Target::Hook { id }` (document upsert and removal by id, words, a note path); `edit/extend.rs`
+  moves cell hooks and, through `Hook::cells_mut`, the cells any hook of the map names; a removed
+  level takes its hooks. Client `forms::Placing::Hook` (seventh stamp, icon `webhook`),
+  `editor/forms/hook.rs` (`hook` form: id, x, y, on, phase, once, `requires` and `then` as RON
+  text through `hook_text::listed`/`read`; `Form::hook_fields` refuses with `Hook::problems(Owner::Cell)`;
+  `said` is the text a hook's stamp is chosen by), `stamp.rs` (`hook_detail`, a rebuild that keeps
+  each held hook once), properties modal, `plan::Mark::Hook` (a small cross in the cell's
+  north-east corner), `Editor::here_at`, `grab.rs`, `select.rs`. The terrain form moved to
+  `editor/forms/terrain.rs`. MCP `editor_schema.rs`: `Schema for Hook` and `CellHook`, an
+  object's `hooks`; proof in `omnis-mcp/tests/schema_proof.rs` (every branch used and read back).
+  Tests `omnis-data/tests/edit_hooks.rs`, `omnis-vector/tests/editor_hooks.rs`.
 - Shell: `session.rs` (`Config` flags incl. `--save`, `--settings`, `--screen`; `Packs`, always a resource; `Session`, only
   while a game runs: `start`, `new_game`, `loaded`, `restart`, `order`, `ordered` (the newest line or the refusal), `notice` (the outcome notice: the lines an `ordered` command said but a move's, or its refusal in alert, with where it was done; `take_in` under `note`), `save_log`), `movement.rs`,
   `controls.rs` (the pad; Camp, Actions and Menu bottom right; P6: `light` lights Camp by `Nav::allowed`; R toggles it in `screen.rs::action_keys`), `screen.rs` (the screen renderer and router:

@@ -363,7 +363,7 @@ impl Editor {
     }
 
     /// The placements on the cursor's cell of the shown level, in the file's order: portals,
-    /// encounters, sites, objects, piles, lore.
+    /// encounters, sites, objects, piles, lore, hooks.
     #[must_use]
     pub fn here(&self) -> Vec<Here> {
         self.here_at(self.cursor)
@@ -418,6 +418,13 @@ impl Editor {
             out.push(Here {
                 label: format!("Lore {}", l.id),
                 key: PlaceKey::Lore { id: l.id.clone() },
+            });
+        }
+        for h in def.hooks.iter().filter(|h| is_here(h.level, h.x, h.y)) {
+            let id = h.hook.id.clone();
+            out.push(Here {
+                label: format!("Hook {id}"),
+                key: PlaceKey::Hook { id },
             });
         }
         out

@@ -217,7 +217,7 @@ pub struct Source<'a> {
 
 /// What a placement marks its cell with on the plan (owner, 2026-10-24): a portal the
 /// rectangle with a circle the game draws, an encounter a filled triangle (a being, as the
-/// minimap's party), an object an outlined square, a pile a dot, a lore a corner, a site the
+/// minimap's party), an object an outlined square, a pile a dot, a lore a corner, a hook a small cross in the cell's north-east corner, a site the
 /// activities' placeholder smiley.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mark {
@@ -235,6 +235,8 @@ pub enum Mark {
     Ground,
     /// A cell's lore.
     Lore,
+    /// A cell's hook.
+    Hook,
     /// An activity (owner, 2026-10-24: a service's site today), drawn as its kind's icon, or
     /// the placeholder for a service the packs lack.
     Activity(Option<ServiceKind>),
@@ -280,6 +282,12 @@ pub fn marks(def: &MapDef, data: &Data, level: Level) -> Vec<((u16, u16), Mark)>
             .iter()
             .filter(|l| l.level == level)
             .map(|l| ((l.x, l.y), Mark::Lore)),
+    );
+    out.extend(
+        def.hooks
+            .iter()
+            .filter(|h| h.level == level)
+            .map(|h| ((h.x, h.y), Mark::Hook)),
     );
     out
 }
@@ -343,6 +351,14 @@ pub fn mark_pixels(scale: u32, (c, r): (i64, i64), mark: Mark) -> (Vec<(i64, i64
             let (x0, y0, y1, x1) = (left + q, top + q, top + s - q - 1, left + s - q - 1);
             let mut px = line_pixels((x0, y0), (x0, y1));
             px.extend(line_pixels((x0, y1), (x1, y1)));
+            (px, START)
+        }
+        // In the corner, clear of what stands on the cell: a hook is the cell's own.
+        Mark::Hook => {
+            let h = (s / 8).max(1);
+            let (cx, cy) = (left + s - 2 - h, top + 1 + h);
+            let mut px = line_pixels((cx - h, cy - h), (cx + h, cy + h));
+            px.extend(line_pixels((cx - h, cy + h), (cx + h, cy - h)));
             (px, START)
         }
         Mark::Activity(_) => (Vec::new(), START),
@@ -675,6 +691,7 @@ mod tests {
                 Mark::Object,
                 Mark::Ground,
                 Mark::Lore,
+                Mark::Hook,
             ] {
                 let (pixels, _) = mark_pixels(scale, (2, 3), mark);
                 assert!(!pixels.is_empty(), "{mark:?} at {scale}");

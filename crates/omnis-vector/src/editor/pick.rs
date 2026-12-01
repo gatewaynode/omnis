@@ -95,10 +95,14 @@ impl Picking {
     }
 
     /// Whether a stamp of `kind` has properties the second modal sets: an encounter's counts,
-    /// disposition and stand; an object's place on the cell; a pile's counts and place.
+    /// disposition and stand; an object's place on the cell; a pile's counts and place; what a
+    /// hook answers, when, and what it does.
     #[must_use]
     pub const fn has_props(kind: Placing) -> bool {
-        matches!(kind, Placing::Encounter | Placing::Object | Placing::Ground)
+        matches!(
+            kind,
+            Placing::Encounter | Placing::Object | Placing::Ground | Placing::Hook
+        )
     }
 }
 

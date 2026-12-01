@@ -222,6 +222,18 @@ pub enum Owner<'a> {
 }
 
 impl Hook {
+    /// Each cell of its map the hook names (where a rewrite lands, the tile of a door it works),
+    /// to be moved when the map's cells are (`edit::extend`).
+    pub fn cells_mut(&mut self, mut each: impl FnMut(&mut u16, &mut u16)) {
+        for effect in &mut self.then {
+            match effect {
+                HookEffect::Rewrite(Rewrite::Enter { x, y, .. })
+                | HookEffect::Raise(Raise::Door { x, y, .. }) => each(x, y),
+                _ => {}
+            }
+        }
+    }
+
     /// What is wrong with the hook's own shape, for its `owner`.
     #[must_use]
     pub fn problems(&self, owner: Owner<'_>) -> Vec<String> {

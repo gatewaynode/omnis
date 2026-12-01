@@ -184,7 +184,7 @@ fn editor_tools() -> Vec<Tool> {
         tool(
             "editor_place",
             "editor.place",
-            "Put a placement on the open map, replacing one with the same key (a portal, site or pile by its tile; an encounter, object or lore by id; a rest event by terrain and rest kind; the start; the random table), or Remove one by target.",
+            "Put a placement on the open map, replacing one with the same key (a portal, site or pile by its tile; an encounter, object, lore or cell hook by id; a rest event by terrain and rest kind; the start; the random table), or Remove one by target.",
             &[Field::new::<Place>(
                 "place",
                 true,

@@ -104,6 +104,7 @@ impl From<DataError> for EditError {
 
 use crate::edit::grid::EdgeKind;
 use crate::encounter::{FixedEncounter, RandomEncounters};
+use crate::hook::CellHook;
 use crate::lore::CellLore;
 use crate::map::{MapKind, Portal, Terrain, WallSurfaces};
 use crate::placement::{GroundDef, Placement};
@@ -194,6 +195,11 @@ pub enum Target {
         /// Its id.
         id: String,
     },
+    /// A cell's hook, by id.
+    Hook {
+        /// Its id.
+        id: String,
+    },
 }
 
 /// A placement put on the map (added, or replaced when its key is already there) or removed.
@@ -227,6 +233,8 @@ pub enum Place {
     Ground(GroundDef),
     /// Lore on a cell; the key is its id.
     Lore(CellLore),
+    /// A hook on a bare cell; the key is its id.
+    Hook(CellHook),
     /// Take a placement away.
     Remove(Target),
 }
@@ -259,6 +267,9 @@ impl Place {
                 y: g.y,
             },
             Place::Lore(l) => Target::Lore { id: l.id.clone() },
+            Place::Hook(h) => Target::Hook {
+                id: h.hook.id.clone(),
+            },
             Place::Start { .. } | Place::Random(_) | Place::Remove(_) => return None,
         })
     }

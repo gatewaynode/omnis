@@ -1051,3 +1051,17 @@ in the report; they then found exactly that.
   or ask which. A fix reported with "taken to be" is a guess the owner has to test for me.
 - A gap I can name in my own report ("shows damage with no cause") is a fault I chose to ship:
   fix it or ask before reporting, do not list it.
+
+## 2026-11-30 — A scratch check opens nothing for writing
+
+Checking the mutation runner's snippets before a run, a one-off script reused the name `p` for
+both the runner's path and a source path, and wrote the runner's text over
+`crates/omnis-vector/src/editor/stamp.rs`. The file was uncommitted work; it came back from git
+plus the session's edits re-applied, checked by the diff's totals.
+
+- A read-only check opens files for reading only; it never holds a write call at all.
+- A script that does write names what it writes once, in full, and asserts the path before it
+  writes (the runner does; the throwaway did not).
+- Uncommitted work is the only copy: before a script touches the tree, `git stash create` (or a
+  copy of the diff in the scratchpad) so a slip costs nothing.
+

@@ -6,6 +6,7 @@
 use crate::schema::Schema;
 use omnis_cli::omnis_sim::omnis_core::{Facing, Level};
 use omnis_cli::omnis_sim::omnis_data::edit::{Brush, EdgeKind, Edit, NewMap, Place, Target};
+use omnis_cli::omnis_sim::omnis_data::{CellHook, Hook, Verb};
 use serde_json::{Value, json};
 
 impl Schema for u16 {
@@ -143,7 +144,8 @@ fn placement() -> Value {
     obj(
         json!({"id": {"type": "string", "pattern": "^[a-z0-9_]{1,32}$"}, "kind": id(), "level": level(), "x": x, "y": y, "pos": pos(), "facing": Facing::schema(),
             "state": {"type": ["string", "null"]}, "hidden": {"type": ["integer", "null"], "minimum": 1, "maximum": 30}, "name": {"type": ["string", "null"]},
-            "contents": stacks(64), "lore": {"anyOf": [lore(), {"type": "null"}]}}),
+            "contents": stacks(64), "lore": {"anyOf": [lore(), {"type": "null"}]},
+            "hooks": {"type": "array", "items": Hook::schema(), "maxItems": 4, "description": "What this one placement does when something is done to it, beside its kind's hooks"}}),
         &["id", "kind", "x", "y"],
     )
 }
@@ -164,6 +166,122 @@ fn cell_lore() -> Value {
         json!({"id": {"type": "string", "pattern": "^[a-z0-9_]{1,32}$"}, "level": level(), "x": x, "y": y, "text": id(), "dc": {"type": ["integer", "null"], "minimum": 1, "maximum": 30}, "once": {"type": "boolean"}}),
         &["id", "x", "y", "text"],
     )
+}
+
+/// A value that is one of `names`.
+fn one_of(names: &[&str]) -> Value {
+    json!({"type": "string", "enum": names})
+}
+
+fn verb() -> Value {
+    let verbs: Vec<String> = Verb::ALL.iter().map(|v| format!("{v:?}")).collect();
+    json!({"type": "string", "enum": verbs})
+}
+
+/// A thing of the hook's map, by its placement id.
+fn thing() -> Value {
+    json!({"type": "string", "description": "A placement's id in this map"})
+}
+
+/// A hook's `Requirement`: what holds, never a rolled check (the loader refuses a `Skill` or an
+/// `Ability` on a hook).
+fn requirement() -> Value {
+    let schools = one_of(&[
+        "Abjuration",
+        "Conjuration",
+        "Divination",
+        "Enchantment",
+        "Evocation",
+        "Illusion",
+        "Necromancy",
+        "Transmutation",
+    ]);
+    json!({"description": "What must hold for the hook to answer.", "oneOf": [
+        variant("Item", obj(json!({"id": id(), "consume": {"type": "boolean"}}), &["id"])),
+        variant("Flag", obj(json!({"name": id(), "min": {"type": "integer"}}), &["name", "min"])),
+        variant("School", schools),
+        variant("Rule", obj(json!({"slot": {"type": "string"}}), &["slot"])),
+    ]})
+}
+
+/// A `HookEffect`.
+fn hook_effect() -> Value {
+    let (x, y) = xy();
+    let cell = obj(json!({"level": level(), "x": x, "y": y}), &["x", "y"]);
+    let door = obj(
+        json!({"level": level(), "x": x, "y": y, "facing": Facing::schema(), "open": {"type": "boolean"}}),
+        &["x", "y", "facing", "open"],
+    );
+    let raise = json!({"description": "Act on another thing of the map; not a kind's hook.", "oneOf": [
+        variant("SetState", obj(json!({"thing": thing(), "state": {"type": "string"}}), &["thing", "state"])),
+        variant("Door", door),
+        variant("Use", obj(json!({"thing": thing(), "verb": verb()}), &["thing", "verb"])),
+    ]});
+    let dice = obj(
+        json!({"count": {"type": "integer", "minimum": 1, "maximum": u16::MAX}, "sides": {"type": "integer", "minimum": 1, "maximum": u16::MAX}, "modifier": {"type": "integer"}}),
+        &["count", "sides", "modifier"],
+    );
+    let kinds = one_of(&[
+        "Acid",
+        "Bludgeoning",
+        "Cold",
+        "Fire",
+        "Force",
+        "Lightning",
+        "Necrotic",
+        "Piercing",
+        "Poison",
+        "Psychic",
+        "Radiant",
+        "Slashing",
+        "Thunder",
+    ]);
+    let harm = obj(
+        json!({"dice": dice, "kind": kinds,
+            "save": {"type": ["array", "null"], "minItems": 2, "maxItems": 2, "description": "[ability, dc]: the saving throw each member hit makes, an ability by name and a difficulty 1 to 30; null, and none is made"},
+            "whom": one_of(&["Everyone", "Front"]), "on_save": one_of(&["Half", "Nothing"])}),
+        &["dice", "kind", "whom", "on_save"],
+    );
+    json!({"description": "One thing a hook does.", "oneOf": [
+        variant("SetState", json!({"type": "string", "description": "A state of the hook's own thing; not a cell's hook"})),
+        variant("SetFlag", obj(json!({"name": id(), "value": {"type": "integer"}}), &["name", "value"])),
+        variant("Message", id()),
+        variant("GiveGold", json!({"type": "integer", "minimum": 0, "maximum": u32::MAX, "description": "Copper pieces"})),
+        variant("GiveItem", obj(json!({"id": id(), "count": {"type": "integer", "minimum": 1, "maximum": u16::MAX}}), &["id", "count"])),
+        {"type": "string", "enum": ["Remove"], "description": "Take the hook's own thing away; not a cell's hook"},
+        variant("Refuse", id()),
+        variant("Rewrite", variant("Enter", cell)),
+        variant("Raise", raise),
+        variant("Harm", harm),
+    ]})
+}
+
+impl Schema for Hook {
+    fn schema() -> Value {
+        let on = json!({"description": "What it answers; a cell's hook answers no Use.", "oneOf": [
+            {"type": "string", "enum": ["Enter", "Door"]},
+            variant("Use", verb()),
+        ]});
+        obj(
+            json!({"id": {"type": "string", "minLength": 1, "maxLength": 32, "description": "[a-z0-9_], unique in its owner"},
+                "on": on, "phase": one_of(&["Before", "During", "After"]),
+                "when_state": {"type": ["string", "null"], "description": "Only while its thing is in this state; not a cell's hook"},
+                "requires": {"type": "array", "items": requirement(), "maxItems": 8},
+                "then": {"type": "array", "items": hook_effect(), "minItems": 1, "maxItems": 8, "description": "A Before hook does one thing, Refuse or Rewrite; only a Before hook may"},
+                "once": {"type": "boolean", "description": "Not a Before hook"}}),
+            &["id", "on", "phase", "then"],
+        )
+    }
+}
+
+impl Schema for CellHook {
+    fn schema() -> Value {
+        let (x, y) = xy();
+        obj(
+            json!({"level": level(), "x": x, "y": y, "hook": Hook::schema()}),
+            &["x", "y", "hook"],
+        )
+    }
 }
 
 /// A `Terrain`.
@@ -200,7 +318,8 @@ impl Schema for Target {
         json!({"description": "What names one placement to remove.", "oneOf": [
             variant("Portal", at.clone()), variant("Encounter", by_id.clone()), variant("Site", at.clone()),
             variant("RestEvent", obj(json!({"terrain": {"type": "string"}, "rest": {"type": "string", "enum": ["Short", "Long", "Any"]}}), &["terrain", "rest"])),
-            variant("Object", by_id.clone()), variant("Ground", at), variant("Lore", by_id),
+            variant("Object", by_id.clone()), variant("Ground", at), variant("Lore", by_id.clone()),
+            variant("Hook", by_id),
         ]})
     }
 }
@@ -224,7 +343,8 @@ impl Schema for Place {
             variant("Portal", portal()), variant("Encounter", encounter()),
             variant("Random", json!({"anyOf": [random(), {"type": "null"}]})),
             variant("Site", site()), variant("RestEvent", rest_event()), variant("Object", placement()),
-            variant("Ground", ground()), variant("Lore", cell_lore()), variant("Remove", Target::schema()),
+            variant("Ground", ground()), variant("Lore", cell_lore()), variant("Hook", CellHook::schema()),
+            variant("Remove", Target::schema()),
         ]})
     }
 }
@@ -293,9 +413,11 @@ mod tests {
             json!({"Random": {"chance_percent": 3, "entries": [{"weight": 2, "stacks": [["test:monster:goblin", {"count": 1, "sides": 3, "modifier": 0}]]}]}}),
             json!({"Site": {"x": 1, "y": 1, "service": "base:service:inn"}}),
             json!({"RestEvent": {"terrain": "street", "rest": "Any", "chance": 0, "text": "test:text:rest.town.street"}}),
-            json!({"Object": {"id": "chest.1", "kind": "objects:object:chest", "x": 4, "y": 2, "pos": [0, -3], "facing": "South", "contents": [["base:item:mace", 1]]}}),
+            json!({"Object": {"id": "chest.1", "kind": "objects:object:chest", "x": 4, "y": 2, "pos": [0, -3], "facing": "South", "contents": [["base:item:mace", 1]],
+                "hooks": [{"id": "spring", "on": {"Use": "Open"}, "phase": "During", "when_state": "closed", "then": [{"Message": "test:text:trap"}, {"Harm": {"dice": {"count": 2, "sides": 6, "modifier": 0}, "kind": "Piercing", "save": ["Dexterity", 13], "whom": "Everyone", "on_save": "Half"}}], "once": true}]}}),
             json!({"Ground": {"x": 4, "y": 2, "items": [["base:item:mace", 1]]}}),
             json!({"Lore": {"id": "scratch", "x": 4, "y": 2, "text": "test:text:lore.scratch", "dc": 10}}),
+            json!({"Hook": {"x": 4, "y": 2, "hook": {"id": "ward", "on": "Enter", "phase": "Before", "requires": [{"Flag": {"name": "test:flag:armed", "min": 1}}], "then": [{"Refuse": "test:text:warded"}]}}}),
             json!({"Remove": {"Site": {"x": 1, "y": 1}}}),
         ];
         for p in &places {
@@ -318,6 +440,7 @@ mod tests {
             json!({"Object": {"id": "chest.1"}}),
             json!({"Ground": {"x": 1, "y": 1}}),
             json!({"Lore": {"id": "scratch"}}),
+            json!({"Hook": {"id": "ward"}}),
         ];
         for t in &targets {
             serde_json::from_value::<Target>(t.clone()).unwrap_or_else(|e| panic!("{t}: {e}"));

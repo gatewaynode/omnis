@@ -323,6 +323,13 @@ pub fn moving(
             places.push(Place::Lore(l));
         }
     }
+    for h in def.hooks.iter().filter(|h| on(h.level, h.x, h.y)) {
+        if let Some((x, y)) = moved_to(h.x, h.y) {
+            let mut h = h.clone();
+            (h.x, h.y) = (x, y);
+            places.push(Place::Hook(h));
+        }
+    }
     Ok((paints, places))
 }
 

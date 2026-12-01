@@ -5,37 +5,38 @@
 //! (an encounter, an object, a lore) may be moved. Bevy-free.
 
 mod fields;
+pub mod hook;
 mod portal;
 mod props;
+mod terrain;
 
 use super::form::{self, At, Change, Form, FormKind, List, Value};
 use super::hook_text::{HOOKS_MAX, hooks_of, hooks_text};
 use fields::{
-    CLIMB_MAX, COUNT_MAX, CREATURES_MAX, DC_MAX, DISPOSITIONS, HIDDEN_MAX, ID_MAX, ITEMS_MAX,
-    JOINS, LEVEL_SPAN, NOTE_LINES, PER_MILLE, RESTS, STEP_MINUTES_MAX, WEIGHT_MAX, among,
-    coordinate, creatures_line, dispositions, facing_of, facings, free_id, i8_of, optional,
-    pair_list, pairs, read_creatures, read_pairs, u8_of, u16_of,
+    COUNT_MAX, CREATURES_MAX, DC_MAX, DISPOSITIONS, HIDDEN_MAX, ID_MAX, ITEMS_MAX, LEVEL_SPAN,
+    NOTE_LINES, PER_MILLE, RESTS, WEIGHT_MAX, among, coordinate, creatures_line, dispositions,
+    facing_of, facings, free_id, i8_of, optional, pair_list, pairs, read_creatures, read_pairs,
+    u8_of, u16_of,
 };
+use hook::hook;
 use omnis_sim::omnis_core::{Facing, Level};
 use omnis_sim::omnis_data::edit::{Edit, Place, Target};
 use omnis_sim::omnis_data::encounter::{
     Disposition, FixedEncounter, RandomEncounters, RandomEntry, Stand,
 };
+use omnis_sim::omnis_data::hook::CellHook;
 use omnis_sim::omnis_data::levels::LevelDef;
-use omnis_sim::omnis_data::limits::{
-    MAX_HEIGHT, MAX_STACKS, MAX_STRING_BYTES, MAX_VISIBILITY_DEPTH,
-};
+use omnis_sim::omnis_data::limits::{MAX_HEIGHT, MAX_HOOKS_PER_CELL, MAX_STACKS, MAX_STRING_BYTES};
 use omnis_sim::omnis_data::lore::{CellLore, Lore};
-use omnis_sim::omnis_data::map::Terrain;
 use omnis_sim::omnis_data::placement::{GroundDef, MAX_OFFSET, Placement};
 use omnis_sim::omnis_data::rest_event::{RestEventDef, RestKind};
 use omnis_sim::omnis_data::service::Site;
-use omnis_sim::omnis_data::{ColourRole, Face};
 use omnis_sim::omnis_data::{Data, MapDef, Portal};
 use portal::{portal, portal_id};
+use terrain::terrain;
 
 /// Whether `id` names something of `kind`'s id space on the map: an encounter's or an object's
-/// (one space, the loader's rule), a lore's.
+/// (one space, the loader's rule), a lore's, a cell hook's.
 #[must_use]
 pub fn id_taken(def: &MapDef, kind: Placing, id: &str) -> bool {
     match kind {
@@ -43,6 +44,7 @@ pub fn id_taken(def: &MapDef, kind: Placing, id: &str) -> bool {
             def.encounters.iter().any(|e| e.id == id) || def.objects.iter().any(|o| o.id == id)
         }
         Placing::Lore => def.lore.iter().any(|l| l.id == id),
+        Placing::Hook => def.hooks.iter().any(|h| h.hook.id == id),
         Placing::Portal => def.portals.iter().any(|p| p.id == id),
         Placing::Activity | Placing::Ground => false,
     }
@@ -65,17 +67,20 @@ pub enum Placing {
     Ground,
     /// A cell's lore.
     Lore,
+    /// A cell's hook: what the cell does when something is done there.
+    Hook,
 }
 
 impl Placing {
     /// Every kind, in the choice's order.
-    pub const ALL: [Placing; 6] = [
+    pub const ALL: [Placing; 7] = [
         Placing::Portal,
         Placing::Encounter,
         Placing::Activity,
         Placing::Object,
         Placing::Ground,
         Placing::Lore,
+        Placing::Hook,
     ];
 
     /// Its name in the palette.
@@ -88,6 +93,7 @@ impl Placing {
             Placing::Object => "Object",
             Placing::Ground => "Ground pile",
             Placing::Lore => "Lore",
+            Placing::Hook => "Hook",
         }
     }
 
@@ -106,7 +112,7 @@ impl Placing {
             Placing::Activity => "service",
             Placing::Object => "kind",
             Placing::Ground => "item",
-            Placing::Lore => "text",
+            Placing::Lore | Placing::Hook => "text",
         }
     }
 
@@ -119,12 +125,13 @@ impl Placing {
             Placing::Activity => "service",
             Placing::Object => "object kind",
             Placing::Ground => "item",
-            Placing::Lore => "text key",
+            Placing::Lore | Placing::Hook => "text key",
         }
     }
 }
 
-/// The portal, encounter, site, rest event, object, pile or lore of `def` that a key names.
+/// The portal, encounter, site, rest event, object, pile, lore or cell hook of `def` that a key
+/// names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Found<'a> {
     /// A portal.
@@ -141,6 +148,8 @@ pub enum Found<'a> {
     Ground(&'a GroundDef),
     /// A cell's lore.
     Lore(&'a CellLore),
+    /// A cell's hook.
+    Hook(&'a CellHook),
 }
 
 /// What `key` names in `def`, if it is there.
@@ -174,13 +183,14 @@ pub fn find<'a>(def: &'a MapDef, key: &Target) -> Option<Found<'a>> {
             .find(|g| g.level == *level && g.x == *x && g.y == *y)
             .map(Found::Ground),
         Target::Lore { id } => def.lore.iter().find(|l| l.id == *id).map(Found::Lore),
+        Target::Hook { id } => def.hooks.iter().find(|h| h.hook.id == *id).map(Found::Hook),
     }
 }
 
 impl Form {
     /// A form to place a new `kind` at `at`, valid as it opens: `detail` is what the stamp holds
     /// (the map a portal leads to, an encounter's monster, a site's service, an object's kind, a
-    /// pile's item, a lore's text key), the first of the packs' when none.
+    /// pile's item, a lore's text key, the text a hook says), the first of the packs' when none.
     #[must_use]
     pub fn placing(kind: Placing, def: &MapDef, data: &Data, at: At, detail: Option<&str>) -> Form {
         match kind {
@@ -190,6 +200,7 @@ impl Form {
             Placing::Object => object(def, data, at, None, detail),
             Placing::Ground => ground(data, at, None, detail),
             Placing::Lore => lore(def, data, at, None, detail),
+            Placing::Hook => hook(def, data, at, None, detail),
         }
     }
 
@@ -210,6 +221,7 @@ impl Form {
             Found::Object(o) => object(def, data, at(o.level, o.x, o.y), Some(o), None),
             Found::Ground(g) => ground(data, at(g.level, g.x, g.y), Some(g), None),
             Found::Lore(l) => lore(def, data, at(l.level, l.x, l.y), Some(l), None),
+            Found::Hook(h) => hook(def, data, at(h.level, h.x, h.y), Some(h), None),
         };
         form.remove = Some(Change::Place(Place::Remove(key.clone())));
         Some(form)
@@ -304,7 +316,10 @@ impl Form {
     fn original_id(&self) -> Option<&str> {
         match &self.remove {
             Some(Change::Place(Place::Remove(
-                Target::Encounter { id } | Target::Object { id } | Target::Lore { id },
+                Target::Encounter { id }
+                | Target::Object { id }
+                | Target::Lore { id }
+                | Target::Hook { id },
             ))) => Some(id),
             _ => None,
         }
@@ -375,6 +390,25 @@ impl Form {
                 let id = form::id(self.text_of("id"))?;
                 if def.lore.iter().any(|l| l.id == id && other(&l.id)) {
                     return Err(format!("a lore {id} is already on the map"));
+                }
+            }
+            FormKind::Hook => {
+                let id = form::id(self.text_of("id"))?;
+                if def
+                    .hooks
+                    .iter()
+                    .any(|h| h.hook.id == id && other(&h.hook.id))
+                {
+                    return Err(format!("a hook {id} is already on the map"));
+                }
+                let (x, y) = (u16_of(self.number_of("x")), u16_of(self.number_of("y")));
+                let there = |h: &&CellHook| {
+                    other(&h.hook.id) && (h.level, h.x, h.y) == (self.at.level, x, y)
+                };
+                if def.hooks.iter().filter(there).count() >= MAX_HOOKS_PER_CELL {
+                    return Err(format!(
+                        "cell ({x}, {y}) already holds {MAX_HOOKS_PER_CELL} hooks"
+                    ));
                 }
             }
             _ => {}
@@ -549,130 +583,12 @@ impl Form {
                     once: self.flag_of("once"),
                 })
             }
+            FormKind::Hook => Place::Hook(self.hook_fields()?),
             FormKind::Terrain(_) | FormKind::LevelAdd | FormKind::Level(_) | FormKind::Note(_) => {
                 unreachable!("answered above")
             }
         }))
     }
-
-    /// The terrain the form's fields describe.
-    fn terrain_fields(&self) -> Result<Terrain, String> {
-        let mut glyphs = self.text_of("glyph").trim().chars();
-        let glyph = match (glyphs.next(), glyphs.next()) {
-            (Some(g), None) => g,
-            _ => return Err("a glyph is one character".to_owned()),
-        };
-        let colour = |c: &str| u8_of(self.number_of(c));
-        Ok(Terrain {
-            glyph,
-            name: optional(self.text_of("name")).ok_or("a terrain needs a name")?,
-            floor: optional(self.text_of("floor")).ok_or("a terrain needs its floor surface")?,
-            ceiling: optional(self.text_of("ceiling")),
-            block: optional(self.text_of("block")),
-            passable: self.flag_of("passable"),
-            opaque: self.flag_of("opaque"),
-            color: (colour("red"), colour("green"), colour("blue")),
-            visibility_depth: u8_of(self.number_of("visibility depth")),
-            step_minutes: u32::try_from(self.number_of("step minutes")).unwrap_or(1),
-            climb: u16_of(self.number_of("climb")),
-            join: JOINS.get(self.chosen_of("join")).copied().flatten(),
-            role: (self.chosen_of("role").checked_sub(1))
-                .and_then(|i| ColourRole::ALL.get(i).copied()),
-            face: Face::ALL
-                .get(self.chosen_of("face"))
-                .copied()
-                .unwrap_or_default(),
-        })
-    }
-}
-
-fn terrain(was: Option<&Terrain>, at: At) -> Form {
-    let join_at = JOINS
-        .iter()
-        .position(|j| *j == was.and_then(|t| t.join))
-        .unwrap_or(0);
-    let colour = |pick: fn(&Terrain) -> u8| was.map_or(128, |t| i64::from(pick(t)));
-    let mut form = Form::new(
-        FormKind::Terrain(was.map(|t| t.glyph)),
-        was.map_or_else(
-            || "New terrain".to_owned(),
-            |t| format!("Terrain {} {}", t.glyph, t.name),
-        ),
-        at,
-        vec![
-            form::text(
-                "glyph",
-                &was.map_or(String::new(), |t| t.glyph.to_string()),
-                4,
-            ),
-            form::text("name", was.map_or("", |t| t.name.as_str()), ID_MAX),
-            form::text("floor", was.map_or("", |t| t.floor.as_str()), ID_MAX),
-            form::text(
-                "ceiling",
-                was.and_then(|t| t.ceiling.as_deref()).unwrap_or(""),
-                ID_MAX,
-            ),
-            form::text(
-                "block",
-                was.and_then(|t| t.block.as_deref()).unwrap_or(""),
-                ID_MAX,
-            ),
-            form::flag("passable", was.is_none_or(|t| t.passable)),
-            form::flag("opaque", was.is_some_and(|t| t.opaque)),
-            form::number(
-                "visibility depth",
-                was.map_or(6, |t| i64::from(t.visibility_depth)),
-                1,
-                i64::from(MAX_VISIBILITY_DEPTH),
-            ),
-            form::number(
-                "step minutes",
-                was.map_or(1, |t| i64::from(t.step_minutes)),
-                0,
-                STEP_MINUTES_MAX,
-            ),
-            form::number("climb", was.map_or(2, |t| i64::from(t.climb)), 0, CLIMB_MAX),
-            form::choice(
-                "join",
-                JOINS
-                    .iter()
-                    .map(|j| j.map_or_else(|| "none".to_owned(), |j| format!("{j:?}")))
-                    .collect(),
-                join_at,
-            ),
-            // What its lines mean in the 3D view (owner, 2026-11-13): "default" is ground
-            // underfoot and structure where it is solid.
-            form::choice(
-                "role",
-                std::iter::once("default".to_owned())
-                    .chain(
-                        ColourRole::ALL
-                            .iter()
-                            .map(|r| format!("{r:?}").to_lowercase()),
-                    )
-                    .collect(),
-                was.and_then(|t| t.role).map_or(0, |r| r.index() + 1),
-            ),
-            // How its block is drawn (owner, 2026-11-13): hatched tells trees or rock from a wall.
-            form::choice(
-                "face",
-                Face::ALL
-                    .iter()
-                    .map(|f| format!("{f:?}").to_lowercase())
-                    .collect(),
-                was.map_or(0, |t| usize::from(t.face == Face::Hatched)),
-            ),
-            // Its colour on the automap and the editor's plan; the 3D view's is its role's.
-            form::number("red", colour(|t| t.color.0), 0, 255),
-            form::number("green", colour(|t| t.color.1), 0, 255),
-            form::number("blue", colour(|t| t.color.2), 0, 255),
-        ],
-        Vec::new(),
-    );
-    if let Some(t) = was {
-        form.remove = Some(Change::Edit(Edit::TerrainRemove { glyph: t.glyph }));
-    }
-    form
 }
 
 /// An encounter's form. A new one starts valid (owner, 2026-10-24): an id nothing on the map

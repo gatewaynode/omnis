@@ -5,7 +5,7 @@
 //! rows read as the chosen thing beside its count.
 
 use super::super::form::{Form, FormKind, Slot};
-use super::{Placing, encounter, ground, id_taken, lore, object, portal, site};
+use super::{Placing, encounter, ground, hook, id_taken, lore, object, portal, site};
 use crate::editor::form::At;
 use crate::editor::forms::fields::free_id;
 use crate::editor::{EditAct, tips};
@@ -52,6 +52,11 @@ impl Form {
                 let mut l = l.clone();
                 l.id = fresh(Placing::Lore, "lore");
                 lore(def, data, at, Some(&l), None)
+            }
+            Place::Hook(h) => {
+                let mut h = h.clone();
+                h.hook.id = fresh(Placing::Hook, "hook");
+                hook(def, data, at, Some(&h), None)
             }
             Place::Start { .. } | Place::Random(_) | Place::RestEvent(_) | Place::Remove(_) => {
                 return None;

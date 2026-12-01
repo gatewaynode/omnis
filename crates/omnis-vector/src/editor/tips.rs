@@ -13,8 +13,17 @@ use omnis_sim::omnis_data::edit::EdgeKind;
 #[must_use]
 pub fn section(kind: &FormKind, label: &str) -> Option<&'static str> {
     Some(match (kind, label) {
-        (FormKind::Terrain(_) | FormKind::Encounter | FormKind::Object | FormKind::Lore, "id")
+        (
+            FormKind::Terrain(_)
+            | FormKind::Encounter
+            | FormKind::Object
+            | FormKind::Lore
+            | FormKind::Hook,
+            "id",
+        )
         | (FormKind::Terrain(_), "glyph") => "IDENTITY",
+        (FormKind::Hook, "on") => "ANSWERS",
+        (FormKind::Hook, "requires") => "DOES",
         (FormKind::Terrain(_), "floor") => "TILES",
         (FormKind::Terrain(_), "passable") => "MOVEMENT",
         (FormKind::Terrain(_), "role") => "LOOK",
@@ -99,10 +108,10 @@ pub fn field(kind: &FormKind, list: Option<&str>, label: &str) -> Option<&'stati
             "The encounter's name on this map. One word; encounters and objects share their \
              names, so no object may have it."
         }
-        (FormKind::Encounter | FormKind::Object | FormKind::Lore, None, "x") => {
+        (FormKind::Encounter | FormKind::Object | FormKind::Lore | FormKind::Hook, None, "x") => {
             "Its cell's column, counted from 0 at the west side. Changing it moves it."
         }
-        (FormKind::Encounter | FormKind::Object | FormKind::Lore, None, "y") => {
+        (FormKind::Encounter | FormKind::Object | FormKind::Lore | FormKind::Hook, None, "y") => {
             "Its cell's row, counted from 0 at the north side. Changing it moves it."
         }
         (FormKind::Encounter, None, "disposition") => {
@@ -220,6 +229,31 @@ pub fn field(kind: &FormKind, list: Option<&str>, label: &str) -> Option<&'stati
         (FormKind::Lore, None, "once") => {
             "Ticked, it is told on the first search that meets it and never again."
         }
+        // A cell's hook.
+        (FormKind::Hook, None, "id") => {
+            "The hook's name on this map. One word, unlike any other cell hook's here. A save \
+             remembers by it that a hook which answers once has answered."
+        }
+        (FormKind::Hook, None, "on") => {
+            "What it answers: Enter, the party entering the cell; Door, a door of the cell \
+             opened or shut."
+        }
+        (FormKind::Hook, None, "phase") => {
+            "When it answers. Before: it may Refuse or Rewrite what was asked, and does nothing \
+             else. During: what it does lands with the thing done. After: it follows it."
+        }
+        (FormKind::Hook, None, "once") => {
+            "Ticked, it answers once and never again. Not for a Before hook, which leaves no trace."
+        }
+        (FormKind::Hook, None, "requires") => {
+            "What must hold for it to answer, as a list in the pack's text form, like \
+             [Flag(name: \"pack:flag:name\", min: 1)]. Empty is nothing."
+        }
+        (FormKind::Hook, None, "then") => {
+            "What it does, in order, as a list in the pack's text form, like \
+             [Message(\"pack:text:key\")]. One to eight things; a trap says what it is \
+             before its Harm."
+        }
         // A level.
         (FormKind::LevelAdd, None, "level") => {
             "The new level's number: above the ground is 1 and up, under it -1 and down. The \
@@ -313,6 +347,10 @@ pub fn entry(entry: Entry) -> &'static str {
         }
         Entry::Stamp(Placing::Lore) => {
             "Lore: something a search of the cell may tell. Select... chooses its text."
+        }
+        Entry::Stamp(Placing::Hook) => {
+            "Hook: something the cell does when the party enters it or works its door. \
+             Select... chooses the text it says; the sliders set what else it does."
         }
     }
 }

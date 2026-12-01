@@ -3,7 +3,7 @@
 //! holds what it drops as the data model's own places (`Place`), chosen in the picker modal
 //! (`pick`) and given their properties there: an encounter with its stacks, disposition and
 //! stand; a pile with its items and counts; an object a chosen kind, where it stands on the
-//! cell; a lore a chosen text; a portal; a site. A click with the brush drops them on the cell
+//! cell; a lore a chosen text; a hook the text it says; a portal; a site. A click with the brush drops them on the cell
 //! through the kinds' own forms (`Form::for_place`, `Form::request`): valid as they land, ids
 //! minted apart, refused where a tile-keyed kind already is, one undo step. A right click on a
 //! placement copies it whole into its stamp. Bevy-free.
@@ -15,8 +15,9 @@ use super::{Editor, Here};
 use omnis_sim::omnis_core::{Facing, Level};
 use omnis_sim::omnis_data::edit::{Place, Target};
 use omnis_sim::omnis_data::encounter::FixedEncounter;
+use omnis_sim::omnis_data::hook::CellHook;
 use omnis_sim::omnis_data::limits::{
-    MAX_LORE_PER_CELL, MAX_OBJECTS_PER_CELL, MAX_PILE_STACKS, MAX_STACKS,
+    MAX_HOOKS_PER_CELL, MAX_LORE_PER_CELL, MAX_OBJECTS_PER_CELL, MAX_PILE_STACKS, MAX_STACKS,
 };
 use omnis_sim::omnis_data::lore::CellLore;
 use omnis_sim::omnis_data::placement::{GroundDef, Placement};
@@ -26,7 +27,7 @@ use omnis_sim::omnis_data::{Data, MapDef, Portal, unlinked_portals_in};
 /// cell with nominal ids (the click decides both); empty until chosen, when the stamp drops the
 /// packs' first of its kind.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Stamps([Vec<Place>; 6]);
+pub struct Stamps([Vec<Place>; 7]);
 
 /// The nominal cell a held place stands at.
 const NOWHERE: At = At {
@@ -49,7 +50,7 @@ pub fn options(kind: Placing, data: &Data) -> Vec<String> {
         Placing::Activity => data.services.values().map(|s| s.id.clone()).collect(),
         Placing::Object => data.objects.values().map(|o| o.id.clone()).collect(),
         Placing::Ground => data.items.values().map(|i| i.id.clone()).collect(),
-        Placing::Lore => data.registry.text.names().map(str::to_owned).collect(),
+        Placing::Lore | Placing::Hook => data.registry.text.names().map(str::to_owned).collect(),
     };
     out.sort();
     out.dedup();
@@ -57,7 +58,7 @@ pub fn options(kind: Placing, data: &Data) -> Vec<String> {
 }
 
 /// The most a stamp of `kind` holds: what one cell takes (one portal or site; the loader's
-/// stacks, objects, pile stacks and lore per cell).
+/// stacks, objects, pile stacks, lore and hooks per cell).
 #[must_use]
 pub const fn limit(kind: Placing) -> usize {
     match kind {
@@ -66,12 +67,24 @@ pub const fn limit(kind: Placing) -> usize {
         Placing::Object => MAX_OBJECTS_PER_CELL,
         Placing::Ground => MAX_PILE_STACKS,
         Placing::Lore => MAX_LORE_PER_CELL,
+        Placing::Hook => MAX_HOOKS_PER_CELL,
     }
 }
 
+/// What a held hook is chosen and listed by: the first text it says; one that says nothing, by
+/// the first thing it does, in the pack's word (`Rewrite`, `Harm`).
+fn hook_detail(hook: &CellHook) -> String {
+    if let Some(key) = forms::hook::said(&hook.hook) {
+        return key.to_owned();
+    }
+    let first = hook.hook.then.first().map(|e| format!("{e:?}"));
+    let word = first.as_deref().unwrap_or("").split(['(', ' ', '{']).next();
+    word.unwrap_or_default().to_owned()
+}
+
 /// The details `places` hold with their counts: a portal's link (none while unlinked), the
-/// stacks' monsters, a site's service, the objects' kinds, the items, the lore texts; one of
-/// each but a stack or an item.
+/// stacks' monsters, a site's service, the objects' kinds, the items, the lore texts, what
+/// each hook says; one of each but a stack or an item.
 #[must_use]
 pub fn details(places: &[Place]) -> Vec<(String, u32)> {
     let mut out = Vec::new();
@@ -87,6 +100,7 @@ pub fn details(places: &[Place]) -> Vec<(String, u32)> {
                 out.extend(g.items.iter().map(|(id, n)| (id.clone(), u32::from(*n))));
             }
             Place::Lore(l) => out.push((l.text.clone(), 1)),
+            Place::Hook(h) => out.push((hook_detail(h), 1)),
             Place::Start { .. } | Place::Random(_) | Place::RestEvent(_) | Place::Remove(_) => {}
         }
     }
@@ -276,11 +290,28 @@ pub fn rebuild(
                     })
             })
             .collect(),
+        // A held hook is kept whole for its detail, each once (two may say the same text); a
+        // text newly chosen is a hook that says it when the cell is entered.
+        Placing::Hook => {
+            let mut left: Vec<&Place> = prev.iter().collect();
+            chosen
+                .iter()
+                .filter_map(|detail| {
+                    let kept = left
+                        .iter()
+                        .position(|p| matches!(p, Place::Hook(h) if hook_detail(h) == *detail));
+                    match kept {
+                        Some(i) => Some(left.remove(i).clone()),
+                        None => one(kind, detail),
+                    }
+                })
+                .collect()
+        }
     }
 }
 
-/// The stamp a listed placement is, holding that placement whole (every object or lore on its
-/// cell when it is one of those; a portal without its link, since a link is one portal's and a
+/// The stamp a listed placement is, holding that placement whole (every object, lore or hook on
+/// its cell when it is one of those; a portal without its link, since a link is one portal's and a
 /// copy would claim the partner twice); none for a rest event or for one the map no longer has.
 #[must_use]
 pub fn of_here(def: &MapDef, here: &Here) -> Option<(Placing, Vec<Place>)> {
@@ -322,14 +353,29 @@ pub fn of_here(def: &MapDef, here: &Here) -> Option<(Placing, Vec<Place>)> {
                     .collect(),
             )
         }
+        Found::Hook(h) => {
+            let here = on(h.level, h.x, h.y);
+            (
+                Placing::Hook,
+                def.hooks
+                    .iter()
+                    .filter(|x| here(x.level, x.x, x.y))
+                    .cloned()
+                    .map(Place::Hook)
+                    .collect(),
+            )
+        }
         Found::RestEvent(_) => return None,
     })
 }
 
-/// The id a place is keyed by, when its kind is (an encounter, an object, a lore).
+/// The id a place is keyed by, when its kind is (an encounter, an object, a lore, a hook).
 fn id_of(place: &Place) -> Option<String> {
     match place.key()? {
-        Target::Encounter { id } | Target::Object { id } | Target::Lore { id } => Some(id),
+        Target::Encounter { id }
+        | Target::Object { id }
+        | Target::Lore { id }
+        | Target::Hook { id } => Some(id),
         _ => None,
     }
 }

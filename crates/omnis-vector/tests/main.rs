@@ -26,6 +26,7 @@ mod editor_files;
 mod editor_fill;
 mod editor_forms;
 mod editor_history;
+mod editor_hooks;
 mod editor_layout;
 mod editor_link;
 mod editor_move;

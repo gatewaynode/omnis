@@ -153,6 +153,7 @@ fn requests_for(def: &MapDef) -> (NewMap, Vec<Request>) {
     places.extend(def.objects.iter().cloned().map(Place::Object));
     places.extend(def.ground.iter().cloned().map(Place::Ground));
     places.extend(def.lore.iter().cloned().map(Place::Lore));
+    places.extend(def.hooks.iter().cloned().map(Place::Hook));
     out.extend(places.into_iter().map(|place| Request::Place { place }));
     (new, out)
 }

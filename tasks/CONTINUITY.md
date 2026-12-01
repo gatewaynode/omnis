@@ -1,5 +1,21 @@
 # Continuity notes
 
+**2026-11-30, 5.6 done. Step 5.6 of the universal hooks is built** (the editor and MCP for a
+cell's hook; gate 1709 passed, 19 ignored; 40 mutants killed, `mut56.py`). **Reported to the owner
+as built, please try**: the editor on any map, Hook last in the palette (Select... picks its text,
+the sliders its properties, Edit from the cell's list opens the form). On the `hooked` fixture do
+not Save (it is sealed). **Next: 5.7** (documents, the yard's hooked things kept small since step 8
+remakes traps as objects, `tasks/acceptance/hooks.md`, the owner's try). What 5.6 built:
+`edit::Place::Hook` / `Target::Hook`, `Hook::cells_mut`, a resize and a level removal carry hooks
+(faults since 5.1); client `editor/forms/hook.rs`, `forms/terrain.rs` (split out; `forms.rs` 915,
+`editor/mod.rs` 992: split before adding to it), `Placing::Hook`, `plan::Mark::Hook`; MCP schemas
+of `Hook`, `CellHook`, requirements and effects. Tests `omnis-data/tests/edit_hooks.rs`,
+`omnis-vector/tests/editor_hooks.rs`, `omnis-mcp/tests/schema_proof.rs`. Not seen as pixels: the
+hook form and the properties modal (screen text only). Found, not built: the loader does not check
+that a `Door` hook's cell has a door. Open with the owner still: death saves when a trap starts a
+surprise fight; the "unless" requirement; the standard controls' try. Commits since `0d7133af`
+are local, not pushed.
+
 **2026-11-30, before a compact.** The owner answered the monsters-and-traps question: it is a
 backlog requirement of **step 8**, comprehensive (monsters' movement crosses squares with the same
 hooks; harm on monsters; traps as full objects with builder and faction; known traps avoided unless

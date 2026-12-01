@@ -110,6 +110,8 @@ pub enum FormKind {
     Ground,
     /// A cell's lore.
     Lore,
+    /// A cell's hook.
+    Hook,
     /// A terrain of the map's list, by its glyph; none for a new one (6c).
     Terrain(Option<char>),
     /// A new level.

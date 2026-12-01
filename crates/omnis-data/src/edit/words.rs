@@ -97,6 +97,7 @@ pub fn place(place: &Place) -> String {
         Place::Object(o) => format!("object {} at {}", o.id, at(o.level, o.x, o.y)),
         Place::Ground(g) => format!("pile at {}", at(g.level, g.x, g.y)),
         Place::Lore(l) => format!("lore {} at {}", l.id, at(l.level, l.x, l.y)),
+        Place::Hook(h) => format!("hook {} at {}", h.hook.id, at(h.level, h.x, h.y)),
         Place::Remove(target) => format!("removed {}", self::target(target)),
     })
 }
@@ -113,6 +114,7 @@ fn target(target: &Target) -> String {
         Target::Object { id } => format!("object {id}"),
         Target::Ground { level, x, y } => format!("the pile at {}", at(*level, *x, *y)),
         Target::Lore { id } => format!("lore {id}"),
+        Target::Hook { id } => format!("hook {id}"),
     }
 }
 
