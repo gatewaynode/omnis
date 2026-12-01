@@ -21,7 +21,7 @@ fn noticed(events: &[Event]) -> Vec<(String, Notice)> {
     events
         .iter()
         .filter_map(|e| match e {
-            Event::Noticed { object, how } => Some((object.clone(), *how)),
+            Event::Noticed { object, how, .. } => Some((object.clone(), *how)),
             _ => None,
         })
         .collect()
@@ -454,6 +454,17 @@ fn an_older_save_that_kept_finds_on_the_map_gives_them_to_the_party() {
     assert!(back.maps.get(&map).is_none_or(|s| s.objects.is_empty()));
 }
 
+/// Whose find each `Noticed` event says it was, in the order told.
+fn finders(events: &[Event]) -> Vec<Option<omnis_core::CharacterId>> {
+    events
+        .iter()
+        .filter_map(|e| match e {
+            Event::Noticed { by, .. } => Some(*by),
+            _ => None,
+        })
+        .collect()
+}
+
 /// The deeds of finding among `deeds`.
 fn finds(deeds: &[Deed]) -> Vec<Deed> {
     let found = |d: &&Deed| matches!(d.act, Act::Noticed { .. });
@@ -502,6 +513,7 @@ fn a_find_is_a_deed_that_names_whose_eye_or_search_it_was() {
             [find(&data, "lever_1", Some(by))],
             "Wisdom {wisdom}: the sharpest eye, the first among equals"
         );
+        assert_eq!(finders(&told), [Some(by)], "the event names the same eye");
         let again = enacted(&mut world, &data, Command::Turn(Rotation::Around)).expect("a turn");
         assert_eq!(finds(&again.deeds), [], "found once");
     }
@@ -516,6 +528,11 @@ fn a_find_is_a_deed_that_names_whose_eye_or_search_it_was() {
         if found(&world, &data, "lever_1") {
             hits += 1;
             assert_eq!(finds(&told.deeds), [find(&data, "lever_1", Some(searcher))]);
+            assert_eq!(
+                finders(&told),
+                [Some(searcher)],
+                "the event names the searcher"
+            );
         } else {
             misses += 1;
             assert_eq!(finds(&told.deeds), []);
@@ -548,4 +565,5 @@ fn what_a_spell_shows_is_nobody_s_find_and_the_caster_s_deed() {
     let mut rune = find(&data, "rune_1", None);
     rune.actor = Actor::Member(ilvara);
     assert_eq!(finds(&told.deeds), [rune]);
+    assert_eq!(finders(&told), [None], "the event names nobody");
 }

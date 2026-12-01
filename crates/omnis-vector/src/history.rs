@@ -21,7 +21,7 @@ pub struct Entry {
 }
 
 impl Entry {
-    /// The line with its stamp before it: "Day 3 14:20  Found: Lever".
+    /// The line with its stamp before it: "Day 3 14:20  Pip finds: Lever".
     #[must_use]
     pub fn stamped(&self) -> String {
         format!("{}  {}", labels::clock(self.minute), self.text)

@@ -260,7 +260,7 @@ Deeds raised today:
 | `Experience { member, by }` | a fight's spoils, the dev edit | |
 | `Level { member, level }` | training at a service, the dev edit | |
 | `SpellLearned { member, spell }` | a service | |
-| `Noticed { thing, by }` | `objects::notice::mark` | A hidden object found. `by` is the member with the sharpest eye (the first among equals) or the one who searched; nobody when a spell showed it, and then the deed is the caster's. |
+| `Noticed { thing, by }` | `objects::notice::mark` | A hidden object found. `by` is the member with the sharpest eye (the first among equals) or the one who searched; nobody when a spell showed it, and then the deed is the caster's. The event `Noticed` carries the same `by` (step 6). |
 | `Hooked { bearer, hook }` | `hooks::fire` | A pack's during-hook or after-hook answered a deed. `bearer` is the `Thing` that carries it (its own hook or its kind's) or the `Cell`. The deeds of what it did follow it. A `once` hook is spent with it: the journal's change to the thing, or `CellHook`, is explained by this deed. |
 
 The item deeds are raised where each change is made, not inside the list helpers `add_to` and

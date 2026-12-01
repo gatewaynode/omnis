@@ -907,6 +907,7 @@ mod tests {
             Event::Noticed {
                 object: object("lever_1"),
                 how: Notice::Passive,
+                by: None,
             },
             // The owner, 2026-11-15: a broken crate stayed whole until the view changed.
             Event::ObjectBroken {

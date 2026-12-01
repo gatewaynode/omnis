@@ -308,6 +308,7 @@ fn a_retold_object_is_named_from_the_map_it_was_found_on() {
         event: Event::Noticed {
             object: "lever_1".into(),
             how: Notice::Search,
+            by: None,
         },
     };
     let (retold, _) = omnis_vector::shell::retold::retold(&[found], &party, &data);

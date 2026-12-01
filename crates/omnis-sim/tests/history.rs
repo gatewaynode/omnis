@@ -209,3 +209,34 @@ fn a_save_over_its_room_is_not_written() {
     let refused = save_files(&world, &data, SAVE).map(|_| ()).unwrap_err();
     assert!(refused.to_string().contains("a save may hold"), "{refused}");
 }
+
+/// A find's line names who found it and reads back; a spell's names nobody and is written as
+/// every find was before the field (universal hooks, step 6), so an older save's log reads.
+#[test]
+fn a_logged_find_keeps_who_found_it_and_an_older_one_reads() {
+    use omnis_sim::Notice;
+    let data = data();
+    let mut world = walked(&data);
+    let by = omnis_core::CharacterId(1);
+    let find = |how, by| Event::Noticed {
+        object: "a_thing".into(),
+        how,
+        by,
+    };
+    world.record(&[find(Notice::Search, Some(by)), find(Notice::Spell, None)]);
+    let files = save_files(&world, &data, SAVE).unwrap_or_else(|e| panic!("{e}"));
+    let text: String = files.iter().map(|f| f.text.as_str()).collect();
+    assert_eq!(text.matches("how:Search,by:").count(), 1, "{text}");
+    assert_eq!(
+        text.matches("how:Spell)").count(),
+        1,
+        "nobody's find has no such field"
+    );
+    let back = save_and_load(&world, &data);
+    let finds = |w: &World| {
+        let found = |l: &&Logged| matches!(l.event, Event::Noticed { .. });
+        history(w).iter().filter(found).cloned().collect::<Vec<_>>()
+    };
+    assert_eq!(finds(&world).len(), 2);
+    assert_eq!(finds(&back), finds(&world));
+}

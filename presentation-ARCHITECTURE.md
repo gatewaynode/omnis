@@ -596,7 +596,7 @@ Hand: 14 against 10, success"); a failed use ("Chest: Open failed", then the kin
 state ("Torch is now out"); a removal ("Loose stone is gone"); an object's own text; found coin and items
 ("Found 1 gp 0 sp 0 cp", "Found Gem; on the ground": what an object gives is laid as a pile and the loot window opens on it at once, `Session.found` read by `shell/aim.rs`, owner 2026-11-13); an item used up ("Pip uses up Thieves' tools", or
 "… from the stores is used up"); a search ("Pip searches: Investigation 12"); and a hidden thing noticed
-("Spotted: Rune" by a sharp eye, "Found: Rune" by a search, "Sensed by magic: Rune"). A search's lore is
+("Pip spots: Rune" by a sharp eye, "Pip finds: Rune" by a search, "Sensed by magic: Rune"; a log from before the engine named the member reads "Spotted: Rune", "Found: Rune"). A search's lore is
 its text (`Event::Lore`). After a search's own lines (`text::searched`, owner 2026-10-16): what is within reach
 ("Within reach: Door (shut), Chest (closed), Crate": the faced door, `SimWorld::faced_door`, then each object
 in reach by name and state), the pile on the party's cell ("On the ground: Arrow x10") and, when nothing

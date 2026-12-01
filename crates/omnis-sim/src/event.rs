@@ -801,6 +801,10 @@ pub enum Event {
         object: String,
         /// How.
         how: Notice,
+        /// Whose eye or search found it; nobody's when a spell showed it (universal hooks,
+        /// step 6). Left out when nobody's, so an older log reads.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        by: Option<CharacterId>,
     },
     /// A member searched the party's cell and the one it faces; each object found follows as
     /// `Noticed`, then the lore it turned up as `Lore`.

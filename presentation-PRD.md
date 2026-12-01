@@ -118,7 +118,7 @@ emits `Event::Visible`. `Turn` only rotates the position, so free look costs no 
 Traps and passive perception checks arrive from the mechanics work on this same cell-entry path,
 and the client receives them without change. Passive notice of hidden objects is built (M8.5 step 2):
 `look` rolls nothing; it compares the party's best passive Perception with each hidden object in
-sight within `notice_tiles` cells, and the client draws a found object and says "Spotted: …".
+sight within `notice_tiles` cells, and the client draws a found object and says who spotted it ("Pip spots: …").
 
 ### 4.3 Feasibility issues and the rule for each
 

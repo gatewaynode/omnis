@@ -202,5 +202,5 @@ fn mark(
         thing: Thing::of(map, &object),
         by,
     });
-    events.push(Event::Noticed { object, how });
+    events.push(Event::Noticed { object, how, by });
 }

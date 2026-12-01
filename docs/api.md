@@ -1102,7 +1102,7 @@ Tier 2 does not carry them yet (§14).
 
 | Event | Fields | Meaning |
 |---|---|---|
-| `Noticed` | `object` (placement id in the party's map), `how` (`Passive`, `Search`, `Spell`) | A hidden object was found and is in reach from now on. `Passive`: after a look while exploring, the party's best passive Perception (members who can act) met its difficulty, its cell in sight within `notice_tiles` (2) cells; `Spell`: a reveal in force (`Utility::Reveal`, a lasting effect like light) reached it within its range on the party's level, seen or not, and it has an aura; `Search`: after `Searched`. Comes before `Visible`. |
+| `Noticed` | `object` (placement id in the party's map), `how` (`Passive`, `Search`, `Spell`), `by` (the member whose eye or search found it; left out when a spell showed it and in logs written before 2026-12-01) | A hidden object was found and is in reach from now on. `Passive`: after a look while exploring, the party's best passive Perception (members who can act) met its difficulty, its cell in sight within `notice_tiles` (2) cells; `Spell`: a reveal in force (`Utility::Reveal`, a lasting effect like light) reached it within its range on the party's level, seen or not, and it has an aura; `Search`: after `Searched`. Comes before `Visible`. |
 | `Searched` | `member` (`CharacterId`), `roll` (`Roll`) | `Search`: who searched and the Investigation roll; each object found follows as `Noticed`, then the lore it turned up as `Lore`. |
 | `Lore` | `key` (a text key), `object` (placement id; left out for a cell's) | Lore a search turned up in reach (owner, 2026-10-16): each cell's (`MapDef.lore`), then each object's (a placement's own, else its kind's), when it asks no `dc` or the search's roll meets it; a `once` lore is told the first time only, which the save keeps (`MapState.lore_told`, `ObjectState.told`). |
 | `ObjectUsed` | `object` (placement id in the party's map), `verb`, `success` | `Act` went through; its checks (`Check`) come before it, its effects after it on success, the kind's failure text on a failed check. |
@@ -1343,6 +1343,9 @@ As of protocol 2:
 
 Additive (§13), so `PROTOCOL` stays 2:
 
+- 2026-12-01 (universal hooks, step 6): `Event::Noticed` gains `by`, the member who noticed (the
+  sharpest eye, the first among equals; the searcher; left out for a spell's find), as the deed
+  `Noticed` already said. Additive: 93 events, protocol 2, an older save's log reads.
 - 2026-11-30 (universal hooks, step 5.6): `editor.place` takes a cell's hook (`Place::Hook`,
   removed by `Target::Hook { id }`), and an object's `hooks`; the tool's schema describes a hook
   whole (what it answers, its requirements and effects). Additive; protocol 2. A resize now moves

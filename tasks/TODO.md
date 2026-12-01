@@ -1467,6 +1467,14 @@ the documentation alone.
         and it sits apart so that no other yard test's passive notice or search finds it. Not
         seen on screen: the yard's plate and chest (walked in the engine by commands only).
   - [ ] 6. Noticing names the member; the reticle leaves the mouse for it. Owner's try.
+        Plan `tasks/plans/noticing.md` (approved 2026-12-01; the owner's answers: all three ways
+        of finding send the reticle; it returns when the mouse moves or after about four
+        seconds; a click while it rests acts on the thing in reach; the client's own words).
+    - [x] 6.1 Engine: `Event::Noticed.by` (left out when nobody's, so an older log reads); the
+          log line names the member ("Pip spots: Rune"). Four mutants killed.
+    - [ ] 6.2 Client, the travel: `attend.rs`, `shell/attend.rs`, the shared eye, the queue.
+    - [ ] 6.3 Client: the member's box, their row lit, the click on the thing.
+    - [ ] 6.4 Documents, `tasks/acceptance/noticing.md`, the owner's try.
   - [ ] 7. Character hooks: items, conditions and features hook their bearer.
   - [ ] 8. Combat on the same hooks: reactions and the monsters' shield become one before-ask.
         Re-baselines the golden fight replay.

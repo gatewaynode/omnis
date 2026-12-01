@@ -136,24 +136,35 @@ fn a_search_says_who_searched_and_what_they_rolled() {
 }
 
 #[test]
-fn each_way_of_noticing_names_the_object() {
+fn each_way_of_noticing_names_the_object_and_who_noticed() {
     let data = objects_data();
     let world = yard(&data, 2, 3, Facing::South);
-    let noticed = |how| Event::Noticed {
+    let who = common::views(&world, &data).party.members[0].clone();
+    let noticed = |how, by| Event::Noticed {
         object: "rune_1".to_owned(),
         how,
+        by,
     };
     assert_eq!(
         said(
             &world,
             &data,
             &[
-                noticed(Notice::Passive),
-                noticed(Notice::Search),
-                noticed(Notice::Spell),
+                noticed(Notice::Passive, Some(who.member)),
+                noticed(Notice::Search, Some(who.member)),
+                noticed(Notice::Spell, None),
+                // An older save's log names nobody.
+                noticed(Notice::Passive, None),
+                noticed(Notice::Search, None),
             ]
         ),
-        ["Spotted: Rune", "Found: Rune", "Sensed by magic: Rune"]
+        [
+            format!("{} spots: Rune", who.name),
+            format!("{} finds: Rune", who.name),
+            "Sensed by magic: Rune".to_owned(),
+            "Spotted: Rune".to_owned(),
+            "Found: Rune".to_owned(),
+        ]
     );
     // A member's own item used up, and an object the map does not hold.
     let first = common::views(&world, &data).party.members[0].clone();
@@ -391,7 +402,7 @@ fn a_search_that_finds_something_does_not_say_nothing_is_hidden() {
         let said = search(&mut app);
         let found = said
             .iter()
-            .any(|l| l == "Found: Lever" || l == "Spotted: Lever");
+            .any(|l| l.ends_with(" finds: Lever") || l.ends_with(" spots: Lever"));
         assert_eq!(
             said.iter().any(|l| l == "Nothing hidden here"),
             !found,

@@ -403,13 +403,20 @@ fn objects(event: &Event, names: &Names, data: &Data) -> Option<String> {
                 roll.total
             )
         }
-        Event::Noticed { object: id, how } => {
-            let how = match how {
-                Notice::Passive => "Spotted",
-                Notice::Search => "Found",
-                Notice::Spell => "Sensed by magic",
-            };
-            format!("{how}: {}", object(id))
+        // Whose find it was, when the engine says (an older save's log names nobody).
+        Event::Noticed {
+            object: id,
+            how,
+            by,
+        } => {
+            let who = by.map(|by| names.member(by));
+            match (how, who) {
+                (Notice::Passive, Some(who)) => format!("{who} spots: {}", object(id)),
+                (Notice::Search, Some(who)) => format!("{who} finds: {}", object(id)),
+                (Notice::Passive, None) => format!("Spotted: {}", object(id)),
+                (Notice::Search, None) => format!("Found: {}", object(id)),
+                (Notice::Spell, _) => format!("Sensed by magic: {}", object(id)),
+            }
         }
         Event::GoldFound { amount } => format!("Found {}", labels::coins(*amount)),
         Event::ItemFound { item, count } => {
