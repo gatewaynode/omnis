@@ -1,5 +1,5 @@
 // A row of four cells with a door between the first two. What a placement's hook and a cell's hook
-// name in their map, what a cell's hook cannot be, and a placement's hook with the id of its kind's.
+// name in their map, a door's hook where no door is, what a cell's hook cannot be, and a placement's hook with the id of its kind's.
 (
     schema: 1, id: "badh:map:yard", name: "badh:text:map", kind: Outdoor, tileset: "test:tileset:outdoor",
     width: 4, height: 1, start: (3, 0, West),
@@ -23,7 +23,8 @@
         (id: "third", kind: "badh:object:sound", x: 3, y: 0, pos: (3, 3), hooks: [
             (id: "undeclared", on: Enter, phase: After, requires: [Flag(name: "badh:flag:nowhere", min: 1)], then: [SetFlag(name: "badh:flag:nowhere_too", value: 1), Message("badh:text:missing")]),
             (id: "fine", on: Enter, phase: After, then: [Message("badh:text:no")]),
-            (id: "sound", on: Door, phase: After, then: [Raise(Door(x: 0, y: 0, facing: East, open: true)), Raise(Use(thing: "post", verb: Pull)), Raise(SetState(thing: "post", state: "down"))]),
+            (id: "deaf", on: Door, phase: After, then: [Message("badh:text:no")]),
+            (id: "sound", on: Enter, phase: After, then: [Raise(Door(x: 0, y: 0, facing: East, open: true)), Raise(Use(thing: "post", verb: Pull)), Raise(SetState(thing: "post", state: "down"))]),
         ]),
     ],
     hooks: [
@@ -35,6 +36,8 @@
         (x: 0, y: 0, hook: (id: "thingless", on: Enter, phase: After, then: [SetState("down"), Remove, GiveItem(id: "base:item:gem", count: 1)])),
         (x: 1, y: 0, level: 3, hook: (id: "upstairs", on: Enter, phase: After, then: [Message("badh:text:no")])),
         (x: 1, y: 0, hook: (id: "slide_off", on: Enter, phase: Before, then: [Rewrite(Enter(x: 7, y: 0))])),
+        (x: 3, y: 0, hook: (id: "doorless", on: Door, phase: After, then: [Message("badh:text:no")])),
+        (x: 1, y: 0, hook: (id: "sound_door", on: Door, phase: After, then: [Message("badh:text:no")])),
         (x: 1, y: 0, hook: (id: "sound_slide", on: Enter, phase: Before, then: [Rewrite(Enter(x: 3, y: 0))])),
     ],
 )

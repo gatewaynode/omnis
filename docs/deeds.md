@@ -169,8 +169,9 @@ characters and objects.
 - **Before.** While a command is validated and before anything changes, the attempt (a use of an
   object, a door, entering a cell, a cast, an equip) is asked about on the bus. Each listener answers
   pass, refuse (with a reason) or rewrite (another deed of the same kind in its place). The first
-  refusal ends it and the command is rejected with nothing changed. The bus has this (`omnis_bus::ask`);
-  the engine does not ask yet.
+  refusal ends it and the command is rejected with nothing changed. The engine asks at a use of an
+  object, a door and a step into a cell (universal hooks, step 5); a cast and an equip follow with
+  character hooks (step 7).
 - **During.** The engine's own resolution, then the effects of the during-hooks, in the same
   all-or-nothing change and the same batch of events. A during-hook adds to the action; it cannot
   refuse. A trap that should cost the party is a during-hook.
@@ -178,8 +179,8 @@ characters and objects.
   raise is queued one level deeper, under the bus's caps (depth 4, 64 signals a drain; the rest is
   dropped and counted, never a panic).
 
-**Hooks are data.** A pack declares a hook on an object kind, a placement, a cell, and later an item,
-a condition or a feature: the deed it answers, the phase, its requirements and its effects, from a
+**Hooks are data** (`docs/hooks.md` is the author's reference). A pack declares a hook on an object
+kind, a placement, a cell, and later an item, a condition or a feature: the deed it answers, the phase, its requirements and its effects, from a
 closed vocabulary checked at load. No script runs (PRD R8). A pack's hooks are worked out from the
 pack when it is loaded and are not saved; the save holds only what changes in play (a hook's `once`
 mark).

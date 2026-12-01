@@ -132,6 +132,7 @@ fn the_hand_lists_the_doors_and_objects_it_reaches_nearest_first() {
             (object("chest_1"), 2, Sight::Clear),
             (object("fountain_1"), 2, Sight::Clear),
             (door(6, 3, Facing::South), 3, Sight::Clear),
+            (object("chest_2"), 3, Sight::Clear),
         ]
     );
     // The gate is shut until the lever is pulled: listed, with the object's own reason.

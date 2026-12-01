@@ -40,7 +40,7 @@ fn id(world: &World, index: usize) -> CharacterId {
 }
 
 /// The damage told to members: whom, its type, what was rolled, what landed and how adjusted.
-fn damage(told: &Told) -> Vec<(CharacterId, DamageType, i64, i64, DamageAdjust)> {
+pub fn damage(told: &Told) -> Vec<(CharacterId, DamageType, i64, i64, DamageAdjust)> {
     let of = |event: &Event| match event {
         Event::Damage {
             target: ActorRef::Member(member),
@@ -65,7 +65,7 @@ fn hurt(told: &Told) -> Vec<(CharacterId, i32, i32)> {
 }
 
 /// The saving throws told: whom, the ability, the difficulty, whether it was passed.
-fn saves(told: &Told) -> Vec<(CharacterId, Ability, i64, bool)> {
+pub fn saves(told: &Told) -> Vec<(CharacterId, Ability, i64, bool)> {
     let of = |event: &Event| match event {
         Event::Check {
             actor: ActorRef::Member(member),

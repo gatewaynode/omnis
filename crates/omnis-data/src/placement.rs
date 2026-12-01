@@ -6,7 +6,7 @@
 use crate::encounter::ResolvedEncounter;
 use crate::error::DataError;
 use crate::footprint::Footprint;
-use crate::hook::{self, Hook, HookEffect, Owner, Raise, Rewrite};
+use crate::hook::{self, Hook, HookEffect, HookOn, Owner, Raise, Rewrite};
 use crate::levels::LevelData;
 use crate::limits::{
     MAX_CAPACITY, MAX_CHECK_DC, MAX_COLLECTION, MAX_HOOKS_PER_PLACEMENT, MAX_OBJECTS_PER_CELL,
@@ -344,6 +344,9 @@ pub(crate) fn resolve(
         &lookup.registry.text,
         &mut error,
     );
+    // A door's hook is heard from the cells on either side of the door: where no edge of the
+    // cell has one, it can never answer.
+    let doored = |level, x, y| map.cell(level, x, y).is_none_or(|c| !c.doors.is_empty());
     for h in &def.hooks {
         let inside = h.x < def.width && h.y < def.height;
         if inside && map.cell(h.level, h.x, h.y).is_none() {
@@ -352,8 +355,24 @@ pub(crate) fn resolve(
                 h.hook.id, h.x, h.y
             ));
         }
+        if h.hook.on == HookOn::Door && !doored(h.level, h.x, h.y) {
+            error(format!(
+                "hook '{}' at ({}, {}) answers a door, and its cell has none",
+                h.hook.id, h.x, h.y
+            ));
+        }
         let cell = placed.hooks.entry((h.level, h.x, h.y)).or_default();
         cell.push(h.hook.clone());
+    }
+    for p in &def.objects {
+        for hook in p.hooks.iter().filter(|h| h.on == HookOn::Door) {
+            if map.cell(p.level, p.x, p.y).is_some() && !doored(p.level, p.x, p.y) {
+                error(format!(
+                    "object '{}' hook '{}' answers a door, and its cell ({}, {}) has none",
+                    p.id, hook.id, p.x, p.y
+                ));
+            }
+        }
     }
     let own = def.objects.iter().flat_map(|p| &p.hooks);
     for hook in own.chain(def.hooks.iter().map(|h| &h.hook)) {

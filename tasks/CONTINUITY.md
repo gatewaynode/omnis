@@ -1,5 +1,19 @@
 # Continuity notes
 
+**2026-12-01. Step 5 of the universal hooks is built whole (5.7 done); awaiting the owner's try.**
+Gate 1713 passed, 19 ignored. The owner will review the editor (5.6) and the yard (5.7) with
+`tasks/acceptance/hooks.md` (Part 3 the yard's plate and chest, Part 4 the editor). 5.7 built: the
+loader refuses a `Door` hook whose cell has no door (owner's word, 2026-12-01); the yard's
+`plate_1` (hidden, DC 16, at (1, 4), wedged by Use) and `chest_2` (needle, once, at (0, 4));
+`omnis-sim/tests/hooks_yard.rs` with the owner's way walked; `docs/hooks.md` (new, the author's
+reference); ARCHITECTURE 4.2 and 4.8, `docs/deeds.md`. Learned: a during/after hook's `when_state`
+is read after the action; a new yard thing changes seven listings, and two of those tests assert
+again further down (run every test after updating expectations, before the gate). Not seen on
+screen: the yard's plate and chest. **Next, after the owner's try: step 6** (noticing names the
+member; the reticle leaves the mouse) in plan mode. Open with the owner: death saves when a trap
+starts a surprise fight; the "unless" requirement; the standard controls' try. Commits since
+`0d7133af` are local, not pushed.
+
 **2026-11-30, 5.6 done. Step 5.6 of the universal hooks is built** (the editor and MCP for a
 cell's hook; gate 1709 passed, 19 ignored; 40 mutants killed, `mut56.py`). **Reported to the owner
 as built, please try**: the editor on any map, Hook last in the palette (Select... picks its text,

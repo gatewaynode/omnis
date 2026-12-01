@@ -63,6 +63,10 @@ fn a_hand_s_targets_are_named_with_the_way_they_lie_and_how_far() {
                 "2 tiles".to_owned()
             ),
             ("Door, east".to_owned(), "3 tiles".to_owned()),
+            (
+                format!("{}, west", name("objects:text:chest.name")),
+                "3 tiles".to_owned()
+            ),
         ]
     );
     // The gate is listed dim, with the engine's reason, and pressing it sends nothing.
@@ -95,10 +99,17 @@ fn a_hand_s_targets_are_named_with_the_way_they_lie_and_how_far() {
     assert_eq!(chosen.aim, None, "the step is over");
     // What the 3D view marks for each row: the thing's cell; a member has none.
     let aim = forms.aim.clone().unwrap();
-    let marks: Vec<_> = (0..5).map(|at| aim.marked(&data, game, at)).collect();
+    let marks: Vec<_> = (0..6).map(|at| aim.marked(&data, game, at)).collect();
     assert_eq!(
         marks,
-        [Some((3, 2)), Some((5, 3)), Some((1, 3)), Some((6, 3)), None]
+        [
+            Some((3, 2)),
+            Some((5, 3)),
+            Some((1, 3)),
+            Some((6, 3)),
+            Some((0, 4)),
+            None
+        ]
     );
     let heal = Aim::spell(common::id(&world, 1), "base:spell:cure_wounds");
     assert_eq!(heal.marked(&data, game, 0), None);

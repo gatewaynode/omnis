@@ -521,6 +521,8 @@ fn every_hook_error_is_reported() {
             "object 'other' at most 4 hooks",
             "object 'third' hook 'fine' has the id of one of its kind's hooks",
             "hook 'upstairs' at (1, 0) has no ground",
+            "hook 'doorless' at (3, 0) answers a door, and its cell has none",
+            "object 'third' hook 'deaf' answers a door, and its cell (3, 0) has none",
             "hook 'nobody': thing 'ghost' is not an object of this map",
             "hook 'nostate': thing 'other' has no state 'sideways'",
             "hook 'noverb': thing 'other' offers no Drink",

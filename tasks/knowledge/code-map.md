@@ -672,3 +672,12 @@ test. Mutation checks red: `goto` one short, a stroke's words not rewritten, `na
   and tells no damage (`combat/cast.rs::cast_save`, `combat/monster_cast.rs`); a spell added to a shipped
   pack goes in `save/names.rs::SPELLS_SINCE_NAMES`, as an item does in `ITEMS_SINCE_NAMES`.
 - Standard controls and the pointer (2026-11-27, `tasks/plans/standard-controls.md`; presentation-ARCHITECTURE §10.7): `omnis-vector/src/bindings.rs` (`Control`, `Key`, `Bindings`, `Clash`, `words`, `from_words`), `shell/keys.rs` (`code`, `key_of`, `pressed`, `just_pressed`, `axis`), `Prefs.{keys, run_speed, caps_run_lock}`; run, lock and jump in `shell/movement.rs` (`advance`, `Intent.run_lock`) and `look.rs` (`jump_lift`, `jump_on`); the pointer in `cursor.rs` (`Shape`, `Under`, `shape`, `place`, `turn`, `ring`, `plain`) and `shell/cursor.rs` (`Pointer`, `Part`); pointing in `aim.rs` (`Aim`, `Purpose`, `Reach`, `door_body`, `thing_under`) and `shell/aim.rs` (`Aimed`), `screen/actions.rs` (`act_on`, `offers`, `pointable`), `shell/loot.rs` (`action_keys`, `run`); the settings' sections and keys in `screen/settings.rs` (`take_key`, `WAITING`), `ControlId::{Rebind, KeyDefaults}`, `Forms.rebind` (`screen/forms.rs`), `controls::relabel`. Tests `tests/{actions,shell,look,cursor,aim,pile_reach,settings}.rs`.
+
+**Universal hooks, step 5.7 (2026-12-01).** `docs/hooks.md` is the pack author's reference for
+hooks. The loader refuses a `Door` hook whose cell has no door (`omnis-data/src/placement.rs`,
+beside the cell hooks' ground check). The yard (`tests/packs/objects`) has `plate_1` (kind
+`objects:object:plate`, hidden, a kind's Enter hook, wedged by Use) and `chest_2` (a placement's
+During hook on Open, once); `omnis-sim/tests/hooks_yard.rs` covers them and walks the owner's way.
+A new thing in the yard changes seven listings (`objects.rs`, `objects_view.rs`, `map_targets.rs`
+in sim and client, `shapes.rs`); a hidden one within reach of a tested cell changes notice tests.
+

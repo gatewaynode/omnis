@@ -1449,7 +1449,22 @@ the documentation alone.
         plan's marks; the form and the properties modal were read as screen text only.
         My slip: a scratch check overwrote `editor/stamp.rs` (restored from git and re-applied;
         LESSONS).
-    - [ ] 5.7 Documents, the QA yard, `tasks/acceptance/hooks.md`, continuity. Owner's try.
+    - [x] 5.7 Documents, the QA yard, `tasks/acceptance/hooks.md`, continuity. Owner's try. Built
+      2026-12-01; **awaiting the owner's try** (the sheet's Part 3 and Part 4).
+      - [x] Loader (owner 2026-12-01: "the loader should check that a door hook cell actually has
+            a door"): a `Door` hook of a cell, or of a placement, whose cell has no door on any
+            edge is refused. Red first on the bad-hooks pack; five mutants killed.
+      - [x] The yard: a hidden dart plate (`objects:object:plate`, a hook of its kind, wedged
+            safe by a use) at (1, 4), the only way to a second chest at (0, 4) with a needle in
+            its lock (a hook of its placement, once). `omnis-sim/tests/hooks_yard.rs`, with the
+            owner's whole way walked as a test. Seven listings of the yard grew by the two things.
+      - [x] Documents: `docs/hooks.md` (new, the pack author's reference), ARCHITECTURE 4.2 and
+            4.8 (what is built), `docs/deeds.md`, the code map, `tasks/acceptance/hooks.md`.
+      - Review. Found by the yard's own test: a during or after hook's `when_state` is read
+        after the action changed the thing, so a needle "when closed, on Open" never fires. Not
+        changed (it is how effects order); said in `docs/hooks.md`. The plate's difficulty is 16
+        and it sits apart so that no other yard test's passive notice or search finds it. Not
+        seen on screen: the yard's plate and chest (walked in the engine by commands only).
   - [ ] 6. Noticing names the member; the reticle leaves the mouse for it. Owner's try.
   - [ ] 7. Character hooks: items, conditions and features hook their bearer.
   - [ ] 8. Combat on the same hooks: reactions and the monsters' shield become one before-ask.

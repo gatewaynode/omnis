@@ -210,7 +210,7 @@ fn the_yard_draws_every_object_the_engine_lists_each_with_fills() {
     let yard = map(&data, "objects:map:yard");
     let scene = Scene::build(&data, yard, Level::GROUND, &world);
     let (objects, piles) = world.objects_on(&data, yard, Level::GROUND);
-    assert_eq!(objects.len(), 8, "the yard's ground level, two hidden");
+    assert_eq!(objects.len(), 9, "the yard's ground level, three hidden");
     for o in &objects {
         let f = footprint_of(o);
         assert!(

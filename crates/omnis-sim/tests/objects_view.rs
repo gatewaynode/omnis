@@ -421,9 +421,10 @@ fn a_level_lists_every_object_and_pile_wherever_the_party_stands() {
                 "gate_1",
                 "fountain_1",
                 "chest_1",
-                "torch_1"
+                "torch_1",
+                "chest_2"
             ],
-            "file order; the lever and the rune hidden, the loft crate on level 1"
+            "file order; the lever, the rune and the plate hidden, the loft crate on level 1"
         );
         assert_eq!(
             piles,
