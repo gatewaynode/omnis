@@ -20,11 +20,11 @@ use omnis_vector::shell::cursor::Pointer;
 use omnis_vector::shell::movement::Intent;
 use omnis_vector::shell::session::Session;
 
-const SIZE: (f32, f32) = (1600.0, 900.0);
+pub(crate) const SIZE: (f32, f32) = (1600.0, 900.0);
 const SKY: (f32, f32) = (800.0, 30.0);
 
 /// The yard in a 1600 by 900 window, the party at `(x, y)` facing `facing`.
-fn yard(x: u16, y: u16, facing: Facing) -> App {
+pub(crate) fn yard(x: u16, y: u16, facing: Facing) -> App {
     let mut app = yard_app(x, y, facing);
     app.world_mut().spawn((
         Window {
@@ -37,7 +37,7 @@ fn yard(x: u16, y: u16, facing: Facing) -> App {
     app
 }
 
-fn view(app: &App) -> (Eye, Ground) {
+pub(crate) fn view(app: &App) -> (Eye, Ground) {
     let s = app.world().resource::<Session>();
     let pos = s.world.exploring_at(&s.data).expect("exploring");
     let ground = Ground::from_map(s.data.maps.get(&pos.map).unwrap(), pos.level);
@@ -51,14 +51,14 @@ fn view(app: &App) -> (Eye, Ground) {
 }
 
 /// The middle of a body on the screen.
-fn middle(app: &App, body: &Body) -> (f32, f32) {
+pub(crate) fn middle(app: &App, body: &Body) -> (f32, f32) {
     let (view, _) = view(app);
     let [l, t, r, b] = aim::rect(&view, SIZE, body).expect("ahead of the eye");
     ((l + r) / 2.0, (t + b) / 2.0)
 }
 
 /// Where the object `id` is drawn.
-fn object(app: &App, id: &str) -> Body {
+pub(crate) fn object(app: &App, id: &str) -> Body {
     let s = app.world().resource::<Session>();
     let pos = s.world.exploring_at(&s.data).expect("exploring");
     let (_, ground) = view(app);

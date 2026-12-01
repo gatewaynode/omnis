@@ -2,6 +2,7 @@
 //! `HudPlugin` need a window.
 
 pub mod aim;
+pub mod attend;
 pub mod capture;
 pub mod cinema;
 pub mod combat;

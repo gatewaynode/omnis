@@ -361,6 +361,9 @@ pub struct Session {
     /// Where items have just come within the party's taking (a find laid on the ground): the
     /// loot window opens on it (`shell/loot.rs`), which takes this.
     pub offer: Option<ItemPlace>,
+    /// The hidden things just found, oldest first: the pointer goes to each
+    /// (`shell/attend.rs`), which takes them.
+    pub noticed: Vec<crate::attend::Found>,
     /// What the session started from, for a restart.
     pub config: Config,
     /// Why the binder's log no longer replays this world, once something outside it changed
@@ -493,6 +496,7 @@ impl Session {
             names,
             reshape: true,
             offer: None,
+            noticed: Vec::new(),
             config,
             unreplayable: None,
         }
@@ -610,6 +614,12 @@ impl Session {
         }
         self.names.observe(&self.views.party);
         self.names.locate(self.views.position.map);
+        let map = self.views.position.map;
+        (self.noticed).extend(
+            events
+                .iter()
+                .filter_map(|e| crate::attend::Found::of(e, map)),
+        );
         // Each event's fight line, for the full log when the HUD has none for it.
         let mut fight = Vec::with_capacity(events.len());
         for event in events {

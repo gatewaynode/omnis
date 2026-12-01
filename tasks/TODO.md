@@ -1472,7 +1472,12 @@ the documentation alone.
         seconds; a click while it rests acts on the thing in reach; the client's own words).
     - [x] 6.1 Engine: `Event::Noticed.by` (left out when nobody's, so an older log reads); the
           log line names the member ("Pip spots: Rune"). Four mutants killed.
-    - [ ] 6.2 Client, the travel: `attend.rs`, `shell/attend.rs`, the shared eye, the queue.
+    - [x] 6.2 Client, the travel: `attend.rs`, `shell/attend.rs`, the shared eye, the queue.
+          Built 2026-12-01: a find takes the drawn pointer from the mouse to the thing as the
+          turning rings; it stays on the thing as the view turns; back on a nudge of 24 pixels
+          or after four seconds; at once under reduced motion; finds in turn; forgotten with
+          a screen up or once the party no longer explores. Twenty mutants killed
+          (`mut62.py`). Not proven: the editor's guard. Not seen on screen.
     - [ ] 6.3 Client: the member's box, their row lit, the click on the thing.
     - [ ] 6.4 Documents, `tasks/acceptance/noticing.md`, the owner's try.
   - [ ] 7. Character hooks: items, conditions and features hook their bearer.

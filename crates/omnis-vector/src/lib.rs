@@ -14,6 +14,7 @@
 
 pub mod aim;
 pub mod arena;
+pub mod attend;
 pub mod bind;
 pub mod bindings;
 pub mod cinema;

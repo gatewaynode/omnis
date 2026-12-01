@@ -13,6 +13,7 @@ use super::session::Session;
 use super::{VectorSet, ViewState};
 use crate::aim::{Aim, Eye, Purpose, Reach, door_body, thing_under};
 use crate::ground::{Ground, eye};
+use crate::pose::Pose;
 use crate::screen::actions::{act_on, faced_door, pointable};
 use crate::screen::{ControlId, ScreenId};
 use bevy::picking::hover::Hovered;
@@ -20,6 +21,7 @@ use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 use omnis_sim::api::SeenObject;
 use omnis_sim::omnis_core::{Level, MapId};
+use omnis_sim::omnis_data::MapData;
 
 /// The thing in the party's reach that the pointer is on, if any: a click there is the
 /// thing's, not the view's, the drawn pointer is the indicator (`shell/cursor.rs`) and the
@@ -59,6 +61,30 @@ fn mark(
 #[derive(Default)]
 pub(super) struct Floor(Option<((MapId, Level), Ground)>);
 
+impl Floor {
+    /// The floor of `level` of `map`, made anew only when the map or the level is another.
+    pub(super) fn of(&mut self, map: &MapData, id: MapId, level: Level) -> &Ground {
+        let key = (id, level);
+        if self.0.as_ref().is_none_or(|(k, _)| *k != key) {
+            self.0 = None;
+        }
+        &(self.0)
+            .get_or_insert_with(|| (key, Ground::from_map(map, level)))
+            .1
+    }
+}
+
+/// Where the view is seen from: the party's pose on `ground`, with a jump's lift, so the
+/// pointer stays on what the picture shows.
+pub(super) fn eye_of(pose: Pose, view: &View, ground: &Ground) -> Eye {
+    Eye {
+        at: [pose.x, eye(ground, pose) + view.lift(), pose.z],
+        yaw: pose.yaw,
+        pitch: view.pitch,
+        fov: FOV,
+    }
+}
+
 /// What the aim reads besides the input.
 #[derive(bevy::ecs::system::SystemParam)]
 pub(super) struct Seen<'w, 's> {
@@ -85,11 +111,7 @@ impl Seen<'_, '_> {
         let data = &session.data;
         let pos = session.world.exploring_at(data)?;
         let (map, (_, window)) = (data.maps.get(&pos.map)?, self.windows.single().ok()?);
-        let key = (pos.map, pos.level);
-        if floor.0.as_ref().is_none_or(|(k, _)| *k != key) {
-            floor.0 = Some((key, Ground::from_map(map, pos.level)));
-        }
-        let (_, ground) = floor.0.as_ref()?;
+        let ground = floor.of(map, pos.map, pos.level);
         // What is in reach, as the engine lists it: the piles, the objects that offer something
         // (as they are drawn), the groups, and the faced door unless it is broken.
         let piles = session.world.piles_in_reach(data);
@@ -118,14 +140,7 @@ impl Seen<'_, '_> {
         } else {
             window.cursor_position().map(|p| (p.x, p.y))?
         };
-        let pose = session.pose;
-        let eye = Eye {
-            // With a jump's lift, so the pointer stays on what the picture shows.
-            at: [pose.x, eye(ground, pose) + self.view.lift(), pose.z],
-            yaw: pose.yaw,
-            pitch: self.view.pitch,
-            fov: FOV,
-        };
+        let eye = eye_of(session.pose, &self.view, ground);
         thing_under(point, size, &eye, &reach, ground, Purpose::Act)
     }
 }
@@ -166,5 +181,5 @@ pub(super) fn plugin(app: &mut App) {
     app.init_resource::<Aimed>()
         .init_resource::<Marked>()
         .add_systems(Update, (aim.before(VectorSet::Grab), mark))
-        .add_plugins(super::loot::plugin);
+        .add_plugins((super::loot::plugin, super::attend::plugin));
 }

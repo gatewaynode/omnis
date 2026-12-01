@@ -146,6 +146,7 @@ struct Seen<'w, 's> {
     intent: Option<Res<'w, Intent>>,
     aimed: Option<Res<'w, Aimed>>,
     fight: Option<Res<'w, FightScreen>>,
+    attending: Option<Res<'w, super::attend::Attending>>,
     current: Option<Res<'w, Current>>,
     time: Res<'w, Time<Real>>,
 }
@@ -166,6 +167,11 @@ fn track(seen: Seen, mut pointer: ResMut<Pointer>) {
             looking,
         )
     });
+    // Away from the mouse for what a member noticed, it is the turning rings there.
+    let (at, shape) = match seen.attending.as_deref().and_then(|a| a.at) {
+        Some(away) => (Some(away), Shape::Indicator),
+        None => (at, shape),
+    };
     let secs = pointer.secs + seen.time.delta_secs();
     let still = seen.current.as_deref().is_some_and(|c| c.0.reduced_motion);
     let next = Pointer {

@@ -6,6 +6,7 @@ mod actions;
 mod agreement;
 mod aim;
 mod arena;
+mod attend;
 mod beings;
 mod binding;
 mod camp;

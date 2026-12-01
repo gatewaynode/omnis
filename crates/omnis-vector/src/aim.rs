@@ -62,6 +62,14 @@ pub fn project(eye: &Eye, size: (f32, f32), point: [f32; 3]) -> Option<(f32, f32
     ))
 }
 
+/// How far to the right of the eye's line of sight a point of the world lies, in cells; to the
+/// left when negative. It holds behind the eye too, where [`project`] has no answer.
+#[must_use]
+pub fn across(eye: &Eye, point: [f32; 3]) -> f32 {
+    let (sy, cy) = eye.yaw.sin_cos();
+    (point[0] - eye.at[0]) * cy - (point[2] - eye.at[2]) * sy
+}
+
 /// The rectangle around a body on the screen, `[left, top, right, bottom]`; `None` when any
 /// corner is behind the eye.
 #[must_use]
