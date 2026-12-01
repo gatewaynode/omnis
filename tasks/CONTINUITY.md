@@ -1,62 +1,51 @@
 # Continuity notes
 
-**2026-12-01, night: step 6 with both of the owner's corrections is built whole; awaiting the
-owner's try.** Sheet `tasks/acceptance/noticing.md` (rewritten). Commits, local: `39e9cd17`
-(first correction), `19155b3f` (C1 forgetting), `db8d7307` (C2 boxes that stay), then C3 (the
-setting) and C4 (documents). Not seen on screen. Not walked by hand: the yard's east gate for the
-forgetting part, and the spell's part. To raise: `omnis-sim/src/event.rs` is over 1000 lines;
-`shell/session.rs` 986. **Next after the try: step 7 (character hooks), plan mode first.** The
-note below is the same work part-way and is superseded where it says "next".
+**2026-12-01, before a compact: step 6 of the universal hooks, with both of the owner's
+corrections, is built whole and reported; awaiting the owner's try.** Tree clean at `57df2f58`;
+last gate 1761 passed, 19 ignored; Sentrux rules pass. Every commit since `0d7133af` is local; the
+owner pushes. **Next after the try: step 7 of `tasks/plans/universal-hooks.md` (character hooks),
+plan mode first.** Step 8 (hook builder, prefabs, disarming) needs its own plan and is not started.
+- **The try**: sheet `tasks/acceptance/noticing.md` (five parts). Quickest: `just qa`, mouse over
+  the view, press Q: the reticle visits the lever; its box stands on the lever and stays; click the
+  box away; walk east through the gate into the hall to ten squares: "Lost track of: Lever";
+  Settings, GAMEPLAY, "Find messages fade". A correction is fixed directly: red test, lesson.
+- **Not seen or walked, and said to the owner**: nothing seen on screen (the capture draws no
+  pointer); the east gate not walked by hand (the tests set the party down); the spell's part
+  (whether the QA party has a caster with Detect Magic is unchecked); the click through the
+  reticle is tested on the crate, not the plate.
+- **What it is now** (plans `tasks/plans/noticing.md`, `tasks/plans/noticing-forgetting.md`):
+  - Engine: `Event::Noticed { object, how, by }`; `objects/notice.rs::forget`, called in
+    `apply.rs` before the noticing look: an untouched find (no `ObjectState`) is hidden again at
+    `forget_tiles` squares (rule read with code default 10, 0 = never, never less than
+    `notice_tiles + 1`: my guard, said) or when the party leaves its map; not while a reveal in
+    force shows it. `Act::Forgot`, `Event::Forgotten { object, map }`. **94 events**, 19
+    commands, 84 rejections, SAVE_SCHEMA 9, protocol 2.
+  - Client: pure model `omnis-vector/src/attend.rs` (`Attention`, `Saying`, `sight`, `Way`,
+    `pulse`, `centred`, `words`); shell `shell/attend.rs` (`Attending.said: Vec<Told>`; a box
+    per find, `Said::Anchor`/`Panel` with `SaidOf(id)`, pressable; systems `attend`, `dismiss`,
+    `say`, `glow_row`). A box goes on a click on it, on `Forgotten`, when its thing is gone, or
+    after `Prefs.find_fade` seconds (`FIND_FADES = [0, 5, 10, 20, 30]`, 0 never, the default).
+    Boxes are hidden, not dropped, in a fight or under a screen. `roster::content` takes
+    `speaking: &[(CharacterId, Option<Way>)]` (rows pulse; arrows "<- ", " ->", "v ").
+- **Answers already given (do not re-ask)**: all three finds send the reticle; it returns on a
+  mouse move or after four seconds; a click while it rests acts on the thing, otherwise the click
+  goes to the mouse; the client's own words; the box is centred on the find and pulses to neon
+  yellow, at the view's edge with an arrow by the row when out of view; a click on the box
+  dismisses it; past ten squares the thing is hidden again; leaving the map forgets; used things
+  stay known; each find keeps its own box; the number is a pack rule with a code default.
+- **Learned** (in LESSONS): for anything new on the screen ask where it stands, when it goes and
+  what draws the eye before building. A `Query` over plain UI components needs a marker filter.
+  A real click in a test needs `WindowEvent::MouseButtonInput` beside `MouseButtonInput`
+  (`tests/common/app.rs::ui_yard_app`). Scripted python edits fail silently after `cargo fmt`
+  reflows: re-read first. Run the whole suite, not the feature's filter, before calling a step
+  green. The gate can pass ten minutes: run it in the background.
+- **To raise**: `omnis-sim/src/event.rs` is over 1000 lines (it was before; split in its own
+  change); `shell/session.rs` is 986 (split before adding).
+- **Still open with the owner**: `when_state` timing for during/after hooks; death saves when a
+  trap starts a surprise fight; the "unless" requirement; the standard controls' try; the yard's
+  plate and chest (`tasks/acceptance/hooks.md` Part 3) not said to be tried.
 
-**2026-12-01, late: the owner's second correction of step 6 is under way; C1 is committed.**
-Plan `tasks/plans/noticing-forgetting.md` (approved); steps in TODO under step 6. The owner's
-words: the box "shouldn't fade automatically"; it goes on a click, or when the party is ten
-squares away "resetting the detection check"; the timed fade is a setting. Answers (asked, do
-not re-ask): a click **on the box** dismisses it; past ten squares **the thing is hidden again**
-(engine), and **leaving its map forgets too**; **used things stay known**; the number is a
-**pack rule with a code default** (not written in base); **each find keeps its own box**; the
-setting is on the Settings screen, "Find messages fade": never (default), 5, 10, 20, 30 s.
-- Done: `39e9cd17` (first correction: the box centred on the find, pulses, arrow, the click to
-  the mouse) and `19155b3f` (C1: `notice::forget`, `forget_tiles` default 10, never inside
-  `notice_tiles` + 1, `Act::Forgot`, `Event::Forgotten`, 94 events, "Lost track of: X"). Gate
-  1756 passed, 19 ignored. Local commits; the owner pushes.
-- **Next: C2**, client (`omnis-vector/src/attend.rs`, `shell/attend.rs`): `Attending.said` becomes
-  a list of `Saying`s, each with its own box entity spawned and despawned with it (today one
-  fixed `Said::Anchor` with a `Said::Panel` child, spawned at Startup); remove `Saying::alpha`'s
-  time and walking fade (`FULL`, `FADED`, `notice::GONE`); a box is a live control
-  (`controls::pressable()`, read with `Pressing`, as `shell/notice.rs::close`) and a click on it
-  fades it quickly and drops it; a box drops when its thing is no longer in `objects_on`
-  (forgotten, removed); boxes are hidden, not dropped, while a screen is up or in a fight, and
-  a find made then gets its box afterwards without the reticle's visit (`session.noticed` is
-  cleared there today); `Attending::speaker` and `roster::content`'s `speaking` become lists
-  (every speaking member pulses; the arrow is their newest find's out of view). Test a box's
-  click through the real picking (`tests/common/app.rs::ui_game_app` pattern), not `press_ui`
-  alone. Mind: a `Query` over plain UI components needs a marker filter (my box once hid the
-  whole interface); `column()` in `tests/attend.rs` returns every text, the box's heading too.
-- Then C3 (the setting: `Prefs.find_fade`, `FIND_FADES`, `Field::FindFade`, pattern `run_speed`;
-  `tests/settings.rs` pins the left panel's control ids and the row after GAMEPLAY), then C4
-  (rewrite `tasks/acceptance/noticing.md`, which still describes step 6.3; presentation-PRD X24
-  and presentation-ARCHITECTURE 10.7, which describe the box beside the pointer; `docs/hooks.md`;
-  the code map; walk the try path: turn left at the yard's start, click the box away, walk ten
-  squares east into the hall and back).
-- To raise after this work: `omnis-sim/src/event.rs` is over 1000 lines (it was before);
-  `shell/session.rs` is 986. The yard's plate and chest (hooks sheet Part 3) and the standard
-  controls are still not said to be tried.
-
-**2026-12-01, step 6 of the universal hooks is built whole; awaiting the owner's try.** Plan
-`tasks/plans/noticing.md`; sheet `tasks/acceptance/noticing.md`. Commits (local, the owner
-pushes): `80ace641` (6.1 `Event::Noticed.by`, the log names the member), `bfe5e2f2` (6.2 the
-travel), `d1fd84b4` (6.3 the box, the row's mark, the click), then 6.4's documents. Gate 1741
-passed, 19 ignored at 6.3. **Open with the owner, asked:** a find swallows the next click unless
-the pointer rests on a thing in reach (my recommendation: let such a click go where the mouse
-is; a small change in `shell/aim.rs::on_thing` and `movement::grab_cursor`). Departure said: the
-speaking member's row is marked "> ", not tinted (no highlight role). Not seen on screen (the
-capture draws no pointer). Learned: a `Query` over plain UI components with no marker filter
-touches every node (my box hid the whole interface; the mutation run's green baseline caught it:
-run the whole suite, not the feature's filter, before calling a step green). `session.rs` is 985
-lines: split before adding. **Next after the try: step 7 (character hooks), plan mode first.**
-Still open: `when_state` timing; death saves in a surprise fight; "unless"; the controls' try;
-the yard's plate and chest (hooks sheet Part 3) not said to be tried.
+The dated notes below are older and superseded where they say "next".
 
 **2026-12-01, last word before the compact.** The owner: "all traps are objects and we can deal
 with that in step 8." So the hook builder, prefabs and disarm (difficulty, optional tool or spell)
