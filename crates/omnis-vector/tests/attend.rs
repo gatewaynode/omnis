@@ -859,3 +859,18 @@ fn a_member_with_a_find_in_the_view_and_one_out_of_it_keeps_the_arrow() {
         [(member, way)]
     );
 }
+
+#[test]
+fn with_a_time_in_the_settings_a_box_fades_out_after_it() {
+    let mut app = by_the_crate();
+    app.world_mut().resource_mut::<Current>().0.find_fade = 5;
+    find(&mut app, "crate_1");
+    run(&mut app, frames(4.5));
+    assert!(said(&mut app).0);
+    assert_eq!(box_ink(&mut app).1, 1.0, "whole for its time");
+    run(&mut app, frames(1.5) - 2);
+    let faded = box_ink(&mut app).1;
+    assert!(faded > 0.1 && faded < 0.9, "fading: {faded}");
+    run(&mut app, frames(attend::TAIL));
+    assert!(boxes(&mut app).is_empty(), "gone");
+}

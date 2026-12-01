@@ -16,8 +16,20 @@ use super::{
 };
 use crate::bindings::{self, Bindings, Clash};
 use crate::look::LevelOnStep;
-use crate::settings::{Face, Prefs, Quality, RUN_SPEEDS, SCALE_MAX, SCALE_MIN, SCALE_STEP};
+use crate::settings::{
+    FIND_FADES, Face, Prefs, Quality, RUN_SPEEDS, SCALE_MAX, SCALE_MIN, SCALE_STEP,
+};
 use crate::style::Role;
+
+/// A time of [`FIND_FADES`] as its choice's word.
+#[must_use]
+pub fn fade_word(secs: u16) -> String {
+    if secs == 0 {
+        "never".to_owned()
+    } else {
+        format!("{secs} s")
+    }
+}
 
 /// One setting on the screen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -38,6 +50,8 @@ pub enum Field {
     RunSpeed,
     /// Whether Caps Lock locks the run.
     RunLock,
+    /// How long a find's message box is shown.
+    FindFade,
 }
 
 /// The scales offered, smallest first.
@@ -187,6 +201,15 @@ pub fn content(ctx: &Ctx, forms: &Forms) -> Screen {
                 .position(|l| *l == d.level_on_step)
                 .unwrap_or(0),
         ),
+        choice(
+            Field::FindFade,
+            "Find messages fade",
+            FIND_FADES.iter().map(|s| fade_word(*s)).collect(),
+            FIND_FADES
+                .iter()
+                .position(|s| *s == d.find_fade)
+                .unwrap_or(0),
+        ),
         Row::controls(vec![apply, Control::button(ControlId::Close, "Close")]),
     ];
     let mut defaults = Control::button(ControlId::KeyDefaults, "Defaults");
@@ -279,6 +302,7 @@ pub fn apply(ctx: &Ctx, forms: &mut Forms, control: ControlId, payload: &Payload
                 Field::Level => d.level_on_step = step(&LevelOnStep::ALL, d.level_on_step, payload),
                 Field::RunSpeed => d.run_speed = step(&RUN_SPEEDS, d.run_speed, payload),
                 Field::RunLock => d.caps_run_lock = step(&[false, true], d.caps_run_lock, payload),
+                Field::FindFade => d.find_fade = step(&FIND_FADES, d.find_fade, payload),
                 Field::Scale => {
                     let all: Vec<u16> = scales().collect();
                     d.scale = step(&all, d.scale, payload);

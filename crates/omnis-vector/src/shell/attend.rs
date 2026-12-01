@@ -144,8 +144,8 @@ pub(super) fn attend(
 
 /// The seconds a box is shown before it fades, by the settings; `None` for never.
 fn fade_after(current: Option<&Current>) -> Option<f32> {
-    let _ = current;
-    None
+    let secs = current.map_or(0, |c| c.0.find_fade);
+    (secs > 0).then(|| f32::from(secs))
 }
 
 /// [`attend`]'s answer. With no game there is nothing. While the view is not bare (a screen, a

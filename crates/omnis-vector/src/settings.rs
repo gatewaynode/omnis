@@ -125,10 +125,16 @@ pub struct Prefs {
     pub run_speed: u16,
     /// Whether the run lock's key (Caps Lock) keeps the party running.
     pub caps_run_lock: bool,
+    /// Seconds a find's message box is shown before it fades by itself, one of
+    /// [`FIND_FADES`]; 0 is never (owner, 2026-12-01).
+    pub find_fade: u16,
 }
 
 /// The run speeds offered, in percent of the walk.
 pub const RUN_SPEEDS: [u16; 4] = [150, 200, 300, 400];
+
+/// The times offered for a find's message box, in seconds; 0 is never.
+pub const FIND_FADES: [u16; 5] = [0, 5, 10, 20, 30];
 
 impl Default for Prefs {
     fn default() -> Prefs {
@@ -142,6 +148,7 @@ impl Default for Prefs {
             keys: crate::bindings::Bindings::default(),
             run_speed: 200,
             caps_run_lock: true,
+            find_fade: 0,
         }
     }
 }
@@ -189,6 +196,7 @@ struct File {
     level_on_step: String,
     run_speed: i64,
     caps_run_lock: bool,
+    find_fade: i64,
     /// The keys the player changed (`Bindings::words`).
     keys: BTreeMap<String, Vec<String>>,
 }
@@ -210,6 +218,7 @@ impl From<Prefs> for File {
             level_on_step: p.level_on_step.word().to_owned(),
             run_speed: i64::from(p.run_speed),
             caps_run_lock: p.caps_run_lock,
+            find_fade: i64::from(p.find_fade),
             keys: p.keys.words(),
         }
     }
@@ -241,6 +250,11 @@ impl From<File> for Prefs {
                 .find(|s| i64::from(*s) == f.run_speed)
                 .unwrap_or(d.run_speed),
             caps_run_lock: f.caps_run_lock,
+            // A time that is not one of those offered is the default: never.
+            find_fade: FIND_FADES
+                .into_iter()
+                .find(|s| i64::from(*s) == f.find_fade)
+                .unwrap_or(d.find_fade),
         }
     }
 }
@@ -320,6 +334,7 @@ mod tests {
             level_on_step: "never".to_owned(),
             run_speed: 200,
             caps_run_lock: true,
+            find_fade: 10,
             keys: BTreeMap::new(),
         });
         assert_eq!(
@@ -331,6 +346,7 @@ mod tests {
                 font: Face::Inter,
                 scale: 150,
                 level_on_step: LevelOnStep::Never,
+                find_fade: 10,
                 ..Prefs::default()
             }
         );

@@ -613,6 +613,7 @@ mod keys {
                 field(Field::RunSpeed),
                 field(Field::RunLock),
                 field(Field::Level),
+                field(Field::FindFade),
                 ControlId::Apply,
                 ControlId::Close,
             ]
@@ -950,4 +951,52 @@ mod keys {
         assert_eq!(top(&app), Some(ScreenId::Pause));
         assert!(!Path::new(&s.0).exists(), "nothing written");
     }
+}
+
+/// How long a find's message box is shown (owner, 2026-12-01): never unless the player says, an
+/// older file reads as never, a time not offered is never, and the row steps through the times.
+#[test]
+fn the_find_messages_fade_is_never_by_default_reads_leniently_and_steps() {
+    use omnis_vector::screen::settings::fade_word;
+    use omnis_vector::settings::FIND_FADES;
+    assert_eq!(Prefs::default().find_fade, 0);
+    let s = Scratch::new("find-fade");
+    s.write("(reduced_motion: true)");
+    assert_eq!(read(&s).0.find_fade, 0, "an older file");
+    s.write("(find_fade: 7)");
+    assert_eq!(read(&s).0.find_fade, 0, "7 is not offered");
+    s.write("(find_fade: 20)");
+    assert_eq!(read(&s).0.find_fade, 20);
+    let words: Vec<String> = FIND_FADES.iter().map(|s| fade_word(*s)).collect();
+    assert_eq!(words, ["never", "5 s", "10 s", "20 s", "30 s"]);
+
+    let data = common::data();
+    let ctx = title_ctx(&data, Prefs::default());
+    let mut forms = Forms::default();
+    let mut press = |payload: &Payload| {
+        let id = ControlId::Setting(Field::FindFade);
+        screen::apply(ScreenId::Settings, &ctx, &mut forms, id, payload, 0).expect("it steps");
+        forms.settings.expect("a draft").find_fade
+    };
+    let seen: Vec<u16> = (0..FIND_FADES.len())
+        .map(|_| press(&Payload::Right))
+        .collect();
+    assert_eq!(seen, [5, 10, 20, 30, 0], "round, from never");
+    assert_eq!(press(&Payload::Left), 30);
+    // The row shows the draft's time, and the applied time is written and read back.
+    let shown = screen::content(ScreenId::Settings, &ctx, &forms);
+    let row = (shown.panels[0].rows.iter())
+        .flat_map(|r| r.controls.iter())
+        .find(|c| c.id == ControlId::Setting(Field::FindFade))
+        .expect("the row");
+    match &row.kind {
+        screen::Kind::Choice { options, at } => assert_eq!(options[*at], "30 s"),
+        other => panic!("a choice: {other:?}"),
+    }
+    let p = Prefs {
+        find_fade: 20,
+        ..Prefs::default()
+    };
+    prefs::write(Path::new("."), &s.0, p).expect("written");
+    assert_eq!(read(&s).0.find_fade, 20);
 }
