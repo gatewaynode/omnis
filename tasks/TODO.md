@@ -1489,7 +1489,13 @@ the documentation alone.
           **Asked of the owner, open:** a find swallows the next click unless the pointer
           rests on a thing in reach (also while it travels); my recommendation is to let such
           a click go where the mouse is. Not seen on screen.
-    - [ ] 6.4 Documents, `tasks/acceptance/noticing.md`, the owner's try.
+    - [x] 6.4 Documents, `tasks/acceptance/noticing.md`, the owner's try. Built 2026-12-01:
+          presentation-PRD X24, presentation-ARCHITECTURE 10.7, the code map, the sheet (four
+          parts and what to judge); the try path from the yard's start is a test.
+          **Awaiting the owner's try**, and the answer on the swallowed click.
+    - Review. Four commits. Departures said in each: the row is marked, not tinted;
+      `cursor::place` unchanged; no guard of a fight's own. The click's consequence was not
+      foreseen in the plan and is asked. Not seen on screen: the capture draws no pointer.
   - [ ] 7. Character hooks: items, conditions and features hook their bearer.
   - [ ] 8. Combat on the same hooks: reactions and the monsters' shield become one before-ask.
         Re-baselines the golden fight replay.

@@ -430,3 +430,34 @@ fn the_box_coming_and_going_leaves_the_rest_of_the_screen_shown() {
         "{after}"
     );
 }
+
+/// The owner's try path (`tasks/acceptance/noticing.md`): from the yard's start, a turn to the
+/// left puts the hidden lever in sight two cells off, and a member spots it unasked.
+#[test]
+fn from_the_yard_s_start_a_turn_left_has_a_member_spot_the_lever() {
+    let mut app = yard(0, 2, Facing::East);
+    hover(&mut app, MOUSE);
+    {
+        let mut session = app.world_mut().resource_mut::<Session>();
+        session
+            .ordered(Command::Turn(omnis_sim::omnis_core::Rotation::Left))
+            .expect("turned");
+        assert_eq!(session.noticed.len(), 1, "{:?}", session.noticed);
+        assert_eq!(session.noticed[0].how, Notice::Passive);
+    }
+    // The pose is the tests' own to turn: the party faces north now.
+    {
+        let mut session = app.world_mut().resource_mut::<Session>();
+        session.pose = omnis_vector::pose::Pose::at(session.world.position);
+    }
+    run(&mut app, frames(OUT));
+    let (shown, name, words) = said(&mut app);
+    assert!(shown);
+    assert_eq!(words, "I see a Lever.");
+    let name = name.expect("a member's find");
+    let marked = format!("> {name}");
+    assert!(column(&mut app).iter().any(|l| l.starts_with(&marked)));
+    let at = pointer(&app).at.expect("drawn");
+    assert!(near(at, resting_on(&app, "lever_1")), "{at:?}");
+    assert!(at.0 > 0.0 && at.0 < SIZE.0 && at.1 > 0.0 && at.1 < SIZE.1);
+}

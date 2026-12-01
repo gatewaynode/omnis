@@ -1,5 +1,20 @@
 # Continuity notes
 
+**2026-12-01, step 6 of the universal hooks is built whole; awaiting the owner's try.** Plan
+`tasks/plans/noticing.md`; sheet `tasks/acceptance/noticing.md`. Commits (local, the owner
+pushes): `80ace641` (6.1 `Event::Noticed.by`, the log names the member), `bfe5e2f2` (6.2 the
+travel), `d1fd84b4` (6.3 the box, the row's mark, the click), then 6.4's documents. Gate 1741
+passed, 19 ignored at 6.3. **Open with the owner, asked:** a find swallows the next click unless
+the pointer rests on a thing in reach (my recommendation: let such a click go where the mouse
+is; a small change in `shell/aim.rs::on_thing` and `movement::grab_cursor`). Departure said: the
+speaking member's row is marked "> ", not tinted (no highlight role). Not seen on screen (the
+capture draws no pointer). Learned: a `Query` over plain UI components with no marker filter
+touches every node (my box hid the whole interface; the mutation run's green baseline caught it:
+run the whole suite, not the feature's filter, before calling a step green). `session.rs` is 985
+lines: split before adding. **Next after the try: step 7 (character hooks), plan mode first.**
+Still open: `when_state` timing; death saves in a surprise fight; "unless"; the controls' try;
+the yard's plate and chest (hooks sheet Part 3) not said to be tried.
+
 **2026-12-01, last word before the compact.** The owner: "all traps are objects and we can deal
 with that in step 8." So the hook builder, prefabs and disarm (difficulty, optional tool or spell)
 are step 8's, no non-object traps, and **step 6 is next** as planned. The note below is superseded
