@@ -1478,7 +1478,17 @@ the documentation alone.
           or after four seconds; at once under reduced motion; finds in turn; forgotten with
           a screen up or once the party no longer explores. Twenty mutants killed
           (`mut62.py`). Not proven: the editor's guard. Not seen on screen.
-    - [ ] 6.3 Client: the member's box, their row lit, the click on the thing.
+    - [x] 6.3 Client: the member's box, their row lit, the click on the thing. Built
+          2026-12-01: the box beside the pointer (the member's name over "I see a Crate." or
+          "I found a Lever."; a spell's has no name); the speaking member's row marked "> "
+          as the one acting in a fight is (departure: no tint, the interface has no highlight
+          role and the row's tint is the member's health); a left click while the pointer
+          rests on a thing in reach is the thing's, else it only brings the pointer back and
+          does not take the look. Eighteen mutants killed (`mut63.py`). The baseline run
+          caught my bug (the box's system hid every node that was not text); a test holds it.
+          **Asked of the owner, open:** a find swallows the next click unless the pointer
+          rests on a thing in reach (also while it travels); my recommendation is to let such
+          a click go where the mouse is. Not seen on screen.
     - [ ] 6.4 Documents, `tasks/acceptance/noticing.md`, the owner's try.
   - [ ] 7. Character hooks: items, conditions and features hook their bearer.
   - [ ] 8. Combat on the same hooks: reactions and the monsters' shield become one before-ask.

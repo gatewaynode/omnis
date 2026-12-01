@@ -192,9 +192,96 @@ pub fn target(eye: &Eye, size: (f32, f32), body: &Body) -> (f32, f32) {
     held_in((x, size.1 / 2.0), size)
 }
 
+/// What the box says of the thing named `thing`: a member's own words for what their eye or
+/// their search found, and a plain line for what a spell showed.
+#[must_use]
+pub fn words(how: Notice, thing: &str) -> String {
+    let a = match thing.chars().next().map(|c| c.to_ascii_lowercase()) {
+        Some('a' | 'e' | 'i' | 'o' | 'u') => "an",
+        _ => "a",
+    };
+    match how {
+        Notice::Passive => format!("I see {a} {thing}."),
+        Notice::Search => format!("I found {a} {thing}."),
+        Notice::Spell => format!("Sensed by magic: {thing}."),
+    }
+}
+
+/// How far the box stands from the pointer's middle.
+pub const GAP: f32 = 22.0;
+
+/// Where the box stands beside the pointer at `at` on a screen of `size`: its corner nearest
+/// the pointer, as distances from the screen's left or right and top or bottom, so that it
+/// opens away from the nearer edges and stays on the screen.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Beside {
+    /// From the left when true, from the right when false.
+    pub from_left: bool,
+    /// The distance across.
+    pub x: f32,
+    /// From the top when true, from the bottom when false.
+    pub from_top: bool,
+    /// The distance down or up.
+    pub y: f32,
+}
+
+/// [`Beside`] for the pointer at `at`: to its right and under it, unless it is in the right
+/// third or the lower third of the screen.
+#[must_use]
+pub fn beside(at: (f32, f32), size: (f32, f32)) -> Beside {
+    let from_left = at.0 <= size.0 * 2.0 / 3.0;
+    let from_top = at.1 <= size.1 * 2.0 / 3.0;
+    Beside {
+        from_left,
+        x: if from_left {
+            at.0 + GAP
+        } else {
+            size.0 - at.0 + GAP
+        },
+        from_top,
+        y: if from_top {
+            at.1 + GAP
+        } else {
+            size.1 - at.1 + GAP
+        },
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_member_speaks_of_their_find_and_a_spell_s_is_a_plain_line() {
+        assert_eq!(
+            words(Notice::Passive, "Pressure plate"),
+            "I see a Pressure plate."
+        );
+        assert_eq!(words(Notice::Passive, "Iron lever"), "I see an Iron lever.");
+        assert_eq!(words(Notice::Search, "Lever"), "I found a Lever.");
+        assert_eq!(words(Notice::Search, "Urn"), "I found an Urn.");
+        assert_eq!(words(Notice::Spell, "Rune"), "Sensed by magic: Rune.");
+    }
+
+    #[test]
+    fn the_box_opens_away_from_the_nearer_edges() {
+        let size = (1500.0, 900.0);
+        let b = beside((300.0, 200.0), size);
+        assert_eq!(
+            (b.from_left, b.x, b.from_top, b.y),
+            (true, 322.0, true, 222.0)
+        );
+        let b = beside((1000.0, 600.0), size);
+        assert!(
+            b.from_left && b.from_top,
+            "the thirds' own lines are still near"
+        );
+        let b = beside((1001.0, 601.0), size);
+        assert_eq!(
+            (b.from_left, b.x, b.from_top, b.y),
+            (false, 521.0, false, 321.0)
+        );
+    }
 
     const SIZE: (f32, f32) = (1600.0, 900.0);
 

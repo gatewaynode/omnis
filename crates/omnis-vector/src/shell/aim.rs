@@ -95,6 +95,7 @@ pub(super) struct Seen<'w, 's> {
     state: Option<Res<'w, State<ViewState>>>,
     editing: Option<Res<'w, Editing>>,
     controls: Over<'w, 's>,
+    attending: Option<Res<'w, super::attend::Attending>>,
 }
 
 impl Seen<'_, '_> {
@@ -107,6 +108,10 @@ impl Seen<'_, '_> {
             .is_some_and(|s| *s.get() == ViewState::Fight);
         if top.is_some() || fighting || self.editing.is_some() || over_control(&self.controls) {
             return None;
+        }
+        // The pointer away from the mouse for a find: only the thing it rests on is pointed at.
+        if let Some(away) = self.attending.as_deref().filter(|a| a.now.is_some()) {
+            return away.thing.clone();
         }
         let data = &session.data;
         let pos = session.world.exploring_at(data)?;

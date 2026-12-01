@@ -4,15 +4,18 @@
 //! bring it back. The travel's own rules are `omnis_vector::attend`'s unit tests.
 
 use crate::aim::{SIZE, object, view, yard};
-use crate::common::app::right_click;
+use crate::common::app::{click, right_click, top};
 use crate::loot::hover;
 use bevy::prelude::*;
 use omnis_sim::omnis_core::Facing;
 use omnis_sim::{Command, Notice};
+use omnis_vector::aim::Aim;
 use omnis_vector::attend::{self, Found, HELD, NUDGE, OUT};
 use omnis_vector::cursor::Shape;
-use omnis_vector::shell::attend::Attending;
+use omnis_vector::shell::aim::Aimed;
+use omnis_vector::shell::attend::{Attending, Said};
 use omnis_vector::shell::cursor::Pointer;
+use omnis_vector::shell::movement::Intent;
 use omnis_vector::shell::session::Session;
 use omnis_vector::shell::settings::Current;
 
@@ -249,4 +252,181 @@ fn once_the_party_no_longer_explores_a_find_is_forgotten() {
     run(&mut app, 2);
     assert_eq!(shown(&app), None);
     assert!(app.world().resource::<Session>().noticed.is_empty());
+}
+
+/// The box: whether it is shown, its heading (`None` when it takes no room) and its words.
+fn said(app: &mut App) -> (bool, Option<String>, String) {
+    let world = app.world_mut();
+    let mut panel = world.query_filtered::<(&Said, &Visibility), Without<Text>>();
+    let shown = panel
+        .iter(world)
+        .any(|(part, v)| *part == Said::Panel && *v == Visibility::Visible);
+    let mut lines = world.query::<(&Said, &Text, &Node)>();
+    let line = |world: &World, lines: &mut QueryState<(&Said, &Text, &Node)>, which: Said| {
+        lines
+            .iter(world)
+            .find(|(part, ..)| **part == which)
+            .map(|(_, text, node)| (text.0.clone(), node.display))
+            .expect("the line")
+    };
+    let (name, display) = line(world, &mut lines, Said::Name);
+    let (words, _) = line(world, &mut lines, Said::Words);
+    (shown, (display != Display::None).then_some(name), words)
+}
+
+/// The party column's lines as drawn.
+fn column(app: &mut App) -> Vec<String> {
+    let world = app.world_mut();
+    let mut texts = world.query::<&Text>();
+    texts.iter(world).map(|t| t.0.clone()).collect()
+}
+
+/// A find of `id` by the party's first member, by their eye.
+fn spotted(app: &mut App, id: &str) -> String {
+    let mut session = app.world_mut().resource_mut::<Session>();
+    let (map, first) = (
+        session.views.position.map,
+        session.views.party.members[0].clone(),
+    );
+    session.noticed.push(Found {
+        object: id.to_owned(),
+        by: Some(first.member),
+        how: Notice::Passive,
+        map,
+    });
+    first.name
+}
+
+fn aimed(app: &App) -> Option<Aim> {
+    app.world().resource::<Aimed>().0.clone()
+}
+
+fn looking(app: &App) -> bool {
+    app.world().resource::<Intent>().looking
+}
+
+fn accepted(app: &App) -> usize {
+    app.world().resource::<Session>().binder.log.len()
+}
+
+#[test]
+fn the_box_says_who_noticed_and_what_and_their_row_is_marked() {
+    let mut app = by_the_crate();
+    assert!(!said(&mut app).0, "no box with the pointer at the mouse");
+    let name = spotted(&mut app, "crate_1");
+    run(&mut app, frames(OUT));
+    assert_eq!(
+        said(&mut app),
+        (true, Some(name.clone()), "I see a Crate.".to_owned())
+    );
+    let marked = format!("> {name}");
+    assert!(
+        column(&mut app).iter().any(|l| l.starts_with(&marked)),
+        "their row of the party column"
+    );
+    // Back at the mouse, the box is gone and the row is as it was.
+    hover(&mut app, (MOUSE.0 + 2.0 * NUDGE, MOUSE.1));
+    run(&mut app, 30);
+    assert!(!said(&mut app).0);
+    assert!(!column(&mut app).iter().any(|l| l.starts_with(&marked)));
+}
+
+#[test]
+fn a_spell_s_find_has_a_box_with_no_name_and_marks_no_row() {
+    let mut app = by_the_crate();
+    find(&mut app, "crate_1");
+    run(&mut app, frames(OUT));
+    assert_eq!(
+        said(&mut app),
+        (true, None, "Sensed by magic: Crate.".to_owned())
+    );
+    assert!(!column(&mut app).iter().any(|l| l.starts_with("> ")));
+}
+
+#[test]
+fn the_box_stands_beside_the_pointer() {
+    let mut app = by_the_crate();
+    find(&mut app, "crate_1");
+    run(&mut app, frames(OUT));
+    let at = pointer(&app).at.expect("drawn");
+    let place = attend::beside(at, SIZE);
+    assert!(
+        place.from_left && !place.from_top,
+        "the crate is low: {at:?}"
+    );
+    let world = app.world_mut();
+    let mut panel = world.query_filtered::<(&Said, &Node), Without<Text>>();
+    let (_, node) = panel.single(world).expect("one box");
+    assert_eq!(
+        (node.left, node.top, node.right, node.bottom),
+        (Val::Px(place.x), Val::Auto, Val::Auto, Val::Px(place.y)),
+        "to its right and over it"
+    );
+}
+
+#[test]
+fn a_click_while_it_rests_on_a_thing_in_reach_is_the_thing_s() {
+    let mut app = by_the_crate();
+    find(&mut app, "crate_1");
+    // On its way the thing is not yet pointed at.
+    run(&mut app, 3);
+    assert_eq!(aimed(&app), None);
+    run(&mut app, frames(OUT));
+    let crate_1 = Aim::Object {
+        object: "crate_1".to_owned(),
+        at: (1, 1),
+    };
+    assert_eq!(aimed(&app), Some(crate_1), "the mouse is on the sky");
+    let before = accepted(&app);
+    click(&mut app, MOUSE);
+    assert_eq!(accepted(&app), before + 1, "Examine was sent");
+    assert_eq!(top(&app), None);
+    assert!(!looking(&app), "the click was the crate's");
+    run(&mut app, 30);
+    assert_ne!(shown(&app).as_deref(), Some("crate_1"), "it left the crate");
+    // The same click with no find shown is the view's: it takes the look. (The use may have
+    // made a find of its own; the mouse takes the pointer back from it.)
+    hover(&mut app, (MOUSE.0 + 2.0 * NUDGE, MOUSE.1));
+    run(&mut app, 30);
+    assert_eq!(shown(&app), None);
+    click(&mut app, MOUSE);
+    assert!(looking(&app));
+}
+
+#[test]
+fn a_click_while_it_rests_on_a_thing_out_of_reach_only_brings_it_back() {
+    let mut app = by_the_crate();
+    find(&mut app, "chest_1");
+    run(&mut app, frames(OUT));
+    assert!(app.world().resource::<Attending>().resting);
+    assert_eq!(aimed(&app), None);
+    let before = accepted(&app);
+    click(&mut app, MOUSE);
+    assert_eq!(accepted(&app), before);
+    assert!(!looking(&app), "the look is not taken");
+    run(&mut app, 30);
+    assert_eq!(shown(&app), None);
+}
+
+/// The box's system touches the box alone (it once hid every node that was not text).
+#[test]
+fn the_box_coming_and_going_leaves_the_rest_of_the_screen_shown() {
+    let mut app = by_the_crate();
+    let before = omnis_vector::shell::screen_text::screen_text(app.world());
+    assert!(before.contains("Party"), "{before}");
+    let name = spotted(&mut app, "crate_1");
+    run(&mut app, frames(OUT));
+    let during = omnis_vector::shell::screen_text::screen_text(app.world());
+    assert!(
+        during.contains("Party") && during.contains("I see a Crate."),
+        "{during}"
+    );
+    assert!(during.contains(&name));
+    hover(&mut app, (MOUSE.0 + 2.0 * NUDGE, MOUSE.1));
+    run(&mut app, 30);
+    let after = omnis_vector::shell::screen_text::screen_text(app.world());
+    assert!(
+        after.contains("Party") && !after.contains("I see a Crate."),
+        "{after}"
+    );
 }

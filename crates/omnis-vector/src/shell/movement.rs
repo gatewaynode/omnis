@@ -178,6 +178,7 @@ fn grab_cursor(
     view: Option<Res<State<ViewState>>>,
     editing: Option<Res<super::editor::Editing>>,
     aimed: Option<Res<super::aim::Aimed>>,
+    attending: Option<Res<super::attend::Attending>>,
     screens: Option<Res<super::screen::Screens>>,
     mut resets: Local<u32>,
 ) {
@@ -195,8 +196,10 @@ fn grab_cursor(
         LookInput {
             left_click: mouse.just_pressed(MouseButton::Left),
             // A click on a pile in reach is the pile's, as one on a button is the button's.
+            // And a click while the pointer is away for a find is the find's.
             over_button: super::controls::over_control(&controls)
-                || aimed.is_some_and(|a| a.0.is_some()),
+                || aimed.is_some_and(|a| a.0.is_some())
+                || attending.is_some_and(|a| a.now.is_some()),
             // Space is the jump since 2026-11-27 and no longer gives the pointer back.
             release: keys.just_pressed(KeyCode::Escape) || mouse.just_pressed(MouseButton::Right),
             panel: showing.is_some_and(|s| s.0)

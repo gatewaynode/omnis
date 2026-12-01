@@ -3,6 +3,7 @@
 //! under the minimap; in a fight at the arena's party rectangle. It shows only while a game is
 //! played and no screen is up, so it never sits under the pause or a service. Headless-safe.
 
+use super::attend::Attending;
 use super::capture::CaptureSize;
 use super::combat::size;
 use super::minimap::Minimap;
@@ -146,6 +147,7 @@ pub(super) fn paint(
     mut root: Query<(Entity, &mut Node), With<RosterRoot>>,
     mut drawn: ResMut<Drawn>,
     mut room: ResMut<Beside>,
+    attending: Option<Res<Attending>>,
 ) {
     let Ok((entity, mut node)) = root.single_mut() else {
         return;
@@ -201,7 +203,8 @@ pub(super) fn paint(
     let Some(game) = ctx.game else {
         return;
     };
-    let panel = roster::content(ctx.data, game, screens.forms.selected);
+    let speaking = attending.as_deref().and_then(Attending::speaker);
+    let panel = roster::content(ctx.data, game, screens.forms.selected, speaking);
     if drawn.0.as_ref() == Some(&(panel.clone(), place)) {
         return;
     }

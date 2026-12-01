@@ -168,9 +168,15 @@ fn numbers(data: &Data, m: &MemberView) -> Row {
     }
 }
 
-/// The column, with the open row under `selected`.
+/// The column, with the open row under `selected`. `speaking` is the member whose find the
+/// pointer is showing (`shell/attend.rs`): their row is marked as the one acting in a fight is.
 #[must_use]
-pub fn content(data: &Data, game: Game, selected: Option<CharacterId>) -> Panel {
+pub fn content(
+    data: &Data,
+    game: Game,
+    selected: Option<CharacterId>,
+    speaking: Option<CharacterId>,
+) -> Panel {
     let party = &game.views.party;
     let actor = game.views.combat.as_ref().and_then(acting);
     let mut rows = vec![Row::text(Span::title("Party"))];
@@ -180,7 +186,8 @@ pub fn content(data: &Data, game: Game, selected: Option<CharacterId>) -> Panel 
             row_group = Some(m.in_front);
             rows.push(Row::text(note(if m.in_front { "front" } else { "back" })));
         }
-        let mark = if actor == Some(m.member) { "> " } else { "" };
+        let marked = actor == Some(m.member) || speaking == Some(m.member);
+        let mark = if marked { "> " } else { "" };
         rows.push(Row {
             tint: Some(health(m)),
             ..Row::controls(vec![Control::button(
@@ -236,7 +243,7 @@ pub fn apply(
     selected: &mut Option<CharacterId>,
     control: ControlId,
 ) -> Result<RosterEffect, Refused> {
-    let panel = content(data, game, *selected);
+    let panel = content(data, game, *selected, None);
     let found = panel
         .rows
         .iter()
