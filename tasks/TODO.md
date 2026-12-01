@@ -1421,6 +1421,7 @@ the documentation alone.
       in a fight do not spring the traps they cross (a fight has distances, not cells; a hook
       hears the party's deeds only). Asked what is wanted; not built.
     - [x] 5.6 Client, editor and MCP: the cell hook's form and tools, the placement's hooks field.
+      **Editor checked by the owner 2026-12-01: "editor looks good".**
       (The object form's hooks field was built with 5.1.) Items, 2026-11-30:
       - [x] Data: `Place::Hook(CellHook)`, `Target::Hook { id }`; the document places, replaces
             and removes one; words; a note path may name one.

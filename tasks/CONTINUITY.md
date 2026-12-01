@@ -1,5 +1,15 @@
 # Continuity notes
 
+**2026-12-01, before a compact.** The owner: "Manually checked, editor looks good" (5.6 accepted
+by hand). The yard's plate and chest (5.7, `tasks/acceptance/hooks.md` Part 3) were not said to be
+tried: do not call them accepted. Tree clean at `e385271b`; gate 1713 passed, 19 ignored; commits
+since `0d7133af` are local, the owner pushes. **Next, after the compact and catchup: step 6 of
+`tasks/plans/universal-hooks.md`** (noticing names the member; the reticle leaves the mouse for
+it; owner's try), in plan mode first. Open with the owner, unanswered: whether a during/after
+hook's `when_state` should be read before the action (it is read after; `docs/hooks.md` says so);
+death saves when a trap starts a surprise fight; the "unless" requirement; the standard controls'
+try. Step 8's backlog requirement (monsters meet the world) needs its own plan; not to start.
+
 **2026-12-01. Step 5 of the universal hooks is built whole (5.7 done); awaiting the owner's try.**
 Gate 1713 passed, 19 ignored. The owner will review the editor (5.6) and the yard (5.7) with
 `tasks/acceptance/hooks.md` (Part 3 the yard's plate and chest, Part 4 the editor). 5.7 built: the
