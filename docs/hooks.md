@@ -113,6 +113,7 @@ outside the map; a `Door` hook in a cell with no door; more hooks than the owner
 
 ## Things you might not expect
 
+- A found thing the party leaves untouched is hidden again once the party is `forget_tiles` squares from it (a rules value; 10 when no pack sets it, 0 for never) or leaves its map, and must be found afresh. A thing the party has used is never forgotten. A hidden trap is forgotten like any other find.
 - A hidden thing's hook fires whether or not the party has found it. Finding it only lets the
   party work it (wedge the plate).
 - A step a before-hook refuses is solid to the party in the 3D view, as a wall is.

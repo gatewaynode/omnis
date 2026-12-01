@@ -1,5 +1,13 @@
 # Continuity notes
 
+**2026-12-01, night: step 6 with both of the owner's corrections is built whole; awaiting the
+owner's try.** Sheet `tasks/acceptance/noticing.md` (rewritten). Commits, local: `39e9cd17`
+(first correction), `19155b3f` (C1 forgetting), `db8d7307` (C2 boxes that stay), then C3 (the
+setting) and C4 (documents). Not seen on screen. Not walked by hand: the yard's east gate for the
+forgetting part, and the spell's part. To raise: `omnis-sim/src/event.rs` is over 1000 lines;
+`shell/session.rs` 986. **Next after the try: step 7 (character hooks), plan mode first.** The
+note below is the same work part-way and is superseded where it says "next".
+
 **2026-12-01, late: the owner's second correction of step 6 is under way; C1 is committed.**
 Plan `tasks/plans/noticing-forgetting.md` (approved); steps in TODO under step 6. The owner's
 words: the box "shouldn't fade automatically"; it goes on a click, or when the party is ten

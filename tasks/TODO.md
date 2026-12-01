@@ -1495,7 +1495,7 @@ the documentation alone.
           **Awaiting the owner's try**, and the answer on the swallowed click.
     - [x] The owner's first correction (2026-12-01), `39e9cd17`: the box centred on the find
           and outliving the pointer's visit, the pulses, the arrow, the click to the mouse.
-    - [ ] The owner's second correction (2026-12-01), plan
+    - [x] The owner's second correction (2026-12-01), plan
           `tasks/plans/noticing-forgetting.md` (approved): boxes that stay, finds forgotten.
       - [x] C1 Engine: a find left untouched is hidden again `forget_tiles` squares off
             (default 10, a rules value, 0 never, never inside the eye's reach) or when the
@@ -1509,8 +1509,13 @@ the documentation alone.
             screen is up or in a fight; the same thing found again has one fresh box. Proven
             through the real layout and picking: the box is centred on its find and a click on
             it is not the view's. Twenty mutants killed (`mut66.py`). Not seen on screen.
-      - [ ] C3 Client: the setting "Find messages fade".
-      - [ ] C4 Documents, the sheet rewritten, the try path walked.
+      - [x] C3 Client: the setting "Find messages fade": never (default), 5, 10, 20, 30 s;
+            `Prefs.find_fade`, kept in the settings file, an older file reads as never. Six
+            mutants killed (two after added assertions).
+      - [x] C4 Documents: `tasks/acceptance/noticing.md` rewritten (five parts and what to
+            judge), presentation-PRD X24, presentation-ARCHITECTURE 10.7, `docs/hooks.md`, the
+            code map. **Awaiting the owner's try.** Not walked by hand: the yard's east gate
+            (the forgetting tests set the party down), and the spell's part.
     - Review. Four commits. Departures said in each: the row is marked, not tinted;
       `cursor::place` unchanged; no guard of a fight's own. The click's consequence was not
       foreseen in the plan and is asked. Not seen on screen: the capture draws no pointer.
