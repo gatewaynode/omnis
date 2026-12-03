@@ -6,7 +6,11 @@
     armor: [Light, Medium, Shield], weapons: [Simple, Martial],
     skills: (choose: 2, from: [Athletics, Perception]),
     features: [
-        (level: 1, name: "hooked:text:penitent.name"),
+        (level: 1, name: "hooked:text:penitent.name", hooks: [
+            (id: "fell", on: Down, phase: After, then: [Message("hooked:text:fell")], once: true),
+            (id: "rose", on: Up, phase: After, then: [Message("hooked:text:rose")]),
+            (id: "freed", on: Condition(set: false), phase: After, then: [Message("hooked:text:freed")]),
+        ]),
         (level: 2, name: "hooked:text:penitent.name",
             hooks: [(id: "penance", on: Unequip, phase: Before, then: [Refuse("hooked:text:penance")])]),
     ],

@@ -1557,9 +1557,19 @@ the documentation alone.
       `sworn`, `penitent`. 10 tests in `tests/hooks_member.rs`, 25 mutants killed. The
       refusal names no member until 7.3; a member's after-hooks do nothing until 7.3
       (`fire.rs` returns early for them).
-    - [ ] 7.3 Engine, firing: a member's `once` marks (`Character.hooked`), the events' and
+    - [x] 7.3 Engine, firing: a member's `once` marks (`Character.hooked`), the events' and
           the rejection's `member`, `Bearer::Member`, the bearer effects, in a fight; the
           ledger.
+      Done 2026-12-03: `Character.hooked` (keys `item:<id>/<hook>`, `condition:<id>/<hook>`,
+      `race:<id>#<row>/<hook>`, `background:<id>/<hook>`, `class:<id>#<row>/<hook>`); `member`
+      on `Rejection::Hook`, `HookFired`, `HookMessage`, `HookRefused`; `Bearer::Member`;
+      `hooks/boon.rs` (`Heal`, `Condition`, for every owner), `harm::aimed` with the bearer;
+      the dead hear nothing; the ledger explains each new mark. Fixture 0.1.9 (hum, breath,
+      hair shirt, warded, marked, binds, the penitent's fall and rising, the voiceless sigh).
+      18 tests in `tests/hooks_member.rs`, 23 mutants killed (one after a test was added).
+      Not tested here: `Heal` and `Condition` from a thing's or a cell's hook, and
+      `Everyone`/`Front` for them (7.4's shrine and fountain); the chain's cap on a heal
+      that answers a heal (7.4).
     - [ ] 7.4 The fixture (`hooked`: grasping blade, gag, warded, marked; map `shrine`) and
           `tests/hooks_member.rs`.
     - [ ] 7.5 Client: the lines name the member, the refusals' reasons on the inventory and

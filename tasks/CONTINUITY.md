@@ -1,5 +1,17 @@
 # Continuity notes
 
+**2026-12-03, night. Step 7.3 (a member's hooks answer) is committed; next is 7.4 (the
+fixture's map `hooked:map:shrine` and the rest of `tests/hooks_member.rs`).** Gate green,
+Sentrux rules pass, 23 mutants killed. Fixture `hooked` is 0.1.9 and already has the blade,
+gag, proud shield, hair shirt, `bound`, `warded`, `voiceless`, `sworn`, `marked`, `penitent`.
+- **Left for 7.4**: the map (chest with blade and gag, a shrine whose `Use` sets `warded` on
+  everyone, a fountain that heals, a dart cell, a rat group); tests of `Heal`/`Condition` from
+  a thing and a cell with `Everyone` and `Front`; the cap on a heal answering a heal; burial
+  not asked; then capture and walk the try path.
+- **Untested guard, said**: `harm::aimed`'s `!is_dead` for `Bearer` (a bearer killed by an
+  earlier effect of the same hook).
+- **To tell the owner**: a sale and a reaction's spell are not asked; the 7.1 narrowings.
+
 **2026-12-03, later still. Step 7.2 (the engine asks a member's hooks) is committed; next is
 7.3 (firing) of `tasks/plans/character-hooks.md`.** Gate VERIFY-GREEN (1781 passed), Sentrux
 rules pass, 25 mutants killed (runner `mut_member.py` in the scratchpad, same pattern).

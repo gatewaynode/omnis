@@ -1,5 +1,8 @@
 // A condition whose bearer can take nothing off (universal hooks, step 7).
 (
     schema: 1, id: "hooked:condition:bound", name: "hooked:text:bound.name", description: "hooked:text:bound.name",
-    hooks: [(id: "held", on: Unequip, phase: Before, then: [Refuse("hooked:text:bound")])],
+    hooks: [
+        (id: "held", on: Unequip, phase: Before, then: [Refuse("hooked:text:bound")]),
+        (id: "binds", on: Condition(set: true), phase: After, then: [Message("hooked:text:binds")], once: true),
+    ],
 )

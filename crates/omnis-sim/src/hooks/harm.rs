@@ -21,6 +21,7 @@ use crate::deed::{Act, Told};
 use crate::event::{ActorRef, CheckKind, Event};
 use crate::world::{Mode, World};
 use alloc::vec::Vec;
+use omnis_core::CharacterId;
 use omnis_data::{Data, HookEffect, Saved, Whom};
 use omnis_rules::{
     Defenses, RollMode, RuleError, adjusted, damage_roll, member_defenses, save, saved_damage,
@@ -31,11 +32,39 @@ fn stands(world: &World, data: &Data) -> bool {
     world.party.members.iter().any(|m| can_fight(m, data))
 }
 
-/// Do the harm `effect` is, when it is one, to those it hits.
+/// The marching-order slots of those `whom` names, the dead left out: `bearer` is the member
+/// who bears the hook, when a member does.
+pub(super) fn aimed(
+    world: &World,
+    data: &Data,
+    whom: Whom,
+    bearer: Option<CharacterId>,
+) -> Vec<usize> {
+    let members = world.party.members.iter().enumerate();
+    match whom {
+        Whom::Everyone => members
+            .filter(|(_, m)| !is_dead(m, data))
+            .map(|(i, _)| i)
+            .collect(),
+        Whom::Front => members
+            .filter(|(_, m)| can_fight(m, data))
+            .map(|(i, _)| i)
+            .take(1)
+            .collect(),
+        // Only a bearer's hook aims at its bearer (the loader): a thing or a cell has none.
+        Whom::Bearer => members
+            .filter(|(_, m)| Some(m.id) == bearer && !is_dead(m, data))
+            .map(|(i, _)| i)
+            .collect(),
+    }
+}
+
+/// Do the harm `effect` is, when it is one, to those it hits; `bearer` as for [`aimed`].
 pub(super) fn spring(
     world: &mut World,
     data: &Data,
     effect: &HookEffect,
+    bearer: Option<CharacterId>,
     told: &mut Told,
 ) -> Result<(), RuleError> {
     let HookEffect::Harm {
@@ -49,20 +78,7 @@ pub(super) fn spring(
         return Ok(());
     };
     let stood = stands(world, data);
-    let members = world.party.members.iter().enumerate();
-    let hit: Vec<usize> = match whom {
-        Whom::Everyone => members
-            .filter(|(_, m)| !is_dead(m, data))
-            .map(|(i, _)| i)
-            .collect(),
-        Whom::Front => members
-            .filter(|(_, m)| can_fight(m, data))
-            .map(|(i, _)| i)
-            .take(1)
-            .collect(),
-        // Only a bearer's hook aims at its bearer (the loader), and a thing or a cell has none.
-        Whom::Bearer => Vec::new(),
-    };
+    let hit = aimed(world, data, *whom, bearer);
     if hit.is_empty() {
         return Ok(());
     }

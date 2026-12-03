@@ -1,7 +1,11 @@
-// A cursed sword (universal hooks, step 7): once wielded it will not leave the hand.
+// A cursed sword (universal hooks, step 7): once wielded it will not leave the hand. It hums
+// the first time a member takes it up, and never for that member again.
 (
     schema: 1, id: "hooked:item:grasping_blade", name: "hooked:text:blade",
     kind: Weapon(kind: Martial, damage: (count: 1, sides: 8, modifier: 0), damage_type: Slashing),
     cost_cp: 1500, weight_tenths: 30,
-    hooks: [(id: "grasp", on: Unequip, phase: Before, then: [Refuse("hooked:text:grasp")])],
+    hooks: [
+        (id: "grasp", on: Unequip, phase: Before, then: [Refuse("hooked:text:grasp")]),
+        (id: "hum", on: Equip, phase: After, then: [Message("hooked:text:hum")], once: true),
+    ],
 )

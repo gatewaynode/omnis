@@ -68,6 +68,11 @@ The owner's answers (2026-12-03), not to be re-asked:
   reason all share. A sale is not asked: only the stores sell, and stowing is asked. A
   reaction's spell (`reaction_cost`) is not asked. The fixture got its items, condition, race,
   background and class in this step (their before-hooks); 7.4 adds the rest and the map.
+  As built (7.3): the mark's key names the race's or class's row as well
+  (`race:<id>#<row>/<hook>`); `Heal` and `Condition` are `hooks/boon.rs`, rolled once for all
+  they reach on the `object` stream; `Bearer::Member` is raised on the member's topic, so a
+  hook's answering is heard there. A hook's after-answer in a fight is tested with a ward
+  and a cleric's cure.
 - `fire.rs`: a member's carrier. `once` marks in a new `Character.hooked: BTreeSet<String>`
   (omnis-rules; key `item:<id>/<hook>`, `condition:..`, `feature:..`; left out when empty, so
   SAVE_SCHEMA stays 9). Effects: `Message`, `SetFlag`, `GiveGold`, `GiveItem` as a cell's;

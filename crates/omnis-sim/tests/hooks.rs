@@ -57,6 +57,7 @@ pub fn refused(object: Option<&str>, hook: &str, key: &str) -> Rejection {
         object: object.map(Into::into),
         hook: hook.into(),
         key: key.into(),
+        member: None,
     }
 }
 

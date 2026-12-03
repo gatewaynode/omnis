@@ -229,6 +229,7 @@ fn the_mirror_agrees_on_the_steps_hooks_refuse() {
             object: None,
             hook: "ward".into(),
             key: "hooked:text:warded".into(),
+            member: None,
         }))
     );
     // The fallen post: a thing's hook, by its state.
@@ -247,6 +248,7 @@ fn the_mirror_agrees_on_the_steps_hooks_refuse() {
             object: Some("other".into()),
             hook: "guard".into(),
             key: "hooked:text:guarded".into(),
+            member: None,
         }))
     );
 }

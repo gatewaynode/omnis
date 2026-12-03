@@ -1,0 +1,10 @@
+// A ward that answers its bearer's healing once (universal hooks, step 7): it says so, ends, and
+// gives two more. It ends first, so it does not answer the healing it gives.
+(
+    schema: 1, id: "hooked:condition:warded", name: "hooked:text:warded.name", description: "hooked:text:warded.name",
+    hooks: [(id: "ward", on: Healed, phase: After, then: [
+        Message("hooked:text:ward"),
+        Condition(id: "hooked:condition:warded", set: false, whom: Bearer),
+        Heal(dice: (count: 1, sides: 1, modifier: 1), whom: Bearer),
+    ])],
+)

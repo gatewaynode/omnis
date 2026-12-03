@@ -95,6 +95,7 @@ fn a_use_a_hook_refuses_is_said_in_the_hook_s_words() {
         object: Some("post".into()),
         hook: "stuck".into(),
         key: "hooked:text:stuck".into(),
+        member: None,
     };
     assert_eq!(
         labels::refused(&s.data, &s.views.party, &stuck),
@@ -141,6 +142,7 @@ fn a_cell_s_hook_s_text_and_a_fallen_party_have_their_lines() {
     let click = Event::HookMessage {
         hook: "plate".into(),
         key: "hooked:text:click".into(),
+        member: None,
     };
     assert_eq!(
         text::describe(&click, &names, &data).as_deref(),
@@ -154,6 +156,7 @@ fn a_cell_s_hook_s_text_and_a_fallen_party_have_their_lines() {
     let fired = Event::HookFired {
         object: None,
         hook: "plate".into(),
+        member: None,
     };
     assert_eq!(text::describe(&fired, &names, &data), None);
 }

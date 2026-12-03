@@ -10,10 +10,13 @@
 
 use super::{HookOwner, Source, ask, list};
 use crate::bus::Subscriber;
+use crate::combat::state::is_dead;
 use crate::command::Rejection;
 use crate::deed::{Act, Actor};
 use crate::items::count_of;
 use crate::world::World;
+use alloc::format;
+use alloc::string::String;
 use alloc::vec::Vec;
 use omnis_core::{BackgroundId, CharacterId, ClassId, ItemId, RaceId, SpellId};
 use omnis_data::{Data, EquipSlot, Hook, HookOn};
@@ -43,6 +46,10 @@ pub(super) fn listen(
     let Some(bearer) = world.party.members.iter().find(|m| m.id == member) else {
         return;
     };
+    // The dead hear nothing.
+    if is_dead(bearer, data) {
+        return;
+    }
     let map = world.position.map;
     let mut add = |owner: HookOwner| {
         if let Some(hooks) = hooks_of(data, owner) {
@@ -118,7 +125,76 @@ pub(super) fn about(hook: &Hook, owner: HookOwner, bearer: CharacterId, act: &Ac
             *member == bearer && own(*item)
         }
         (HookOn::Cast, Act::Cast { caster, .. }) => *caster == bearer,
+        (HookOn::Healed, Act::Healed { member, .. })
+        | (HookOn::Hurt, Act::Hurt { member, .. })
+        | (HookOn::Down, Act::Down { member })
+        | (HookOn::Up, Act::Up { member }) => *member == bearer,
+        (
+            HookOn::Condition { set },
+            Act::Condition {
+                member,
+                condition,
+                applied,
+            },
+        ) => {
+            let own = match owner {
+                HookOwner::Condition(_, own) => own == *condition,
+                _ => true,
+            };
+            *member == bearer && set == *applied && own
+        }
         _ => false,
+    }
+}
+
+/// The mark a hook of `owner` that answers once leaves on its bearer
+/// (`Character::hooked`): what bears it, by its id in the packs, and the hook's id.
+fn mark_of(data: &Data, owner: HookOwner, hook: &str) -> Option<String> {
+    let names = &data.registry;
+    Some(match owner {
+        HookOwner::Item(_, item) => format!("item:{}/{hook}", names.items.name(item)?),
+        HookOwner::Condition(_, condition) => {
+            format!("condition:{}/{hook}", names.conditions.name(condition)?)
+        }
+        HookOwner::Feature(_, FeatureAt::Race(race, row)) => {
+            format!("race:{}#{row}/{hook}", names.races.name(race)?)
+        }
+        HookOwner::Feature(_, FeatureAt::Background(background)) => {
+            format!("background:{}/{hook}", names.backgrounds.name(background)?)
+        }
+        HookOwner::Feature(_, FeatureAt::Class(class, row)) => {
+            format!("class:{}#{row}/{hook}", names.classes.name(class)?)
+        }
+        HookOwner::Thing(_) | HookOwner::Kind(_) | HookOwner::Cell(..) => return None,
+    })
+}
+
+/// Whether `hook`, which answers once, has answered for `bearer`.
+pub(super) fn spent(
+    world: &World,
+    data: &Data,
+    owner: HookOwner,
+    bearer: CharacterId,
+    hook: &str,
+) -> bool {
+    let member = world.party.members.iter().find(|m| m.id == bearer);
+    let mark = mark_of(data, owner, hook);
+    member
+        .zip(mark)
+        .is_some_and(|(m, mark)| m.hooked.contains(&mark))
+}
+
+/// Mark `hook`, which answers once, as having answered for `bearer`.
+pub(super) fn mark(
+    world: &mut World,
+    data: &Data,
+    owner: HookOwner,
+    bearer: CharacterId,
+    hook: &str,
+) {
+    let member = world.party.members.iter_mut().find(|m| m.id == bearer);
+    if let Some((member, mark)) = member.zip(mark_of(data, owner, hook)) {
+        member.hooked.insert(mark);
     }
 }
 

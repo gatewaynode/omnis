@@ -260,6 +260,14 @@ fn account(command: &Command, deeds: &[Deed], changes: &[Change]) {
     }
 }
 
+/// Every member's marks of hooks that answer once.
+fn marks(world: &World) -> BTreeSet<(CharacterId, String)> {
+    let members = world.party.members.iter();
+    members
+        .flat_map(|m| m.hooked.iter().map(|mark| (m.id, mark.clone())))
+        .collect()
+}
+
 /// `enact`, with the books checked.
 ///
 /// # Errors
@@ -270,8 +278,25 @@ fn account(command: &Command, deeds: &[Deed], changes: &[Change]) {
 pub fn enacted(world: &mut World, data: &Data, command: Command) -> Result<Told, Rejection> {
     let map = world.position.map;
     let before = Books::of(world, data, map);
+    let marks = marks(world);
     let written = world.journal.len();
     let told = enact(world, data, command.clone())?;
+    // A hook that answers once for a member leaves its mark on them: each new mark is some
+    // deed's, a hook of that name answering for that member.
+    for (member, mark) in self::marks(world).difference(&marks) {
+        let answered = |deed: &Deed| match &deed.act {
+            Act::Hooked {
+                bearer: Bearer::Member { member: m },
+                hook,
+            } => m == member && mark.ends_with(&format!("/{hook}")),
+            _ => false,
+        };
+        assert!(
+            told.deeds.iter().any(answered),
+            "no deed of {command:?} explains the mark {mark} on {member:?}: {:?}",
+            told.deeds
+        );
+    }
     // A fold at a safe point puts the journal away; what it held is checked no further.
     if world.journal.len() == written + 1 {
         let entry = world.journal.entries().last().expect("just written");

@@ -118,7 +118,11 @@ pub fn topic_of(act: &Act, map: MapId) -> Topic {
             x: *x,
             y: *y,
         },
-        Act::Equipped { member, .. }
+        Act::Hooked {
+            bearer: Bearer::Member { member },
+            ..
+        }
+        | Act::Equipped { member, .. }
         | Act::Unequipped { member, .. }
         | Act::ItemUsed { member, .. }
         | Act::Cast { caster: member, .. }

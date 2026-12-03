@@ -5,6 +5,7 @@ use crate::effect::ActiveEffect;
 use crate::equip::{Equipped, auto_equip};
 use crate::stats::{int_result, modifier, point_budget, point_cost, spell_point_pool};
 use crate::tactics::Tactics;
+use alloc::collections::BTreeSet;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 use alloc::{format, vec};
@@ -99,6 +100,12 @@ pub struct Character {
     /// uses)`, sorted (`crate::feature`).
     #[serde(default)]
     pub feature_spent: Vec<(String, u8)>,
+    /// The hooks marked `once` that have answered for this member, by what bears them and
+    /// their id (`item:<id>/<hook>`, `condition:<id>/<hook>`, `race:<id>#<row>/<hook>`,
+    /// `background:<id>/<hook>`, `class:<id>#<row>/<hook>`). The member's for good: an item
+    /// taken off and put on again does not answer twice.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub hooked: BTreeSet<String>,
 }
 
 impl Character {
@@ -266,6 +273,7 @@ pub fn create(
         hit_dice_spent: 0,
         spell_picks: 0,
         feature_spent: Vec::new(),
+        hooked: BTreeSet::new(),
     };
     let pool = spell_point_pool(&character, data, rng)?;
     character.spell_points = pool;

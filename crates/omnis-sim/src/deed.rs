@@ -65,7 +65,8 @@ impl Thing {
     }
 }
 
-/// What bears a hook: a thing (its own hook, or its kind's as it bears it) or a bare cell.
+/// What bears a hook: a thing (its own hook, or its kind's as it bears it), a bare cell, or a
+/// member (a worn item's, a condition's or a feature's).
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum Bearer {
     /// An object.
@@ -80,6 +81,11 @@ pub enum Bearer {
         x: u16,
         /// The cell.
         y: u16,
+    },
+    /// A member of the party.
+    Member {
+        /// Who.
+        member: CharacterId,
     },
 }
 

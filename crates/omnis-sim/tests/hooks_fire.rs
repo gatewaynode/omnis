@@ -27,9 +27,11 @@ fn story(told: &Told) -> Vec<String> {
                 } => format!("used {object} {success}"),
                 Event::ObjectState { object, state } => format!("{object} {state}"),
                 Event::ObjectMessage { object, key } => format!("{object} says {key}"),
-                Event::HookFired { object, hook } => format!("fired {}/{hook}", of(object)),
-                Event::HookMessage { hook, key } => format!("{hook} says {key}"),
-                Event::HookRefused { object, hook, why } => {
+                Event::HookFired { object, hook, .. } => format!("fired {}/{hook}", of(object)),
+                Event::HookMessage { hook, key, .. } => format!("{hook} says {key}"),
+                Event::HookRefused {
+                    object, hook, why, ..
+                } => {
                     format!("refused {}/{hook} by {}", of(object), short(why))
                 }
                 Event::Door { x, open, .. } => format!("door {x} open {open}"),

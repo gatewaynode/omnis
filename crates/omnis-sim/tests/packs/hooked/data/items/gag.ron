@@ -3,5 +3,9 @@
 (
     schema: 1, id: "hooked:item:gag", name: "hooked:text:gag",
     kind: Armor(kind: Light, base_ac: 10), cost_cp: 100, weight_tenths: 10,
-    hooks: [(id: "gagged", on: Cast, phase: Before, then: [Refuse("hooked:text:gagged")])],
+    hooks: [
+        (id: "gagged", on: Cast, phase: Before, then: [Refuse("hooked:text:gagged")]),
+        // Its own taking off is heard though it is no longer worn.
+        (id: "breath", on: Unequip, phase: After, then: [Message("hooked:text:breath")]),
+    ],
 )

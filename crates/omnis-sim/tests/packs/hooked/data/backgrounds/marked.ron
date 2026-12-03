@@ -1,0 +1,6 @@
+// A background whose mark answers its bearer's hurt (universal hooks, step 7): a line and a coin.
+(
+    schema: 1, id: "hooked:background:marked", name: "hooked:text:marked.name",
+    feature: (name: "hooked:text:marked.name",
+        hooks: [(id: "mark", on: Hurt, phase: After, then: [Message("hooked:text:marked"), GiveGold(5)], once: true)]),
+)

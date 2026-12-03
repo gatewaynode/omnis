@@ -1,0 +1,9 @@
+// A shirt that pricks the one who puts it on (universal hooks, step 7): harm aimed at the bearer.
+(
+    schema: 1, id: "hooked:item:hair_shirt", name: "hooked:text:shirt",
+    kind: Armor(kind: Light, base_ac: 10), cost_cp: 100, weight_tenths: 10,
+    hooks: [(id: "prick", on: Equip, phase: After, then: [
+        Message("hooked:text:prick"),
+        Harm(dice: (count: 2, sides: 1, modifier: 0), kind: Piercing, whom: Bearer, on_save: Half),
+    ])],
+)

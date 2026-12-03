@@ -13,7 +13,7 @@
 //! told (`HookRefused`) and leaves nothing of that reach behind. A reach for what is already
 //! so (a door open, a thing in the state) does nothing and tells nothing.
 
-use super::{Carrier, HookOwner, HookRef, answers, before_door, find};
+use super::{Carrier, HookOwner, HookRef, answers, before_door, find, member};
 use crate::apply::{door_broken, toggle_door};
 use crate::command::Rejection;
 use crate::deed::{Act, Bearer, Deed, Thing, Told};
@@ -22,19 +22,20 @@ use crate::objects;
 use crate::world::World;
 use alloc::boxed::Box;
 use omnis_core::Position;
-use omnis_data::placement::ResolvedPlacement;
 use omnis_data::{Data, Hook, HookEffect, ObjectEffect, Phase, Raise};
 use omnis_rules::RuleError;
 
-/// Whether the hook `at` is marked `once` and has answered.
-fn spent(world: &World, at: HookRef, hook: &Hook, bearer: Option<&ResolvedPlacement>) -> bool {
+/// Whether the hook `at` is marked `once` and has answered: its thing's mark, its map's when
+/// a cell's, its bearer's when a member's.
+fn spent(world: &World, data: &Data, at: HookRef, hook: &Hook, carrier: Carrier) -> bool {
     let state = world.maps.get(&at.map);
     hook.once
-        && match bearer {
-            Some(placement) => state
+        && match carrier {
+            Carrier::Thing(_, placement) => state
                 .and_then(|s| s.objects.get(&placement.id))
                 .is_some_and(|s| s.hooked.contains(&hook.id)),
-            None => state.is_some_and(|s| s.hooked.contains(&hook.id)),
+            Carrier::Cell(_) => state.is_some_and(|s| s.hooked.contains(&hook.id)),
+            Carrier::Member(bearer) => member::spent(world, data, at.owner, bearer, &hook.id),
         }
 }
 
@@ -51,48 +52,41 @@ pub(crate) fn fire(
     let Some((hook, carrier)) = find(data, at) else {
         return Ok(());
     };
-    // What a member bears is asked (`member.rs`); its answers to a deed done are step 7.3's.
-    if matches!(carrier, Carrier::Member(_)) {
-        return Ok(());
-    }
-    let bearer = carrier.thing();
+    let (bearer, member) = (carrier.thing(), carrier.member());
     let failed = matches!(deed.act, Act::Use { success: false, .. });
     if hook.phase != phase || failed || at.map != world.position.map {
         return Ok(());
     }
-    if spent(world, at, hook, bearer) || !answers(world, data, at, &deed.act) {
+    if spent(world, data, at, hook, carrier) || !answers(world, data, at, &deed.act) {
         return Ok(());
     }
     let id = hook.id.clone();
     if hook.once {
-        match bearer {
-            Some(placement) => objects::edit(world, at.map, &placement.id, |s| {
+        match carrier {
+            Carrier::Thing(_, placement) => objects::edit(world, at.map, &placement.id, |s| {
                 s.hooked.insert(id.clone());
             }),
-            None => {
+            Carrier::Cell(_) => {
                 world.map_state(at.map).hooked.insert(id.clone());
             }
+            Carrier::Member(bearer) => member::mark(world, data, at.owner, bearer, &id),
         }
     }
     let object = bearer.map(|p| p.id.clone());
     told.push(Event::HookFired {
         object: object.clone(),
         hook: id.clone(),
+        member,
     });
-    let bearer_of = match at.owner {
-        HookOwner::Cell(level, x, y) => Bearer::Cell {
+    let bearer_of = match (at.owner, member) {
+        (_, Some(member)) => Bearer::Member { member },
+        (HookOwner::Cell(level, x, y), None) => Bearer::Cell {
             map: at.map,
             level,
             x,
             y,
         },
-        HookOwner::Thing(_)
-        | HookOwner::Kind(_)
-        | HookOwner::Item(..)
-        | HookOwner::Condition(..)
-        | HookOwner::Feature(..) => {
-            Bearer::Thing(Thing::of(at.map, object.as_deref().unwrap_or_default()))
-        }
+        (_, None) => Bearer::Thing(Thing::of(at.map, object.as_deref().unwrap_or_default())),
     };
     told.did(Act::Hooked {
         bearer: bearer_of,
@@ -109,10 +103,17 @@ pub(crate) fn fire(
                         object: object.clone(),
                         hook: hook.id.clone(),
                         why: Box::new(why),
+                        member,
                     });
                 }
             }
-            HookEffect::Harm { .. } => super::harm::spring(world, data, effect, told)?,
+            HookEffect::Harm { .. } => super::harm::spring(world, data, effect, member, told)?,
+            HookEffect::Heal { dice, whom } => {
+                super::boon::heal(world, data, *dice, *whom, member, told)?;
+            }
+            HookEffect::Condition { id, set, whom } => {
+                super::boon::condition(world, data, (id, *set), *whom, member, told);
+            }
             // A before-hook's answers are `judge`'s.
             HookEffect::Refuse(_) | HookEffect::Rewrite(_) => {}
             other => match (other.as_object(), bearer) {
@@ -122,6 +123,7 @@ pub(crate) fn fire(
                 (Some(ObjectEffect::Message(key)), None) => told.push(Event::HookMessage {
                     hook: hook.id.clone(),
                     key,
+                    member,
                 }),
                 (Some(effect), None) => objects::free_effect(world, data, &effect, told),
                 (None, _) => {}

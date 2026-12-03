@@ -5,6 +5,9 @@
     features: [
         (name: "hooked:text:voiceless.name"),
         (name: "hooked:text:voiceless.name",
-            hooks: [(id: "mute", on: Cast, phase: Before, then: [Refuse("hooked:text:voiceless")])]),
+            hooks: [
+                (id: "mute", on: Cast, phase: Before, then: [Refuse("hooked:text:voiceless")]),
+                (id: "sigh", on: Healed, phase: After, then: [Message("hooked:text:sigh")], once: true),
+            ]),
     ],
 )

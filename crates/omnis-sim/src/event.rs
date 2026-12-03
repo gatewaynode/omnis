@@ -668,20 +668,27 @@ pub enum Event {
         /// The text key.
         key: String,
     },
-    /// A hook of a thing or of a bare cell answered what was done (`hooks.rs`); what it did
-    /// is told after this.
+    /// A hook of a thing, of a bare cell or of what a member bears answered what was done
+    /// (`hooks.rs`); what it did is told after this.
     HookFired {
-        /// The placement's id in the party's map; none for a cell's hook.
+        /// The placement's id in the party's map; none for a cell's hook or a member's.
         object: Option<String>,
         /// The hook's id in its owner.
         hook: String,
+        /// The member who bears it, when an item's, a condition's or a feature's.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        member: Option<omnis_core::CharacterId>,
     },
-    /// A cell's hook's text for the player. A thing's hook says `ObjectMessage`.
+    /// A cell's hook's text for the player, or that of a hook a member bears. A thing's hook
+    /// says `ObjectMessage`.
     HookMessage {
-        /// The hook's id among its map's cell hooks.
+        /// The hook's id in its owner.
         hook: String,
         /// The text key.
         key: String,
+        /// The member who bears it, when an item's, a condition's or a feature's.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        member: Option<omnis_core::CharacterId>,
     },
     /// What a hook reached for was refused, and nothing came of that reach: another thing's
     /// use or a door, stopped as the party's own hand would have been.
@@ -692,6 +699,9 @@ pub enum Event {
         hook: String,
         /// Why.
         why: Box<crate::command::Rejection>,
+        /// The member who bears it, when an item's, a condition's or a feature's.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        member: Option<omnis_core::CharacterId>,
     },
     /// Nobody in the party can act after a hook's harm (a trap): the party has fallen, as it
     /// falls in a fight lost. A fight or a meeting it was in is over.

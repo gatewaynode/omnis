@@ -497,15 +497,18 @@ pub enum Rejection {
     /// `Stash` or `Destroy` named a kit or the stores: they take from the ground within reach
     /// or an open container only.
     NotFromThere,
-    /// A hook of a thing or of a cell refused it before it was done (universal hooks, step 5):
-    /// nothing changed, no time passed and nothing was rolled.
+    /// A hook of a thing, of a cell or of what a member bears refused it before it was done
+    /// (universal hooks, steps 5 and 7): nothing changed, no time passed and nothing was rolled.
     Hook {
-        /// The thing whose hook it is; none for a bare cell's.
+        /// The thing whose hook it is; none for a bare cell's or a member's.
         object: Option<String>,
         /// The hook's id in its owner.
         hook: String,
         /// The text key of its reason.
         key: String,
+        /// The member who bears it, when an item's, a condition's or a feature's.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        member: Option<CharacterId>,
     },
 }
 

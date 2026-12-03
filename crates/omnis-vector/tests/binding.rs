@@ -399,6 +399,7 @@ fn a_hook_s_refusal_holds_the_pose_and_is_named_once_per_contact() {
         object: None,
         hook: "ward".into(),
         key: "hooked:text:warded".into(),
+        member: None,
     });
     let bumps: Vec<_> = outs.iter().filter_map(|o| o.bumped.clone()).collect();
     assert_eq!(bumps, [ward]);

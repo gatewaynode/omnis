@@ -17,6 +17,7 @@
 //! feature's are heard on their bearer's own topic, and asked before the bearer wears a thing,
 //! takes one off or casts.
 
+mod boon;
 mod fire;
 mod harm;
 mod member;
@@ -119,6 +120,14 @@ impl<'a> Carrier<'a> {
         match self {
             Carrier::Thing(_, placement) => Some(placement),
             Carrier::Cell(_) | Carrier::Member(_) => None,
+        }
+    }
+
+    /// The member, when what a member bears carries the hook.
+    pub(crate) fn member(self) -> Option<CharacterId> {
+        match self {
+            Carrier::Member(member) => Some(member),
+            Carrier::Thing(..) | Carrier::Cell(_) => None,
         }
     }
 }
@@ -352,6 +361,7 @@ impl Host for Before<'_> {
                 object: bearer.map(|p| p.id.clone()),
                 hook: hook.id.clone(),
                 key: key.clone(),
+                member: carrier.member(),
             }),
             Some(HookEffect::Rewrite(Rewrite::Enter { level, x, y })) => {
                 let act = Act::Enter {

@@ -101,7 +101,7 @@ fn darts_hit_whoever_leads_and_the_loss_is_a_deed() {
     let fired = told
         .events
         .iter()
-        .position(|e| matches!(e, Event::HookFired { object: None, hook } if hook == "darts"));
+        .position(|e| matches!(e, Event::HookFired { object: None, hook, .. } if hook == "darts"));
     let hit = told
         .events
         .iter()

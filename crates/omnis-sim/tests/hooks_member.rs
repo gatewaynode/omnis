@@ -7,7 +7,7 @@ use crate::casting::{start, until_turn_of};
 use crate::common::{base_pack, draft, test_pack};
 use crate::ground::{open_chest, refused};
 use crate::hooks::{hooked, in_row};
-use crate::ledger::apply;
+use crate::ledger::{apply, enacted};
 use crate::objects::yard;
 use omnis_core::{CharacterId, Facing, ItemId};
 use omnis_data::{Data, EquipSlot, Skill, load_packs};
@@ -15,8 +15,8 @@ use omnis_sim::bus::{Subscriber, Topic};
 use omnis_sim::hooks::listening;
 use omnis_sim::hooks::{FeatureAt, HookOwner, HookRef, Source};
 use omnis_sim::{
-    Act, CombatCommand, Command, ItemCommand, PartyCommand, Pay, Rejection, Target, World,
-    cast_view,
+    Act, Bearer, CombatCommand, Command, DevCommand, Event, ItemCommand, PartyCommand, Pay,
+    Rejection, Target, World, cast_view,
 };
 use std::path::PathBuf;
 
@@ -62,12 +62,13 @@ fn worn(world: &World, data: &Data, slot: usize, at: EquipSlot) -> Option<String
     data.registry.items.name(*item).map(Into::into)
 }
 
-/// The refusal of a member's hook: it names no thing.
-fn hook(hook: &str, key: &str) -> Rejection {
+/// The refusal of a hook the member in `slot` bears: it names them and no thing.
+fn hook(world: &World, slot: usize, hook: &str, key: &str) -> Rejection {
     Rejection::Hook {
         object: None,
         hook: hook.into(),
         key: key.into(),
+        member: Some(id(world, slot)),
     }
 }
 
@@ -91,13 +92,13 @@ fn a_cursed_blade_will_not_come_off() {
     let off = unequip(&world, 0, EquipSlot::MainHand);
     assert_eq!(
         refused(&mut world, &data, off),
-        hook("grasp", "hooked:text:grasp")
+        hook(&world, 0, "grasp", "hooked:text:grasp")
     );
     // Another weapon does not push it out of the hand.
     let other = equip(&world, 0, SWORD);
     assert_eq!(
         refused(&mut world, &data, other),
-        hook("grasp", "hooked:text:grasp")
+        hook(&world, 0, "grasp", "hooked:text:grasp")
     );
     assert_eq!(
         worn(&world, &data, 0, EquipSlot::MainHand).as_deref(),
@@ -136,7 +137,7 @@ fn an_unworn_cursed_blade_is_only_a_blade() {
 fn the_last_of_a_worn_cursed_item_leaves_the_kit_no_way() {
     let data = hooked();
     let mut world = cursed(&data);
-    let grasp = hook("grasp", "hooked:text:grasp");
+    let grasp = hook(&world, 0, "grasp", "hooked:text:grasp");
     let (giver, receiver) = (id(&world, 0), id(&world, 1));
     let give = |count| {
         Command::Item(ItemCommand::Give {
@@ -205,7 +206,7 @@ fn a_worn_cursed_item_goes_into_no_chest() {
     assert_eq!(id(&world, 0), CharacterId(0));
     assert_eq!(
         refused(&mut world, &data, put(BLADE)),
-        hook("grasp", "hooked:text:grasp")
+        hook(&world, 0, "grasp", "hooked:text:grasp")
     );
     apply(&mut world, &data, put(DAGGER)).expect("the chest is open and the dagger is free");
 }
@@ -222,7 +223,7 @@ fn a_putting_on_is_asked_while_its_requirement_holds() {
     crate::hooks::press(&mut world, &data, 1);
     assert_eq!(
         refused(&mut world, &data, raise),
-        hook("proud", "hooked:text:proud")
+        hook(&world, 0, "proud", "hooked:text:proud")
     );
     assert_eq!(worn(&world, &data, 0, EquipSlot::OffHand), None);
     // The shield's hook is about the shield: another thing is put on.
@@ -239,7 +240,7 @@ fn a_condition_s_hook_binds_its_bearer_and_no_other() {
     let off = unequip(&world, 0, EquipSlot::Body);
     assert_eq!(
         refused(&mut world, &data, off.clone()),
-        hook("held", "hooked:text:bound")
+        hook(&world, 0, "held", "hooked:text:bound")
     );
     let other = unequip(&world, 1, EquipSlot::Body);
     apply(&mut world, &data, other).expect("the other is not bound");
@@ -261,7 +262,7 @@ fn a_gag_stops_its_wearer_s_spells_on_the_road_and_in_a_fight() {
     let data = hooked();
     let mut world = in_row(&data, 6, 0, Facing::East);
     let wizard = id(&world, WIZARD);
-    let gagged = hook("gagged", "hooked:text:gagged");
+    let gagged = hook(&world, WIZARD, "gagged", "hooked:text:gagged");
     let rows = |world: &World, of: CharacterId, refusal: Option<&Rejection>| {
         let rows = cast_view(world, &data);
         let own: Vec<_> = rows.iter().filter(|r| r.caster == of).collect();
@@ -331,13 +332,13 @@ fn a_feature_s_hook_is_its_bearer_s() {
     };
     assert_eq!(
         refused(&mut world, &data, light),
-        hook("mute", "hooked:text:voiceless")
+        hook(&world, odd, "mute", "hooked:text:voiceless")
     );
     carry(&mut world, &data, odd, DAGGER, 1);
     let take_up = equip(&world, odd, DAGGER);
     assert_eq!(
         refused(&mut world, &data, take_up),
-        hook("oath", "hooked:text:sworn")
+        hook(&world, odd, "oath", "hooked:text:sworn")
     );
     // The first member has neither the race nor the background.
     carry(&mut world, &data, 0, DAGGER, 1);
@@ -367,7 +368,7 @@ fn a_class_feature_s_hook_is_heard_from_its_level() {
     world.party.members[odd].level = 2;
     assert_eq!(
         refused(&mut world, &data, off),
-        hook("penance", "hooked:text:penance")
+        hook(&world, odd, "penance", "hooked:text:penance")
     );
 }
 
@@ -391,21 +392,18 @@ fn a_member_s_hooks_are_heard_in_order_on_their_own_topic() {
     m.conditions.push(bound);
     let (race, class, background) = (m.race, m.class, m.background);
     let map = world.position.map;
-    let heard = |owner| {
-        Subscriber::Hook(HookRef {
-            map,
-            owner,
-            index: 0,
-        })
+    // Every hook of an owner, in its own order.
+    let heard = |owner, count: u8| {
+        (0..count).map(move |index| Subscriber::Hook(HookRef { map, owner, index }))
     };
-    let feature = |at| heard(HookOwner::Feature(member, at));
-    let mut expected = vec![
-        heard(HookOwner::Item(member, blade)),
-        heard(HookOwner::Item(member, gag)),
-        heard(HookOwner::Condition(member, bound)),
-        feature(FeatureAt::Race(race, 1)),
-        feature(FeatureAt::Background(background)),
-    ];
+    let feature = |at, count| heard(HookOwner::Feature(member, at), count);
+    let mut expected: Vec<Subscriber> = heard(HookOwner::Item(member, blade), 2)
+        .chain(heard(HookOwner::Item(member, gag), 2))
+        .chain(heard(HookOwner::Condition(member, bound), 2))
+        .chain(feature(FeatureAt::Race(race, 1), 2))
+        .chain(feature(FeatureAt::Background(background), 1))
+        .chain(feature(FeatureAt::Class(class, 0), 3))
+        .collect();
     let topic = Topic::Member(member);
     let on = |world: &World, of: CharacterId| {
         let topic = Topic::Member(of);
@@ -424,7 +422,7 @@ fn a_member_s_hooks_are_heard_in_order_on_their_own_topic() {
     };
     let source = Source::of(&raise, &topic);
     let mut with_shield = expected.clone();
-    with_shield.insert(2, heard(HookOwner::Item(member, shield)));
+    with_shield.splice(4..4, heard(HookOwner::Item(member, shield), 1));
     assert_eq!(listening(&world, &data, &topic, &source), with_shield);
     // What is worn already, or upon the member already, is heard once.
     let off = Act::Unequipped {
@@ -445,11 +443,361 @@ fn a_member_s_hooks_are_heard_in_order_on_their_own_topic() {
     let first = Topic::Member(id(&world, 0));
     assert_eq!(
         listening(&world, &data, &first, &Source::of(&ending, &first)),
-        vec![heard(HookOwner::Condition(id(&world, 0), bound))]
+        heard(HookOwner::Condition(id(&world, 0), bound), 2).collect::<Vec<_>>()
     );
     // The class's second row is heard from the second level; another member hears none of it.
     world.party.members[odd].level = 2;
-    expected.push(feature(FeatureAt::Class(class, 1)));
+    expected.extend(feature(FeatureAt::Class(class, 1), 1));
     assert_eq!(on(&world, member), expected);
     assert_eq!(on(&world, id(&world, 0)), vec![]);
+}
+
+// What a member bears answers what is done (step 7.3).
+
+const SHIRT: &str = "hooked:item:hair_shirt";
+const WARDED: &str = "hooked:condition:warded";
+const POTION: &str = "base:item:potion_of_healing";
+
+/// The hooks of a command that fired and what they said, in order, each with its member.
+fn story(events: &[Event]) -> Vec<String> {
+    let of = |member: &Option<CharacterId>| member.map_or(-1, |m| i64::from(m.0));
+    events
+        .iter()
+        .filter_map(|e| match e {
+            Event::HookFired {
+                object: None,
+                hook,
+                member,
+            } => Some(format!("{} fired {hook}", of(member))),
+            Event::HookMessage { hook, key, member } => {
+                Some(format!("{} {hook} says {key}", of(member)))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+fn condition(data: &Data, id: &str) -> omnis_core::ConditionId {
+    data.registry.conditions.get(id).expect(id)
+}
+
+#[test]
+fn a_blade_hums_once_for_each_member_who_takes_it_up() {
+    let data = hooked();
+    let mut world = in_row(&data, 2, 0, Facing::East);
+    carry(&mut world, &data, 0, BLADE, 1);
+    assert!(
+        !omnis_data::ron_io::to_compact(&world.party.members[0])
+            .expect("writes")
+            .contains("hooked"),
+        "a member no hook has marked saves no word of marks"
+    );
+    let wield = equip(&world, 0, BLADE);
+    let told = enacted(&mut world, &data, wield.clone()).expect("taken up");
+    assert_eq!(
+        story(&told.events),
+        ["0 fired hum", "0 hum says hooked:text:hum"]
+    );
+    let member = id(&world, 0);
+    let hooked = told.deeds.iter().filter(|d| {
+        d.act
+            == Act::Hooked {
+                bearer: Bearer::Member { member },
+                hook: "hum".into(),
+            }
+    });
+    assert_eq!(hooked.count(), 1);
+    let marks: Vec<&String> = world.party.members[0].hooked.iter().collect();
+    assert_eq!(marks, ["item:hooked:item:grasping_blade/hum"]);
+    crate::ground::round_trip(&world, &data);
+    // Taken up again it says nothing: the mark is the member's for good.
+    let told = enacted(&mut world, &data, wield).expect("in the hand already");
+    assert_eq!(story(&told.events), Vec::<String>::new());
+    // Another member's first time is their own.
+    carry(&mut world, &data, 1, BLADE, 1);
+    let other = equip(&world, 1, BLADE);
+    let events = apply(&mut world, &data, other).expect("taken up");
+    assert_eq!(
+        story(&events),
+        ["1 fired hum", "1 hum says hooked:text:hum"]
+    );
+    assert!(world.party.members[1].hooked.len() == 1);
+}
+
+#[test]
+fn an_item_hears_its_own_taking_off() {
+    let data = hooked();
+    let mut world = in_row(&data, 2, 0, Facing::East);
+    carry(&mut world, &data, 0, GAG, 1);
+    let don = equip(&world, 0, GAG);
+    assert_eq!(
+        story(&apply(&mut world, &data, don).expect("worn")),
+        Vec::<String>::new()
+    );
+    let doff = unequip(&world, 0, EquipSlot::Body);
+    let events = apply(&mut world, &data, doff).expect("the gag is no curse");
+    assert_eq!(
+        story(&events),
+        ["0 fired breath", "0 breath says hooked:text:breath"]
+    );
+    // The other member's armor comes off in silence.
+    let doff = unequip(&world, 1, EquipSlot::Body);
+    assert_eq!(
+        story(&apply(&mut world, &data, doff).expect("off")),
+        Vec::<String>::new()
+    );
+}
+
+#[test]
+fn a_hook_s_harm_lands_on_its_bearer_and_the_hurt_is_heard() {
+    let data = hooked();
+    let mut world = in_row(&data, 1, 0, Facing::East);
+    let odd = create(
+        &mut world,
+        &data,
+        "base:race:human",
+        "base:class:fighter",
+        "hooked:background:marked",
+    );
+    carry(&mut world, &data, odd, SHIRT, 1);
+    let (hp, other, gold) = (
+        world.party.members[odd].hp,
+        world.party.members[0].hp,
+        world.party.gold,
+    );
+    let don = equip(&world, odd, SHIRT);
+    let told = enacted(&mut world, &data, don).expect("worn");
+    // The shirt pricks its wearer alone, and the wearer's mark answers the hurt, one deeper.
+    assert_eq!(
+        story(&told.events),
+        [
+            "1 fired prick",
+            "1 prick says hooked:text:prick",
+            "1 fired mark",
+            "1 mark says hooked:text:marked"
+        ]
+    );
+    assert_eq!(world.party.members[odd].hp, hp - 2);
+    assert_eq!(world.party.members[0].hp, other);
+    assert_ne!(world.party.gold, gold, "the mark's coin");
+    let marks: Vec<&String> = world.party.members[odd].hooked.iter().collect();
+    assert_eq!(marks, ["background:hooked:background:marked/mark"]);
+    let member = id(&world, odd);
+    assert!(told.deeds.iter().any(|d| d.act
+        == Act::Hurt {
+            member,
+            amount: 2,
+            hp: hp - 2
+        }));
+    // The first member has no mark: the same shirt only pricks.
+    carry(&mut world, &data, 0, SHIRT, 1);
+    let don = equip(&world, 0, SHIRT);
+    let events = apply(&mut world, &data, don).expect("worn");
+    assert_eq!(
+        story(&events),
+        ["0 fired prick", "0 prick says hooked:text:prick"]
+    );
+}
+
+/// The healed events of a command, as `(member, amount)`.
+fn healed(events: &[Event]) -> Vec<(u32, i64)> {
+    events
+        .iter()
+        .filter_map(|e| match e {
+            Event::Healed { target, amount, .. } => Some((target.0, *amount)),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_ward_answers_its_bearer_s_healing_once_and_ends() {
+    let data = hooked();
+    let mut world = in_row(&data, 2, 0, Facing::East);
+    let warded = condition(&data, WARDED);
+    for member in &mut world.party.members {
+        member.hp_max = 100;
+        member.hp = 10;
+    }
+    world.party.members[0].conditions.push(warded);
+    for slot in [0, 1] {
+        carry(&mut world, &data, slot, POTION, 2);
+    }
+    let drink = |world: &World, slot: usize| {
+        Command::Item(ItemCommand::Use {
+            member: id(world, slot),
+            item: POTION.into(),
+            receiver: None,
+        })
+    };
+    let first = drink(&world, 0);
+    let object = omnis_core::StreamName::new("object");
+    let dice = world.rngs.get(&object).copied();
+    let events = apply(&mut world, &data, first).expect("drunk");
+    assert_ne!(
+        world.rngs.get(&object).copied(),
+        dice,
+        "the ward's dice are kept"
+    );
+    assert_eq!(
+        story(&events),
+        ["0 fired ward", "0 ward says hooked:text:ward"]
+    );
+    let got = healed(&events);
+    assert_eq!(
+        (got.len(), got[1]),
+        (2, (0, 2)),
+        "the potion's, then the ward's two"
+    );
+    assert_eq!(i64::from(world.party.members[0].hp), 10 + got[0].1 + 2);
+    assert!(!world.party.members[0].conditions.contains(&warded));
+    // The ward is gone: the next draught is only a draught. The other member never had one.
+    for slot in [0, 1] {
+        let next = drink(&world, slot);
+        let events = apply(&mut world, &data, next).expect("drunk");
+        assert_eq!((story(&events), healed(&events).len()), (vec![], 1));
+    }
+}
+
+#[test]
+fn a_ward_answers_in_a_fight() {
+    let data = hooked();
+    let mut world = in_row(&data, 6, 0, Facing::East);
+    let warded = condition(&data, WARDED);
+    for member in &mut world.party.members {
+        (member.hp, member.hp_max) = (400, 500);
+    }
+    world.party.members[0].conditions.push(warded);
+    start(&mut world, &data, &[("goblin", 2)]);
+    assert!(until_turn_of(&mut world, &data, 1), "the cleric's turn");
+    let cure = Command::Combat(CombatCommand::Cast {
+        spell: "base:spell:cure_wounds".into(),
+        target: Target::Member(id(&world, 0)),
+        pay: Pay::Action,
+    });
+    let events = apply(&mut world, &data, cure).expect("cast");
+    assert_eq!(
+        story(&events),
+        ["0 fired ward", "0 ward says hooked:text:ward"]
+    );
+    assert!(!world.party.members[0].conditions.contains(&warded));
+}
+
+fn dev(world: &mut World, data: &Data, command: DevCommand) -> Vec<String> {
+    story(&apply(world, data, Command::Dev(command)).expect("a dev edit"))
+}
+
+#[test]
+fn a_condition_hears_its_own_coming_and_a_feature_every_fall_and_rising() {
+    let data = hooked();
+    let mut world = in_row(&data, 1, 0, Facing::East);
+    let odd = create(
+        &mut world,
+        &data,
+        "base:race:human",
+        "hooked:class:penitent",
+        "base:background:acolyte",
+    );
+    let member = id(&world, odd);
+    let bind = |applied| DevCommand::SetCondition {
+        member,
+        condition: BOUND.into(),
+        applied,
+    };
+    // Cords already on say nothing of another condition's coming: their hook is about them.
+    let bound = condition(&data, BOUND);
+    world.party.members[odd].conditions.push(bound);
+    let poison = DevCommand::SetCondition {
+        member,
+        condition: "base:condition:poisoned".into(),
+        applied: true,
+    };
+    assert_eq!(dev(&mut world, &data, poison), Vec::<String>::new());
+    world.party.members[odd].conditions.clear();
+    // The cords say so as they come, once for this member.
+    assert_eq!(
+        dev(&mut world, &data, bind(true)),
+        ["1 fired binds", "1 binds says hooked:text:binds"]
+    );
+    // Down while bound: the fall is heard. `unconscious` coming is not the cords' coming, and
+    // is no ending.
+    let hp = |hp| DevCommand::SetHp { member, hp };
+    assert_eq!(
+        dev(&mut world, &data, hp(0)),
+        ["1 fired fell", "1 fell says hooked:text:fell"]
+    );
+    // Up: the rising, and `unconscious` ending.
+    let mut rose = dev(&mut world, &data, hp(3));
+    rose.sort();
+    assert_eq!(
+        rose,
+        [
+            "1 fired freed",
+            "1 fired rose",
+            "1 freed says hooked:text:freed",
+            "1 rose says hooked:text:rose"
+        ]
+    );
+    // The cords' going is the penitent's to remark on; their second coming says nothing.
+    assert_eq!(
+        dev(&mut world, &data, bind(false)),
+        ["1 fired freed", "1 freed says hooked:text:freed"]
+    );
+    assert_eq!(dev(&mut world, &data, bind(true)), Vec::<String>::new());
+    let marks: Vec<&String> = world.party.members[odd].hooked.iter().collect();
+    assert_eq!(
+        marks,
+        [
+            "class:hooked:class:penitent#0/fell",
+            "condition:hooked:condition:bound/binds"
+        ]
+    );
+    // The first member is no penitent.
+    let first = id(&world, 0);
+    let fall = DevCommand::SetHp {
+        member: first,
+        hp: 0,
+    };
+    assert_eq!(dev(&mut world, &data, fall), Vec::<String>::new());
+}
+
+#[test]
+fn the_dead_hear_nothing() {
+    let data = hooked();
+    let mut world = in_row(&data, 1, 0, Facing::East);
+    carry(&mut world, &data, 0, GAG, 1);
+    let don = equip(&world, 0, GAG);
+    apply(&mut world, &data, don).expect("worn");
+    let topic = Topic::Member(id(&world, 0));
+    let heard = |world: &World| listening(world, &data, &topic, &Source::at(&topic)).len();
+    assert_eq!(heard(&world), 2, "the gag's two hooks");
+    let dead = condition(&data, "base:condition:dead");
+    world.party.members[0].conditions.push(dead);
+    assert_eq!(heard(&world), 0);
+}
+
+#[test]
+fn a_race_s_feature_answers_once_by_its_row() {
+    let data = hooked();
+    let mut world = in_row(&data, 1, 0, Facing::East);
+    let odd = create(
+        &mut world,
+        &data,
+        "hooked:race:voiceless",
+        "base:class:fighter",
+        "base:background:acolyte",
+    );
+    world.party.members[odd].hp = 1;
+    let drink = Command::Item(ItemCommand::Use {
+        member: id(&world, odd),
+        item: POTION.into(),
+        receiver: None,
+    });
+    let events = apply(&mut world, &data, drink).expect("the acolyte's potion");
+    assert_eq!(
+        story(&events),
+        ["1 fired sigh", "1 sigh says hooked:text:sigh"]
+    );
+    let marks: Vec<&String> = world.party.members[odd].hooked.iter().collect();
+    assert_eq!(marks, ["race:hooked:race:voiceless#1/sigh"]);
 }
