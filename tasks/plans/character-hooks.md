@@ -31,7 +31,10 @@ The owner's answers (2026-12-03), not to be re-asked:
   - `HookEffect::Heal { dice, whom }` and `HookEffect::Condition { id, set, whom }`, for every
     owner (a fountain, a cursing plate), so the kinds stay one.
   - A bearer's hook: no `when_state`, no `SetState`, `Remove`, `Raise`, `Rewrite`; `Before`
-    only on `Equip`, `Unequip`, `Cast`, with one `Refuse`; `once` on during and after.
+    only on `Equip`, `Unequip`, `Cast`, with one `Refuse`; `once` on after.
+    As built (7.1): before or after only, not during (for a member's deed the two would not
+    differ; it can be opened later); no `GiveItem` (as a cell's, it has no thing to give
+    from); an item with hooks must have a slot.
 - `hooks: Vec<Hook>` (defaulted, left out when empty) on `Item`, `Condition`, `Feature`,
   `ClassFeature`; `MAX_HOOKS_PER_BEARER` 4.
 - Cross-file checks beside `check_objects` in `content.rs`: items, conditions, text keys, and

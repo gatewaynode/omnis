@@ -1,0 +1,5 @@
+// Gear is carried, never worn, and a worn item's hooks hear only while it is worn.
+(
+    schema: 1, id: "badb:item:charm", name: "badb:text:name", kind: Gear,
+    hooks: [(id: "luck", on: Hurt, phase: After, then: [Message("badb:text:said")])],
+)

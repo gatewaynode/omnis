@@ -1537,9 +1537,16 @@ the documentation alone.
         cast's before-ask is included.
     - [x] 7.0 `omnis-sim/src/event.rs` split (it was 1070 lines): the parts events are made of
           in `event/parts.rs`, re-exported; the list of events 868 lines. No behaviour changed.
-    - [ ] 7.1 Data: `HookOn`'s member kinds, `Whom::Bearer`, `HookEffect::Heal` and
+    - [x] 7.1 Data: `HookOn`'s member kinds, `Whom::Bearer`, `HookEffect::Heal` and
           `Condition`, `Owner::Bearer`, `hooks` on `Item`, `Condition`, `Feature`,
           `ClassFeature`, the cross-file checks, the bad pack `bad-bearer-hooks`.
+      Done 2026-12-03: `hook.rs` (`HookOn::of_member`, `asked`; `Owner::Bearer`; the checks split
+      into `answering` and `effect_problems`), `hook/bearer.rs` (shape and cross-file checks),
+      `MAX_HOOKS_PER_BEARER` 4, bad pack `bad-bearer-hooks`; 30 mutants killed. Narrower than the
+      plan, said to the owner: a bearer's hook is before or after, not during (nothing differs
+      for a member's deed), and gives no item (as a cell's: it has no thing to give from); an
+      item with hooks needs a slot. Until 7.3 the engine does nothing with `Heal`, `Condition`
+      and `Whom::Bearer`, and nothing hears a bearer's hooks.
     - [ ] 7.2 Engine, asking: `HookOwner::Item`/`Condition`/`Feature`, `listening` with the
           world, the asks at unequip, equip (and the displaced item), the last of a worn item
           leaving a kit (give, stow, drop, put-in, sale), the cast on the road and in a fight.

@@ -1,0 +1,9 @@
+// A class feature: a bearer has no thing.
+(
+    schema: 1, id: "badb:class:oath", name: "badb:text:name", hit_die: 8, saving_throws: (Strength, Constitution),
+    skills: (choose: 1, from: [Athletics]),
+    features: [(level: 1, name: "badb:text:name", hooks: [
+        (id: "shut", on: Cast, phase: Before, then: [SetState("shut")]),
+        (id: "called", on: Cast, phase: After, then: [Message("badb:text:uncalled")]),
+    ])],
+)

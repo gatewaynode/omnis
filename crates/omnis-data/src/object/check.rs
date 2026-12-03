@@ -2,9 +2,11 @@
 //! text keys and the world flags, which are interned here (objects are their first source).
 
 use super::{Effect, ObjectKind, Requirement};
+use crate::condition::Condition;
 use crate::content::Files;
 use crate::error::DataError;
 use crate::hook::HookEffect;
+use crate::hook::bearer::undefined_condition;
 use crate::item::Item;
 use crate::loader::Data;
 use crate::manifest::is_content_id;
@@ -17,6 +19,7 @@ pub const OBJECT_RULE_INPUTS: [&str; 2] = ["party_level", "party_size"];
 pub(crate) fn check_objects(
     objects: &Files<ObjectKind>,
     items: &Files<Item>,
+    conditions: &Files<Condition>,
     data: &mut Data,
     errors: &mut Vec<DataError>,
 ) {
@@ -40,8 +43,15 @@ pub(crate) fn check_objects(
             for requirement in &hook.requires {
                 check_requirement(requirement, &has_item, &data.rules, &mut error);
             }
-            for effect in hook.then.iter().filter_map(HookEffect::as_object) {
-                check_effect(&effect, &has_item, &mut error);
+            for effect in &hook.then {
+                if let Some(effect) = effect.as_object() {
+                    check_effect(&effect, &has_item, &mut error);
+                }
+                if let HookEffect::Condition { id, .. } = effect
+                    && !conditions.contains_key(id)
+                {
+                    error(format!("hook '{}': {}", hook.id, undefined_condition(id)));
+                }
             }
         }
     }

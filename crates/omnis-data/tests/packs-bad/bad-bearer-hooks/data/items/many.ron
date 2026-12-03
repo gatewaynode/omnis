@@ -1,0 +1,11 @@
+// More hooks than a bearer holds.
+(
+    schema: 1, id: "badb:item:many", name: "badb:text:name", kind: Weapon(kind: Martial, damage: (count: 1, sides: 6, modifier: 0), damage_type: Slashing),
+    hooks: [
+        (id: "a", on: Equip, phase: After, then: [Message("badb:text:said")]),
+        (id: "b", on: Equip, phase: After, then: [Message("badb:text:said")]),
+        (id: "c", on: Equip, phase: After, then: [Message("badb:text:said")]),
+        (id: "d", on: Equip, phase: After, then: [Message("badb:text:said")]),
+        (id: "e", on: Equip, phase: After, then: [Message("badb:text:said")]),
+    ],
+)

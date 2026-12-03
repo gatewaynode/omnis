@@ -416,6 +416,9 @@ fn hook_refs(hook: &Hook, map: &Grid<'_>, lookup: &Lookup<'_>, error: &mut impl 
                     "flag '{name}' is not declared (data/flags) nor named by a kind"
                 ));
             }
+            HookEffect::Condition { id, .. } if registry.conditions.get(id).is_none() => {
+                error(crate::hook::bearer::undefined_condition(id));
+            }
             HookEffect::Raise(Raise::SetState { thing, state }) => match kind_of(thing) {
                 None => error(format!("thing '{thing}' is not an object of this map")),
                 Some(kind) if !kind.states.contains_key(state) => {

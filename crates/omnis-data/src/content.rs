@@ -61,7 +61,9 @@ impl Content for Condition {
     fn id(&self) -> &str {
         &self.id
     }
-    fn validate(&self, _file: &Path, _errors: &mut Vec<DataError>) {}
+    fn validate(&self, file: &Path, errors: &mut Vec<DataError>) {
+        crate::hook::bearer::validate(&self.hooks, "", file, errors);
+    }
 }
 
 /// Files of one type keyed by content id, so later packs override earlier ones.
@@ -92,11 +94,12 @@ pub(crate) fn resolve_content(raw: RawContent, data: &mut Data, errors: &mut Vec
     check_monster_spells(&raw, errors);
     check_text_keys(&raw, data, errors);
     (data.rules, data.standings) = rules::merge(&raw.rules, &data.sources, errors);
+    check_component_threshold(&raw.spells, &data.rules, errors);
+    check_objects(&raw.objects, &raw.items, &raw.conditions, data, errors);
+    crate::hook::bearer::check(&raw, data, errors);
     data.rule_files = (raw.rules.into_iter())
         .map(|(id, (_, file))| (id, file))
         .collect();
-    check_component_threshold(&raw.spells, &data.rules, errors);
-    check_objects(&raw.objects, &raw.items, data, errors);
     data.races = intern(raw.races, &mut data.registry.races);
     data.classes = intern(raw.classes, &mut data.registry.classes);
     data.backgrounds = intern(raw.backgrounds, &mut data.registry.backgrounds);

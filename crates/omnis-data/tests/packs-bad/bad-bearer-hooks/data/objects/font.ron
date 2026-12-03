@@ -1,0 +1,11 @@
+// A thing borrowing what is a bearer's, and naming a condition no pack defines.
+(
+    schema: 1, id: "badb:object:font", name: "badb:text:name",
+    look: (shape: Post, width: 2, depth: 2, height: 4),
+    interactions: [(verb: Drink, effects: [Message("badb:text:said")])],
+    hooks: [
+        (id: "worn", on: Equip, phase: After, then: [Message("badb:text:said")]),
+        (id: "aimed", on: Use(Drink), phase: After, then: [Heal(dice: (count: 1, sides: 4, modifier: 0), whom: Bearer)]),
+        (id: "curse", on: Use(Drink), phase: After, then: [Condition(id: "badb:condition:nothing", set: true, whom: Everyone)]),
+    ],
+)

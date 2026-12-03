@@ -1,0 +1,7 @@
+// A race's feature: a bearer has no state.
+(
+    schema: 1, id: "badb:race:marked", name: "badb:text:name", ability_bonuses: {}, size: Medium, speed: 30, starting_age: 20,
+    features: [(name: "badb:text:name", hooks: [
+        (id: "mood", on: Hurt, phase: After, when_state: Some("angry"), then: [Message("badb:text:unheard")]),
+    ])],
+)

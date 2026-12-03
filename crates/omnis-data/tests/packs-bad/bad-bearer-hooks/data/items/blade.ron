@@ -1,0 +1,13 @@
+// A worn item: an id twice, a kind only a thing answers, and what its hooks name in other files.
+(
+    schema: 1, id: "badb:item:blade", name: "badb:text:name", kind: Weapon(kind: Martial, damage: (count: 1, sides: 6, modifier: 0), damage_type: Slashing),
+    hooks: [
+        (id: "dup", on: Equip, phase: After, then: [Message("badb:text:said")]),
+        (id: "dup", on: Unequip, phase: Before, then: [Refuse("badb:text:none")]),
+        (id: "steps", on: Enter, phase: After, then: [Message("badb:text:said")]),
+        (id: "refs", on: Hurt, phase: After,
+            requires: [Item(id: "badb:item:none"), Flag(name: "badb:flag:nowhere", min: 1), Rule(slot: "no.such.rule")],
+            then: [SetFlag(name: "not a flag", value: 1), SetFlag(name: "badb:flag:unsaid", value: 1),
+                Condition(id: "badb:condition:none", set: true, whom: Bearer)]),
+    ],
+)

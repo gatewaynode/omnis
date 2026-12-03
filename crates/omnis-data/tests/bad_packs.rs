@@ -534,3 +534,51 @@ fn every_hook_error_is_reported() {
         ],
     );
 }
+
+/// Character hooks, step 7.1: what an item, a condition and a feature may not declare, what
+/// their hooks name in other files, and what a thing or a cell may not borrow from a bearer.
+#[test]
+fn every_bearer_hook_error_is_reported() {
+    let [base, test] = common::test_packs();
+    let got = match load_packs(&[&base, &test, &common::bad_pack("bad-bearer-hooks")]) {
+        Ok(_) => panic!("bad-bearer-hooks loaded"),
+        Err(report) => report.messages(),
+    };
+    assert_same(
+        &got,
+        &[
+            // data/items
+            "hook 'dup' is declared twice",
+            "hook 'steps' is a bearer's and answers only what its member does or meets",
+            "hook 'dup': text key 'badb:text:none' is not defined in any language",
+            "hook 'refs': item 'badb:item:none' is not defined by any loaded pack",
+            "hook 'refs': flag 'badb:flag:nowhere' is not declared (data/flags) nor named by a kind",
+            "hook 'refs': rule 'no.such.rule' is not a rules slot",
+            "hook 'refs': flag 'not a flag' is not of the form pack:flag:name",
+            "hook 'refs': flag 'badb:flag:unsaid' is not declared (data/flags) nor named by a kind",
+            "hook 'refs': condition 'badb:condition:none' is not defined by any loaded pack",
+            "at most 4 hooks",
+            "has hooks and no slot: an item's hooks hear only while it is worn",
+            // data/conditions
+            "hook 'unheal' is before what has already happened: only Equip, Unequip and Cast are asked",
+            "hook 'with' is a bearer's and answers before or after, not during",
+            "hook 'elsewhere' heals with no dice",
+            "hook 'with': text key 'badb:text:gone' is not defined in any language",
+            // data/races, backgrounds, classes
+            "badb:text:name: hook 'mood' is a bearer's and has no state to be in",
+            "badb:text:name: hook 'afar' is a bearer's and cannot name another thing: it knows no map",
+            "hook 'afar': text key 'badb:text:lost' is not defined in any language",
+            "hook 'mood': text key 'badb:text:unheard' is not defined in any language",
+            "hook 'called': text key 'badb:text:uncalled' is not defined in any language",
+            "badb:text:name: hook 'shut' is before: it does one thing, Refuse",
+            "badb:text:name: hook 'shut' is a bearer's and has no thing to set a state",
+            // data/objects
+            "hook 'worn' answers what a member does or meets, which only an item, a condition or a feature may",
+            "hook 'aimed' aims at its bearer, and only an item's, a condition's or a feature's has one",
+            "hook 'curse': condition 'badb:condition:nothing' is not defined by any loaded pack",
+            // data/maps
+            "hook 'plate': condition 'badb:condition:void' is not defined by any loaded pack",
+            "hook 'self' aims at its bearer, and only an item's, a condition's or a feature's has one",
+        ],
+    );
+}

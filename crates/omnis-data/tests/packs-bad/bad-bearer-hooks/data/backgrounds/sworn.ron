@@ -1,0 +1,7 @@
+// A background's feature: a bearer knows no map.
+(
+    schema: 1, id: "badb:background:sworn", name: "badb:text:name", skills: [Insight], equipment: [],
+    feature: (name: "badb:text:name", hooks: [
+        (id: "afar", on: Up, phase: After, then: [Raise(SetState(thing: "gate", state: "open")), Message("badb:text:lost")]),
+    ]),
+)

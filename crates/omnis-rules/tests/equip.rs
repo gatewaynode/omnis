@@ -147,6 +147,7 @@ fn equipping_swaps_slots_and_refuses_the_impossible() {
             targeting: None,
             consumable: false,
             description: None,
+            hooks: Vec::new(),
             fragile: false,
             craft: None,
         },

@@ -18,6 +18,16 @@ pub struct Feature {
     /// What the rules do with it; `Text` is flavour only.
     #[serde(default)]
     pub effect: Effect,
+    /// What it does when something is done by or to the member who bears it (`hook.rs`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hooks: Vec<crate::hook::Hook>,
+}
+
+impl Feature {
+    /// Self-contained checks; every problem is pushed.
+    pub fn validate(&self, file: &Path, errors: &mut Vec<DataError>) {
+        crate::hook::bearer::validate(&self.hooks, &format!("{}: ", self.name), file, errors);
+    }
 }
 
 /// The mechanical effects a feature can carry in v1.
@@ -67,6 +77,9 @@ pub struct Race {
 impl Race {
     /// Self-contained checks; every problem is pushed.
     pub fn validate(&self, file: &Path, errors: &mut Vec<DataError>) {
+        for feature in &self.features {
+            feature.validate(file, errors);
+        }
         if self.speed == 0 || self.speed > 120 {
             errors.push(DataError::new(file, "speed must be 1..=120"));
         }
@@ -134,6 +147,9 @@ pub struct ClassFeature {
     /// Who it may be aimed at; absent, the member themself ([`ClassFeature::targeting`]).
     #[serde(default)]
     pub targeting: Option<Targeting>,
+    /// What it does when something is done by or to the member who bears it (`hook.rs`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hooks: Vec<crate::hook::Hook>,
 }
 
 impl ClassFeature {
@@ -146,6 +162,7 @@ impl ClassFeature {
 
     /// Self-contained checks; every problem is pushed.
     pub fn validate(&self, file: &Path, errors: &mut Vec<DataError>) {
+        crate::hook::bearer::validate(&self.hooks, &format!("{}: ", self.name), file, errors);
         if let Some(targeting) = self.targeting {
             targeting.validate(file, errors);
             if self.effect.is_none() || targeting != Targeting::OWN {
@@ -280,6 +297,7 @@ pub struct Background {
 impl Background {
     /// Self-contained checks; every problem is pushed.
     pub fn validate(&self, file: &Path, errors: &mut Vec<DataError>) {
+        self.feature.validate(file, errors);
         let mut seen = self.skills.clone();
         seen.sort();
         seen.dedup();
@@ -317,6 +335,7 @@ mod tests {
             cost: Cost::BonusAction,
             uses: None,
             targeting: None,
+            hooks: Vec::new(),
         };
         assert_eq!(wind.targeting(), Targeting::OWN);
         assert_eq!(problems(&wind), 0);

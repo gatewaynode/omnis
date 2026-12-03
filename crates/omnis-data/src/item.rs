@@ -128,6 +128,9 @@ pub struct Item {
     /// What it is to someone repairing a thing: a tool or supplies, and for which materials.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub craft: Option<Craft>,
+    /// What it does when something is done by or to the member who wears it (`hook.rs`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hooks: Vec<crate::hook::Hook>,
 }
 
 impl Item {
@@ -219,6 +222,13 @@ impl Item {
     /// Self-contained checks; every problem is pushed.
     pub fn validate(&self, file: &Path, errors: &mut Vec<DataError>) {
         self.validate_targeting(file, errors);
+        crate::hook::bearer::validate(&self.hooks, "", file, errors);
+        if !self.hooks.is_empty() && self.slot().is_none() {
+            errors.push(DataError::new(
+                file,
+                "has hooks and no slot: an item's hooks hear only while it is worn",
+            ));
+        }
         match &self.kind {
             ItemKind::Weapon { damage, .. } if damage.count == 0 || damage.sides == 0 => {
                 errors.push(DataError::new(file, "weapon damage needs dice"));
@@ -278,6 +288,7 @@ mod tests {
             description: None,
             fragile: false,
             craft: None,
+            hooks: Vec::new(),
         }
     }
 

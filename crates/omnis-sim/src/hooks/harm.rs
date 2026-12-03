@@ -60,6 +60,8 @@ pub(super) fn spring(
             .map(|(i, _)| i)
             .take(1)
             .collect(),
+        // Only a bearer's hook aims at its bearer (the loader), and a thing or a cell has none.
+        Whom::Bearer => Vec::new(),
     };
     if hit.is_empty() {
         return Ok(());

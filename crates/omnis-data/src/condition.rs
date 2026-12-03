@@ -33,4 +33,7 @@ pub struct Condition {
     /// Every damage type is resisted.
     #[serde(default)]
     pub resist_all: bool,
+    /// What it does when something is done by or to the member who bears it (`hook.rs`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hooks: Vec<crate::hook::Hook>,
 }

@@ -1,0 +1,7 @@
+(
+    schema: 1,
+    entries: {
+        "badb:text:name": "Name",
+        "badb:text:said": "Said.",
+    },
+)

@@ -1,0 +1,9 @@
+// A condition: before what cannot be asked, and during.
+(
+    schema: 1, id: "badb:condition:hexed", name: "badb:text:name", description: "badb:text:name",
+    hooks: [
+        (id: "unheal", on: Healed, phase: Before, then: [Refuse("badb:text:said")]),
+        (id: "with", on: Cast, phase: During, then: [Message("badb:text:gone")]),
+        (id: "elsewhere", on: Down, phase: After, then: [Heal(dice: (count: 0, sides: 4, modifier: 0), whom: Bearer)]),
+    ],
+)

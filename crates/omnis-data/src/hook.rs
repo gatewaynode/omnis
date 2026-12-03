@@ -39,15 +39,58 @@ pub enum HookOn {
     Enter,
     /// A door of its cell opened or shut.
     Door,
+    /// Its bearer putting an item in a slot (an item's own hook: that item).
+    Equip,
+    /// Its bearer's worn item leaving its slot by their will (an item's own hook: that item).
+    Unequip,
+    /// Its bearer casting a spell.
+    Cast,
+    /// Its bearer healed.
+    Healed,
+    /// Its bearer hurt.
+    Hurt,
+    /// A condition put on its bearer, or ended (a condition's own hook: that condition).
+    Condition {
+        /// Put on, or ended.
+        set: bool,
+    },
+    /// Its bearer falling to 0 hit points.
+    Down,
+    /// Its bearer back on their feet.
+    Up,
 }
 
-/// Whom a trap hits.
+impl HookOn {
+    /// Whether it is something of a member, which only what a member bears may answer.
+    #[must_use]
+    pub fn of_member(self) -> bool {
+        !matches!(self, HookOn::Use(_) | HookOn::Enter | HookOn::Door)
+    }
+
+    /// Whether a before-hook is asked of it: the rest have happened by the time they are heard.
+    #[must_use]
+    pub fn asked(self) -> bool {
+        matches!(
+            self,
+            HookOn::Use(_)
+                | HookOn::Enter
+                | HookOn::Door
+                | HookOn::Equip
+                | HookOn::Unequip
+                | HookOn::Cast
+        )
+    }
+}
+
+/// Whom a hook's harm, healing or condition lands on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum Whom {
     /// Every member.
     Everyone,
     /// The first in the marching order who can act.
     Front,
+    /// The member who bears the hook. A bearer's hook only.
+    Bearer,
 }
 
 /// What a passed save does to a trap's damage.
@@ -152,6 +195,22 @@ pub enum HookEffect {
         /// What a passed save does.
         on_save: Saved,
     },
+    /// Heal members of the party.
+    Heal {
+        /// The healing rolled, once for all who are healed.
+        dice: Dice,
+        /// Whom it heals.
+        whom: Whom,
+    },
+    /// Put a condition on members of the party, or end it.
+    Condition {
+        /// `pack:condition:name`.
+        id: String,
+        /// Put on, or ended.
+        set: bool,
+        /// On whom.
+        whom: Whom,
+    },
 }
 
 impl HookEffect {
@@ -174,8 +233,21 @@ impl HookEffect {
             HookEffect::Refuse(_)
             | HookEffect::Rewrite(_)
             | HookEffect::Raise(_)
-            | HookEffect::Harm { .. } => return None,
+            | HookEffect::Harm { .. }
+            | HookEffect::Heal { .. }
+            | HookEffect::Condition { .. } => return None,
         })
+    }
+
+    /// Whom it lands on, when it is aimed.
+    #[must_use]
+    pub fn whom(&self) -> Option<Whom> {
+        match self {
+            HookEffect::Harm { whom, .. }
+            | HookEffect::Heal { whom, .. }
+            | HookEffect::Condition { whom, .. } => Some(*whom),
+            _ => None,
+        }
     }
 
     /// The text key it shows, when it shows one.
@@ -219,6 +291,26 @@ pub enum Owner<'a> {
     Placement(&'a BTreeMap<String, StateDef>),
     /// A bare cell of a map.
     Cell,
+    /// What a member bears: a worn item, a condition, a feature.
+    Bearer,
+}
+
+impl<'a> Owner<'a> {
+    /// The states its thing may be in, when it has a thing.
+    fn states(self) -> Option<&'a BTreeMap<String, StateDef>> {
+        match self {
+            Owner::Kind(states) | Owner::Placement(states) => Some(states),
+            Owner::Cell | Owner::Bearer => None,
+        }
+    }
+
+    /// Whose the hook is, where it has no thing.
+    fn whose(self) -> &'static str {
+        match self {
+            Owner::Bearer => "a bearer's",
+            _ => "a cell's",
+        }
+    }
 }
 
 impl Hook {
@@ -257,23 +349,41 @@ impl Hook {
                     .to_owned(),
             );
         }
-        let before = self.phase == Phase::Before;
-        if before {
+        self.answering(owner, &mut error);
+        for effect in &self.then {
+            self.effect_problems(effect, owner, &mut error);
+        }
+        problems
+    }
+
+    /// What is wrong with what the hook answers and when, for its `owner`.
+    fn answering(&self, owner: Owner<'_>, error: &mut impl FnMut(String)) {
+        let borne = matches!(owner, Owner::Bearer);
+        if self.phase == Phase::Before {
             if self.once {
                 error("is before and cannot be once: a before-hook leaves no trace".to_owned());
             }
-            let answers =
-                |e: &HookEffect| matches!(e, HookEffect::Refuse(_) | HookEffect::Rewrite(_));
+            if !self.on.asked() {
+                error(
+                    "is before what has already happened: only Equip, Unequip and Cast are asked"
+                        .to_owned(),
+                );
+            }
+            let answers = |e: &HookEffect| match e {
+                HookEffect::Refuse(_) => true,
+                HookEffect::Rewrite(_) => !borne,
+                _ => false,
+            };
             if self.then.len() != 1 || !self.then.iter().all(answers) {
-                error("is before: it does one thing, Refuse or Rewrite".to_owned());
+                let may = if borne { "Refuse" } else { "Refuse or Rewrite" };
+                error(format!("is before: it does one thing, {may}"));
             }
         }
-        let states = match owner {
-            Owner::Kind(states) | Owner::Placement(states) => Some(states),
-            Owner::Cell => None,
-        };
-        match (&self.when_state, states) {
-            (Some(_), None) => error("is a cell's and has no state to be in".to_owned()),
+        if borne && self.phase == Phase::During {
+            error("is a bearer's and answers before or after, not during".to_owned());
+        }
+        match (&self.when_state, owner.states()) {
+            (Some(_), None) => error(format!("is {} and has no state to be in", owner.whose())),
             (Some(state), Some(states)) if !states.contains_key(state) => {
                 error(format!(
                     "answers in state '{state}', which the kind does not have"
@@ -281,53 +391,80 @@ impl Hook {
             }
             _ => {}
         }
-        if matches!(self.on, HookOn::Use(_)) && states.is_none() {
+        if matches!(self.on, HookOn::Use(_)) && matches!(owner, Owner::Cell) {
             error("is a cell's and cannot answer a use: a cell is not used".to_owned());
         }
-        for effect in &self.then {
-            match effect {
-                HookEffect::Refuse(_) | HookEffect::Rewrite(_) if !before => {
-                    error("refuses or rewrites, which only a before-hook may".to_owned());
-                }
-                HookEffect::Rewrite(Rewrite::Enter { .. }) if self.on != HookOn::Enter => {
-                    error("rewrites an entering it does not answer".to_owned());
-                }
-                HookEffect::Raise(_) if matches!(owner, Owner::Kind(_)) => {
-                    error(
-                        "is a kind's and cannot name another thing: put it on a placement"
-                            .to_owned(),
-                    );
-                }
-                HookEffect::SetState(_) | HookEffect::Remove | HookEffect::GiveItem { .. }
-                    if states.is_none() =>
-                {
-                    let what = match effect {
-                        HookEffect::SetState(_) => "set a state",
-                        HookEffect::Remove => "remove",
-                        _ => "give an item from",
-                    };
-                    error(format!("is a cell's and has no thing to {what}"));
-                }
-                HookEffect::SetState(state) if states.is_some_and(|s| !s.contains_key(state)) => {
-                    error(format!(
-                        "sets state '{state}', which the kind does not have"
-                    ));
-                }
-                HookEffect::GiveItem { count: 0, .. } => {
-                    error("gives an item count of 0".to_owned());
-                }
-                HookEffect::Harm { dice, save, .. } => {
-                    if dice.count == 0 || dice.sides == 0 {
-                        error("harms with no dice".to_owned());
-                    }
-                    if save.is_some_and(|(_, dc)| !(1..=MAX_CHECK_DC).contains(&dc)) {
-                        error(format!("save dc must be 1..={MAX_CHECK_DC}"));
-                    }
-                }
-                _ => {}
-            }
+        if borne && !self.on.of_member() {
+            error("is a bearer's and answers only what its member does or meets".to_owned());
         }
-        problems
+        if !borne && self.on.of_member() {
+            error(
+                "answers what a member does or meets, which only an item, a condition or a feature may"
+                    .to_owned(),
+            );
+        }
+    }
+
+    /// What is wrong with one thing the hook does, for its `owner`.
+    fn effect_problems(
+        &self,
+        effect: &HookEffect,
+        owner: Owner<'_>,
+        error: &mut impl FnMut(String),
+    ) {
+        let states = owner.states();
+        match effect {
+            HookEffect::Refuse(_) | HookEffect::Rewrite(_) if self.phase != Phase::Before => {
+                error("refuses or rewrites, which only a before-hook may".to_owned());
+            }
+            HookEffect::Rewrite(Rewrite::Enter { .. }) if self.on != HookOn::Enter => {
+                error("rewrites an entering it does not answer".to_owned());
+            }
+            HookEffect::Raise(_) if matches!(owner, Owner::Kind(_)) => {
+                error(
+                    "is a kind's and cannot name another thing: put it on a placement".to_owned(),
+                );
+            }
+            HookEffect::Raise(_) if matches!(owner, Owner::Bearer) => {
+                error("is a bearer's and cannot name another thing: it knows no map".to_owned());
+            }
+            HookEffect::SetState(_) | HookEffect::Remove | HookEffect::GiveItem { .. }
+                if states.is_none() =>
+            {
+                let what = match effect {
+                    HookEffect::SetState(_) => "set a state",
+                    HookEffect::Remove => "remove",
+                    _ => "give an item from",
+                };
+                error(format!("is {} and has no thing to {what}", owner.whose()));
+            }
+            HookEffect::SetState(state) if states.is_some_and(|s| !s.contains_key(state)) => {
+                error(format!(
+                    "sets state '{state}', which the kind does not have"
+                ));
+            }
+            HookEffect::GiveItem { count: 0, .. } => {
+                error("gives an item count of 0".to_owned());
+            }
+            HookEffect::Harm { dice, save, .. } => {
+                if dice.count == 0 || dice.sides == 0 {
+                    error("harms with no dice".to_owned());
+                }
+                if save.is_some_and(|(_, dc)| !(1..=MAX_CHECK_DC).contains(&dc)) {
+                    error(format!("save dc must be 1..={MAX_CHECK_DC}"));
+                }
+            }
+            HookEffect::Heal { dice, .. } if dice.count == 0 || dice.sides == 0 => {
+                error("heals with no dice".to_owned());
+            }
+            _ => {}
+        }
+        if effect.whom() == Some(Whom::Bearer) && !matches!(owner, Owner::Bearer) {
+            error(
+                "aims at its bearer, and only an item's, a condition's or a feature's has one"
+                    .to_owned(),
+            );
+        }
     }
 }
 
@@ -471,3 +608,7 @@ mod tests {
         assert_eq!(HookEffect::Remove.as_object(), Some(Effect::Remove));
     }
 }
+
+pub(crate) mod bearer;
+#[cfg(test)]
+mod bearer_tests;

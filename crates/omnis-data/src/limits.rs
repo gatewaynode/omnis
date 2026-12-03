@@ -54,6 +54,8 @@ pub const MAX_HOOKS_PER_KIND: usize = 16;
 pub const MAX_HOOKS_PER_PLACEMENT: usize = 4;
 /// Most hooks a bare cell holds.
 pub const MAX_HOOKS_PER_CELL: usize = 4;
+/// Most hooks an item, a condition or a feature declares.
+pub const MAX_HOOKS_PER_BEARER: usize = 4;
 /// Most things one hook does.
 pub const MAX_HOOK_EFFECTS: usize = 8;
 /// Objects one map may place.
