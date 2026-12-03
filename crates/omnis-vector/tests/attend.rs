@@ -269,6 +269,52 @@ fn once_the_party_no_longer_explores_a_find_is_forgotten() {
     assert!(app.world().resource::<Session>().noticed.is_empty());
 }
 
+/// The parts under `root`, in the order they are laid out (a parent before its children).
+fn parts(world: &World, root: Entity) -> Vec<(Entity, Said)> {
+    let mut out = Vec::new();
+    let Some(children) = world.get::<Children>(root) else {
+        return out;
+    };
+    for child in children {
+        if let Some(said) = world.get::<Said>(*child) {
+            out.push((*child, *said));
+        }
+        out.extend(parts(world, *child));
+    }
+    out
+}
+
+/// The box of the object `id`: its parts in order, each with whether it is laid out (an arrow
+/// that does not point is not), and each icon's name.
+fn laid_out(app: &mut App, id: &str) -> Vec<(Said, bool, Option<&'static str>)> {
+    use omnis_vector::shell::attend::SaidOf;
+    use omnis_vector::shell::icons::IconOf;
+    let world = app.world_mut();
+    let mut anchors = world.query::<(Entity, &SaidOf)>();
+    let anchor = (anchors.iter(world))
+        .find(|(_, of)| of.0 == id)
+        .map(|(e, _)| e)
+        .expect("its box");
+    (parts(world, anchor).into_iter())
+        .map(|(e, said)| {
+            let shown = world
+                .get::<Node>(e)
+                .is_none_or(|n| n.display != Display::None);
+            (said, shown, world.get::<IconOf>(e).map(|i| i.0))
+        })
+        .collect()
+}
+
+/// The arrows the box of `id` shows.
+fn arrows(app: &mut App, id: &str) -> Vec<attend::Way> {
+    (laid_out(app, id).into_iter())
+        .filter_map(|(said, shown, _)| match said {
+            Said::Arrow(way) if shown => Some(way),
+            _ => None,
+        })
+        .collect()
+}
+
 /// Each find's box: the object's id, whether it is shown, its heading and its words.
 fn boxes(app: &mut App) -> Vec<(String, bool, Option<String>, String)> {
     use omnis_vector::shell::attend::SaidOf;
@@ -280,12 +326,11 @@ fn boxes(app: &mut App) -> Vec<(String, bool, Option<String>, String)> {
         .collect();
     let mut out: Vec<(Entity, String, bool, Option<String>, String)> = Vec::new();
     for (entity, id, shown, panel) in found {
-        let lines = world.get::<Children>(panel).expect("its lines");
+        let lines = parts(world, panel);
         let text = |part: Said| {
-            lines.iter().find_map(|line| {
-                let said = world.get::<Said>(line)?;
-                (*said == part).then(|| world.get::<Text>(line).expect("a text").0.clone())
-            })
+            (lines.iter())
+                .find(|(_, said)| *said == part)
+                .map(|(line, _)| world.get::<Text>(*line).expect("a text").0.clone())
         };
         let words = text(Said::Words).expect("its words");
         out.push((entity, id, shown, text(Said::Name), words));
@@ -467,10 +512,7 @@ fn every_find_has_its_own_box_on_its_own_thing() {
     let left = boxes(&mut app);
     assert_eq!(left.len(), 1);
     assert_eq!(left[0].0, "crate_1");
-    assert_eq!(
-        app.world().resource::<Attending>().speakers(),
-        [(member, None)]
-    );
+    assert_eq!(app.world().resource::<Attending>().speakers(), [member]);
 }
 
 #[test]
@@ -578,43 +620,144 @@ fn under_reduced_motion_the_borders_stand_yellow() {
     }
 }
 
+/// The owner, 2026-12-03: the arrow by the member's row was of little use; it stands on the box
+/// instead, on the side the find lies to, and the row only pulses.
 #[test]
-fn a_find_out_of_the_view_puts_the_box_at_the_edge_and_an_arrow_by_the_row() {
+fn a_find_out_of_the_view_puts_the_box_at_the_edge_with_an_arrow_on_the_side_it_lies_to() {
+    use attend::Way;
     // The chest is behind the party.
     let mut app = by_the_crate();
     let (_, name) = spotted(&mut app, "chest_1");
     run(&mut app, frames(OUT));
     let sight = sight_of(&app, "chest_1").expect("said");
     let way = sight.way.expect("out of the view");
-    let rows = column(&mut app);
-    let row = rows
-        .iter()
-        .find(|l| l.contains(&format!("{name}  ")))
-        .expect("their row");
-    match way {
-        attend::Way::Left => assert!(row.starts_with(&format!("<- {name}")), "{row}"),
-        attend::Way::Right => assert!(row.ends_with(" ->"), "{row}"),
-        attend::Way::Down => panic!("the chest is not underfoot"),
-    }
+    assert_ne!(way, Way::Down, "the chest is not underfoot");
     assert!(
         sight.at.0 == attend::EDGE || sight.at.0 == SIZE.0 - attend::EDGE,
         "{sight:?}"
     );
     assert!(said(&mut app).0, "the box stands at the edge");
-    // A find in the view has no arrow.
+    assert_eq!(
+        arrows(&mut app, "chest_1"),
+        [way],
+        "one arrow, the find's way"
+    );
+    // In the box: the name over a line of the left arrow, the words and the right arrow, and
+    // the down arrow under them; each arrow is its Lucide icon.
+    let laid: Vec<(Said, Option<&str>)> = (laid_out(&mut app, "chest_1").into_iter())
+        .map(|(said, _, icon)| (said, icon))
+        .collect();
+    assert_eq!(
+        laid,
+        [
+            (Said::Panel, None),
+            (Said::Name, None),
+            (Said::Line, None),
+            (Said::Arrow(Way::Left), Some("arrow-left")),
+            (Said::Words, None),
+            (Said::Arrow(Way::Right), Some("arrow-right")),
+            (Said::Arrow(Way::Down), Some("arrow-down")),
+        ]
+    );
+    // The member's row carries no arrow.
+    let no_arrow_by_the_row = |app: &mut App, name: &str| {
+        let rows = column(app);
+        let row = (rows.iter())
+            .find(|l| l.contains(&format!("{name}  ")))
+            .expect("their row");
+        assert!(
+            row.starts_with(name) && !row.contains("->") && !row.contains("<-"),
+            "{row}"
+        );
+    };
+    no_arrow_by_the_row(&mut app, &name);
+    // A find in the view has no arrow at all.
     let mut app = by_the_crate();
     let (_, name) = spotted(&mut app, "crate_1");
     run(&mut app, frames(OUT));
     assert_eq!(sight_of(&app, "crate_1").expect("said").way, None);
-    let rows = column(&mut app);
-    let row = rows
-        .iter()
-        .find(|l| l.contains(&format!("{name}  ")))
-        .expect("their row");
-    assert!(
-        row.starts_with(&name) && !row.contains("->") && !row.contains("<-"),
-        "{row}"
+    assert_eq!(arrows(&mut app, "crate_1"), []);
+    no_arrow_by_the_row(&mut app, &name);
+}
+
+#[test]
+fn the_arrow_follows_the_find_as_the_party_turns_and_points_down_underfoot() {
+    use attend::Way;
+    let mut app = by_the_crate();
+    find(&mut app, "crate_1");
+    run(&mut app, frames(OUT));
+    assert_eq!(arrows(&mut app, "crate_1"), []);
+    // Turned about, the crate is behind: an arrow, to one side.
+    app.world_mut().resource_mut::<Session>().pose.yaw += std::f32::consts::PI;
+    run(&mut app, 2);
+    let way = sight_of(&app, "crate_1").expect("said").way;
+    assert!(matches!(way, Some(Way::Left | Way::Right)), "{way:?}");
+    assert_eq!(arrows(&mut app, "crate_1"), [way.expect("a way")]);
+    // Standing on it: the down arrow.
+    let centre = object(&app, "crate_1").centre;
+    {
+        let mut session = app.world_mut().resource_mut::<Session>();
+        (session.pose.x, session.pose.z) = centre;
+    }
+    run(&mut app, 2);
+    assert_eq!(
+        sight_of(&app, "crate_1").expect("said").way,
+        Some(Way::Down)
     );
+    assert_eq!(arrows(&mut app, "crate_1"), [Way::Down]);
+    // Turned back, the crate in the view again: none.
+    let mut app = by_the_crate();
+    find(&mut app, "crate_1");
+    app.world_mut().resource_mut::<Session>().pose.yaw += std::f32::consts::PI;
+    run(&mut app, frames(OUT));
+    assert_eq!(arrows(&mut app, "crate_1").len(), 1);
+    app.world_mut().resource_mut::<Session>().pose.yaw -= std::f32::consts::PI;
+    run(&mut app, 2);
+    assert_eq!(arrows(&mut app, "crate_1"), []);
+}
+
+/// An arrow is drawn in the border's colour: it pulses to neon yellow and fades with its box.
+#[test]
+fn a_box_s_arrow_pulses_and_fades_as_its_border_does() {
+    let mut app = by_the_crate();
+    app.world_mut().resource_mut::<Current>().0.reduced_motion = true;
+    spotted(&mut app, "chest_1");
+    run(&mut app, 3);
+    let tint = |app: &mut App| {
+        let world = app.world_mut();
+        let mut shown = world.query::<(&Said, &Node, &ImageNode)>();
+        (shown.iter(world))
+            .find(|(said, node, _)| matches!(said, Said::Arrow(_)) && node.display != Display::None)
+            .map(|(_, _, image)| image.color)
+            .expect("the arrow shown")
+    };
+    assert!(apart(tint(&mut app), yellow()) < 0.01);
+    assert_eq!(tint(&mut app), box_ink(&mut app).0);
+    click_away(&mut app, "chest_1");
+    run(&mut app, frames(attend::DISMISS / 2.0) - 2);
+    let (border, faded) = box_ink(&mut app);
+    assert!(faded > 0.2 && faded < 0.8, "fading: {faded}");
+    assert!((tint(&mut app).alpha() - border.alpha()).abs() < 0.01);
+}
+
+#[test]
+fn the_name_is_in_the_title_s_colour_and_the_words_in_the_interface_s() {
+    use omnis_vector::shell::theme::Theme;
+    use omnis_vector::style::Role;
+    let mut app = by_the_crate();
+    spotted(&mut app, "crate_1");
+    run(&mut app, frames(OUT));
+    let theme = (app.world().get_resource::<Theme>().copied()).unwrap_or_default();
+    let world = app.world_mut();
+    let mut lines = world.query::<(&Said, &TextColor)>();
+    let mut ink = |part: Said| {
+        (lines.iter(world))
+            .find(|(said, _)| **said == part)
+            .map(|(_, t)| t.0)
+            .expect("the line")
+    };
+    assert_eq!(ink(Said::Name), theme.colour(Role::Title));
+    assert_eq!(ink(Said::Words), theme.colour(Role::Interface));
 }
 
 #[test]
@@ -758,8 +901,8 @@ fn from_the_yard_s_start_a_turn_left_has_a_member_spot_the_lever() {
     assert_eq!(words, "I see a Lever.");
     let name = name.expect("a member's find");
     let speakers = app.world().resource::<Attending>().speakers();
-    let (by, way) = *speakers.first().expect("their row pulses");
-    assert_eq!(way, None, "the lever is in the view: no arrow");
+    let by = *speakers.first().expect("their row pulses");
+    assert_eq!(arrows(&mut app, "lever_1"), [], "the lever is in the view");
     let session = app.world().resource::<Session>();
     assert_eq!(session.names.member(by), name);
     let at = pointer(&app).at.expect("drawn");
@@ -845,19 +988,17 @@ fn a_click_on_a_box_fades_it_away_and_is_not_the_view_s() {
 }
 
 #[test]
-fn a_member_with_a_find_in_the_view_and_one_out_of_it_keeps_the_arrow() {
-    // The chest behind the party first, then the crate ahead: the arrow is the chest's still.
+fn each_box_has_its_own_arrow_and_the_member_s_row_pulses_once() {
+    // The chest behind the party, then the crate ahead: the chest's box alone has an arrow.
     let mut app = by_the_crate();
     let (member, _) = spotted(&mut app, "chest_1");
     spotted(&mut app, "crate_1");
     run(&mut app, frames(OUT));
     let way = sight_of(&app, "chest_1").expect("said").way;
-    assert!(way.is_some(), "out of the view");
+    assert_eq!(arrows(&mut app, "chest_1"), [way.expect("out of the view")]);
     assert_eq!(sight_of(&app, "crate_1").expect("said").way, None);
-    assert_eq!(
-        app.world().resource::<Attending>().speakers(),
-        [(member, way)]
-    );
+    assert_eq!(arrows(&mut app, "crate_1"), []);
+    assert_eq!(app.world().resource::<Attending>().speakers(), [member]);
 }
 
 #[test]

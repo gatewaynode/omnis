@@ -1,7 +1,8 @@
 # Acceptance: what a member notices, shown and forgotten (universal hooks, step 6)
 
 The script for your acceptance of step 6 as it stands after your two corrections of 2026-12-01
-(`tasks/plans/noticing.md`, `tasks/plans/noticing-forgetting.md`).
+(`tasks/plans/noticing.md`, `tasks/plans/noticing-forgetting.md`) and your third of 2026-12-03
+(the arrow stands on the box, not by the member's row).
 
 When a member finds a hidden thing, the drawn pointer leaves the mouse, travels to the thing and
 comes back; a box centred on the thing says who noticed and what, and stays until you click it
@@ -27,8 +28,12 @@ Walked by `omnis-vector/tests/attend.rs::from_the_yard_s_start_a_turn_left_has_a
 4. Start again. While the pointer rests on the lever, move the mouse a little.
    *You will see* the pointer come back at once; the box stays.
 5. Start again, turn left, then turn right so the lever is behind you.
-   *You will see* the box go to the edge of the view on the lever's side, and an arrow by the
-   member's row ("<- Name" or "Name ... ->").
+   *You will see* the box go to the edge of the view on the lever's side, with an arrow in the
+   box on that side of its words (before them for the left, after them for the right), pulsing
+   to neon yellow as the border does. The member's row pulses and carries no arrow.
+6. Walk onto the lever's square (or stand where it is underfoot and out of the view).
+   *You will see* the box at the bottom middle of the view with a down arrow under its words.
+   The tests stand the party on the yard's crate for this; I have not walked it by hand.
 
 ## Part 2: forgetting, `just qa`
 The rule is `omnis-sim/tests/notice.rs`; the box's going is

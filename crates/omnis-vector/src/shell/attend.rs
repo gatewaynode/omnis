@@ -6,7 +6,9 @@
 //! noticed and what (owner, 2026-12-01): it outlives the pointer's visit and does not go by
 //! itself. A click on it fades it away, the settings may give it a time, and it is dropped when
 //! its thing is forgotten by the party (`Event::Forgotten`), broken or gone. Its border pulses
-//! to neon yellow, as does the border of that member's row in the party column. A find made in
+//! to neon yellow, as does the border of that member's row in the party column. A box whose
+//! find is out of the view stands at the view's edge and carries an arrow on the side the find
+//! lies to (owner, 2026-12-03: the arrow by the member's row was of little use). A find made in
 //! a fight or with a screen up has its box once the view is bare again. On real time, as the
 //! pointer's rings are. Nothing is held: the party moves as before.
 
@@ -14,6 +16,7 @@ use super::VectorSet;
 use super::aim::{Floor, eye_of};
 use super::cursor::Pointer;
 use super::editor::Editing;
+use super::icons::{self, IconImages, IconOf, NeedsIcon};
 use super::movement::{Intent, View};
 use super::screen::Screens;
 use super::screen_draw::Side;
@@ -67,19 +70,13 @@ pub struct Attending {
 }
 
 impl Attending {
-    /// Each member with a find said, and which way their newest find out of the view lies:
-    /// their row of the party column pulses and carries the arrow.
+    /// Each member with a find said, once: their row of the party column pulses.
     #[must_use]
-    pub fn speakers(&self) -> Vec<(CharacterId, Option<Way>)> {
-        let mut out: Vec<(CharacterId, Option<Way>)> = Vec::new();
-        for told in &self.said {
-            let Some(by) = told.saying.found.by else {
-                continue;
-            };
-            let way = told.sight.and_then(|s| s.way);
-            match out.iter_mut().find(|(who, _)| *who == by) {
-                Some(entry) => entry.1 = way.or(entry.1),
-                None => out.push((by, way)),
+    pub fn speakers(&self) -> Vec<CharacterId> {
+        let mut out: Vec<CharacterId> = Vec::new();
+        for by in self.said.iter().filter_map(|t| t.saying.found.by) {
+            if !out.contains(&by) {
+                out.push(by);
             }
         }
         out
@@ -274,8 +271,23 @@ pub enum Said {
     Panel,
     /// The member's name, its heading; left out for a spell's find.
     Name,
+    /// The line of the words, with the left arrow before them and the right arrow after.
+    Line,
     /// The words.
     Words,
+    /// An arrow toward a find out of the view: laid out only while the find lies that way.
+    /// Left and right stand at that end of the words' line, down under it.
+    Arrow(Way),
+}
+
+/// The Lucide icon of the arrow that points `way`.
+#[must_use]
+pub fn arrow_icon(way: Way) -> &'static str {
+    match way {
+        Way::Left => "arrow-left",
+        Way::Right => "arrow-right",
+        Way::Down => "arrow-down",
+    }
 }
 
 /// Whose box an anchor is: the found object's id.
@@ -288,8 +300,45 @@ pub const SAID_WIDTH: f32 = 320.0;
 /// Half the room kept for a box's height when it is held on the screen, in pixels.
 const SAID_HALF_HEIGHT: f32 = 36.0;
 
-/// A box for `told`, hidden until it is placed.
-fn spawn(commands: &mut Commands, id: &str, name: Option<String>, words: String) {
+/// An arrow's side in a box, in pixels.
+const ARROW: f32 = 18.0;
+
+/// The side of an arrow's image: twice its side in the box, so it is sharp on a dense screen.
+const ARROW_IMAGE: u32 = 36;
+
+/// Half the room a box takes, across and down, when its find lies `way`: the down arrow
+/// stands under the words and makes the box that much taller.
+fn half(way: Option<Way>) -> (f32, f32) {
+    let under = if way == Some(Way::Down) { ARROW } else { 0.0 };
+    (SAID_WIDTH / 2.0, SAID_HALF_HEIGHT + under / 2.0)
+}
+
+/// An arrow of a box, not laid out until its find lies that way. Its image is drawn white
+/// and tinted by `say` every frame, so it pulses and fades as the border does.
+fn arrow(way: Way, image: Handle<Image>) -> impl Bundle {
+    (
+        Said::Arrow(way),
+        IconOf(arrow_icon(way)),
+        Node {
+            display: Display::None,
+            width: Val::Px(ARROW),
+            height: Val::Px(ARROW),
+            flex_shrink: 0.0,
+            ..default()
+        },
+        ImageNode::new(image).with_color(Color::NONE),
+        Pickable::IGNORE,
+    )
+}
+
+/// A box for `told`, hidden until it is placed. `image` gives the arrows' images.
+fn spawn(
+    commands: &mut Commands,
+    id: &str,
+    name: Option<String>,
+    words: String,
+    mut image: impl FnMut(Way) -> Handle<Image>,
+) {
     let line = |part: Said, text: String, size: f32| {
         (
             part,
@@ -342,7 +391,23 @@ fn spawn(commands: &mut Commands, id: &str, name: Option<String>, words: String)
                     if let Some(name) = name {
                         panel.spawn(line(Said::Name, name, 16.0));
                     }
-                    panel.spawn(line(Said::Words, words, 18.0));
+                    let (left, right) = (image(Way::Left), image(Way::Right));
+                    panel
+                        .spawn((
+                            Said::Line,
+                            Node {
+                                align_items: AlignItems::Center,
+                                column_gap: Val::Px(8.0),
+                                ..default()
+                            },
+                            Pickable::IGNORE,
+                        ))
+                        .with_children(|row| {
+                            row.spawn(arrow(Way::Left, left));
+                            row.spawn(line(Said::Words, words, 18.0));
+                            row.spawn(arrow(Way::Right, right));
+                        });
+                    panel.spawn(arrow(Way::Down, image(Way::Down)));
                 });
         });
 }
@@ -358,42 +423,61 @@ type Anchor = (
     &'static SaidOf,
     &'static mut Node,
     &'static mut Visibility,
-    &'static Children,
 );
 
-/// A box's own colours and its lines.
-type Panel = (
-    &'static mut BorderColor,
-    &'static mut BackgroundColor,
-    &'static Children,
-);
+/// A box's own colours.
+type Panel = (&'static mut BorderColor, &'static mut BackgroundColor);
 
-/// The window, the theme and the interface's scale, for the boxes.
+/// An arrow of a box: which, whether it is laid out, and its tint.
+type Arrow = (&'static Said, &'static mut Node, &'static mut ImageNode);
+
+/// The window, the theme and the interface's scale, for the boxes, and the icons' images.
 #[derive(bevy::ecs::system::SystemParam)]
 struct Screen<'w, 's> {
     windows: Query<'w, 's, &'static Window, With<PrimaryWindow>>,
     theme: Option<Res<'w, Theme>>,
     ui: Option<Res<'w, UiScale>>,
+    icons: Option<ResMut<'w, IconImages>>,
+    images: Option<ResMut<'w, Assets<Image>>>,
+}
+
+impl Screen<'_, '_> {
+    /// The image of the arrow that points `way`; headless, none.
+    fn arrow(&mut self, way: Way) -> Handle<Image> {
+        let need = NeedsIcon {
+            name: arrow_icon(way),
+            px: ARROW_IMAGE,
+            colour: icons::CHOSEN,
+        };
+        match (self.icons.as_deref_mut(), self.images.as_deref_mut()) {
+            (Some(icons), Some(images)) => icons.image(images, need),
+            _ => Handle::default(),
+        }
+    }
 }
 
 /// A box for each find said: made when it is first said, centred on its find, its border
-/// pulsing to neon yellow, faded as its saying is, hidden while the view is not bare, and
-/// taken away with its saying.
+/// pulsing to neon yellow, the arrow toward a find out of the view laid out and pulsing with
+/// it, faded as its saying is, hidden while the view is not bare, and taken away with its
+/// saying.
+#[allow(clippy::too_many_arguments)]
 fn say(
     mut commands: Commands,
     attending: Res<Attending>,
     session: Option<Res<Session>>,
-    screen: Screen,
+    mut screen: Screen,
     mut anchors: Query<Anchor, With<Said>>,
+    parts: Query<&Children>,
     mut panels: Query<Panel, (With<Said>, Without<SaidOf>)>,
-    mut inks: Query<&mut TextColor, With<Said>>,
+    mut inks: Query<(&Said, &mut TextColor)>,
+    mut arrows: Query<Arrow, Without<SaidOf>>,
 ) {
     let theme = screen.theme.as_deref().copied().unwrap_or_default();
     let size = (screen.windows.single().ok()).map(|w| (w.width(), w.height()));
     // A node's lengths are multiplied by the interface scale; the pointer's place is not.
     let scale = screen.ui.as_deref().map_or(1.0, |u| u.0).max(f32::EPSILON);
     let mut have: Vec<&str> = Vec::new();
-    for (entity, of, mut node, mut visibility, children) in &mut anchors {
+    for (entity, of, mut node, mut visibility) in &mut anchors {
         let Some(told) = (attending.said.iter()).find(|t| t.saying.found.object == of.0) else {
             commands.entity(entity).despawn();
             continue;
@@ -404,28 +488,37 @@ fn say(
             continue;
         };
         visibility.set_if_neq(Visibility::Visible);
-        let at = attend::centred(sight.at, size, (SAID_WIDTH / 2.0, SAID_HALF_HEIGHT));
+        let at = attend::centred(sight.at, size, half(sight.way));
         let place = (Val::Px(at.0 / scale), Val::Px(at.1 / scale));
         if (node.left, node.top) != place {
             (node.left, node.top) = place;
         }
-        for &child in children {
-            let Ok((mut border, mut back, lines)) = panels.get_mut(child) else {
-                continue;
-            };
-            let edge = pulsed(theme.colour(Role::Interface), attending.glow);
-            *border = BorderColor::all(edge.with_alpha(told.alpha));
-            // The hover shade (`controls::shade`) sets the colour; the fade sets its alpha.
-            back.0 = back.0.with_alpha(told.alpha);
-            for (i, line) in lines.iter().enumerate() {
-                if let Ok(mut ink) = inks.get_mut(line) {
-                    // The heading, when there is one, is the first line.
-                    let role = if i == 0 && lines.len() > 1 {
-                        Role::Title
-                    } else {
-                        Role::Interface
-                    };
-                    ink.0 = theme.colour(role).with_alpha(told.alpha);
+        let edge = pulsed(theme.colour(Role::Interface), attending.glow).with_alpha(told.alpha);
+        for part in parts.iter_descendants(entity) {
+            if let Ok((mut border, mut back)) = panels.get_mut(part) {
+                *border = BorderColor::all(edge);
+                // The hover shade (`controls::shade`) sets the colour; the fade sets its alpha.
+                back.0 = back.0.with_alpha(told.alpha);
+            }
+            if let Ok((said, mut ink)) = inks.get_mut(part) {
+                let role = if *said == Said::Name {
+                    Role::Title
+                } else {
+                    Role::Interface
+                };
+                ink.0 = theme.colour(role).with_alpha(told.alpha);
+            }
+            if let Ok((&Said::Arrow(way), mut node, mut image)) = arrows.get_mut(part) {
+                let display = if sight.way == Some(way) {
+                    Display::Flex
+                } else {
+                    Display::None
+                };
+                if node.display != display {
+                    node.display = display;
+                }
+                if image.color != edge {
+                    image.color = edge;
                 }
             }
         }
@@ -438,12 +531,10 @@ fn say(
         if !have.contains(&found.object.as_str()) {
             let name = found.by.map(|by| session.names.member(by));
             let thing = session.names.object(&session.data, &found.object);
-            spawn(
-                &mut commands,
-                &found.object,
-                name,
-                attend::words(found.how, &thing),
-            );
+            let words = attend::words(found.how, &thing);
+            spawn(&mut commands, &found.object, name, words, |way| {
+                screen.arrow(way)
+            });
         }
     }
 }
@@ -480,7 +571,7 @@ fn glow_row(
             continue;
         };
         let own = theme.colour(edge.0);
-        let colour = if speakers.iter().any(|(who, _)| *who == member) {
+        let colour = if speakers.contains(&member) {
             pulsed(own, attending.glow)
         } else {
             own
@@ -504,4 +595,20 @@ pub(super) fn plugin(app: &mut App) {
             glow_row.after(attend).after(super::roster::paint),
         ),
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_box_with_the_down_arrow_is_given_the_arrow_s_room() {
+        assert_eq!(half(None), (SAID_WIDTH / 2.0, SAID_HALF_HEIGHT));
+        assert_eq!(half(Some(Way::Left)), half(None));
+        assert_eq!(half(Some(Way::Right)), half(None));
+        assert_eq!(
+            half(Some(Way::Down)),
+            (SAID_WIDTH / 2.0, SAID_HALF_HEIGHT + ARROW / 2.0)
+        );
+    }
 }

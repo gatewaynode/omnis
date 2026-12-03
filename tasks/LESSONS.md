@@ -1085,3 +1085,20 @@ departure instead of asking.
   the owner at that moment, not a substitution to report afterwards.
 - A consequence I only find while testing (the swallowed click) is asked as soon as it is
   found; it was, and the owner chose. Keep doing that.
+
+
+## 2026-12-03 — A cue that sends the eye somewhere stands where the eye already is
+
+The owner tried step 6 and found the arrow by the member's row of little use: the box at the
+view's edge is what the eye is drawn to (it pulses, it holds the words), and the arrow that
+says which way to turn was in the party column, a second place to look. I had put it there
+because the row was already being marked.
+
+- A direction cue goes on the thing that draws the eye, not on a related thing elsewhere on
+  the screen. Before building one, ask which element the player will be looking at when they
+  need it.
+- "Where does it stand" (the 2026-12-01 lesson) is asked of every part of a new piece, the
+  small marks too, not only of its box.
+- A test added to kill a surviving mutant is run green by itself first. I added one with an
+  assertion that was false on the unchanged code (the theme's title and interface colours are
+  equal) and ran the mutant in the same command: the "kill" was the red baseline again.

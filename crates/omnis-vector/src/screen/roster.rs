@@ -6,7 +6,6 @@
 //! the packs give names only (VA9).
 
 use super::{Control, ControlId, Game, Panel, Refused, Row, Span};
-use crate::attend::Way;
 use crate::combat_menu::acting;
 use crate::labels;
 use crate::style::{Role, Size};
@@ -169,16 +168,9 @@ fn numbers(data: &Data, m: &MemberView) -> Row {
     }
 }
 
-/// The column, with the open row under `selected`. `speaking` is each member with a find said
-/// on the view (`shell/attend.rs`, which pulses their row's border) and which way their find
-/// lies when it is out of the view: an arrow stands on that side of their row.
+/// The column, with the open row under `selected`.
 #[must_use]
-pub fn content(
-    data: &Data,
-    game: Game,
-    selected: Option<CharacterId>,
-    speaking: &[(CharacterId, Option<Way>)],
-) -> Panel {
+pub fn content(data: &Data, game: Game, selected: Option<CharacterId>) -> Panel {
     let party = &game.views.party;
     let actor = game.views.combat.as_ref().and_then(acting);
     let mut rows = vec![Row::text(Span::title("Party"))];
@@ -188,21 +180,13 @@ pub fn content(
             row_group = Some(m.in_front);
             rows.push(Row::text(note(if m.in_front { "front" } else { "back" })));
         }
-        let said = speaking.iter().find(|(who, _)| *who == m.member);
-        let way = said.and_then(|(_, way)| *way);
-        let mark = match way {
-            Some(Way::Left) => "<- ",
-            Some(Way::Down) => "v ",
-            _ if actor == Some(m.member) => "> ",
-            _ => "",
-        };
-        let tail = if way == Some(Way::Right) { " ->" } else { "" };
+        let mark = if actor == Some(m.member) { "> " } else { "" };
         rows.push(Row {
             tint: Some(health(m)),
             ..Row::controls(vec![Control::button(
                 ControlId::Member(m.member),
                 format!(
-                    "{mark}{}  {} {}{tail}",
+                    "{mark}{}  {} {}",
                     m.name,
                     labels::class(data, &m.class),
                     m.level
@@ -252,7 +236,7 @@ pub fn apply(
     selected: &mut Option<CharacterId>,
     control: ControlId,
 ) -> Result<RosterEffect, Refused> {
-    let panel = content(data, game, *selected, &[]);
+    let panel = content(data, game, *selected);
     let found = panel
         .rows
         .iter()

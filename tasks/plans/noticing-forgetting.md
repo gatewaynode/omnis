@@ -72,6 +72,9 @@ cell of walking; it takes no click. The engine never forgets a find
   while the view is bare.
 - **The party column**: every member with a box pulses; the arrow by a member's row is their
   newest find's that is out of the view (`roster::content` takes the list).
+  **Superseded 2026-12-03 (owner: the arrow by the row "doesn't seem to be very useful"): the
+  arrow stands on the box at the view's edge, on the side the find lies to; the row only
+  pulses and `roster::content` takes no list.**
 - **The setting**: `Prefs.find_fade` (seconds, 0 never), `settings::FIND_FADES = [0, 5, 10, 20,
   30]`, `Field::FindFade`, a row "Find messages fade" under GAMEPLAY ("never", "5 s", ...), kept
   in the settings file (an older file reads as never). The pattern is `run_speed`'s

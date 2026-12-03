@@ -1516,6 +1516,16 @@ the documentation alone.
             judge), presentation-PRD X24, presentation-ARCHITECTURE 10.7, `docs/hooks.md`, the
             code map. **Awaiting the owner's try.** Not walked by hand: the yard's east gate
             (the forgetting tests set the party down), and the spell's part.
+    - [x] The owner's third correction (2026-12-03: "the direction arrow next to the character
+          doesn't seem be very useful, can we try the detection arrow showing up on the message
+          box when it is floating at the edge"). Asked and answered: the arrow stands in the
+          box on the side it points (left of the words, right of them, under them for
+          underfoot), a Lucide icon pulsing with the border; the row drops its arrow and keeps
+          its pulse. Built: `Said::Line`, `Said::Arrow(Way)`, `arrow_icon`,
+          `Attending::speakers -> Vec<CharacterId>`, `roster::content` without the list; tests
+          in `omnis-vector/tests/attend.rs`. Eight mutants killed; one equivalent (the
+          name's role: the theme's title and interface colours are the same). Not seen on
+          screen by me. **The owner, 2026-12-03: "Feature tested, this is much better."**
     - Review. Four commits. Departures said in each: the row is marked, not tinted;
       `cursor::place` unchanged; no guard of a fight's own. The click's consequence was not
       foreseen in the plan and is asked. Not seen on screen: the capture draws no pointer.
