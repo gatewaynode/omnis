@@ -1,5 +1,29 @@
 # Continuity notes
 
+**2026-12-03, later. Step 7.1 (a bearer's hooks as data) is committed, `c2dc797b`; next is 7.2
+(the engine's asking) of `tasks/plans/character-hooks.md`.** Gate VERIFY-GREEN, Sentrux rules
+pass, 30 mutants killed (runner `mut_bearer.py` pattern: exit code, not a grep for "error").
+The owner's files (the `docs/locations` move, the asset updates) are committed as they stood,
+`fdeb52b6`, at the owner's word; two files saved again at the old `docs/locations` path were
+kept there unedited. All commits local; the owner pushes.
+- **7.1 as built**: `omnis-data/src/hook.rs` (`HookOn::Equip`, `Unequip`, `Cast`, `Healed`,
+  `Hurt`, `Condition { set }`, `Down`, `Up`; `of_member()`, `asked()`; `Whom::Bearer`;
+  `HookEffect::Heal { dice, whom }`, `Condition { id, set, whom }`, `whom()`; `Owner::Bearer`;
+  checks split into `answering` and `effect_problems`), `hook/bearer.rs` (`validate(hooks, lead,
+  file, errors)`, `check(raw, data, errors)` called in `content.rs` after `check_objects`,
+  `undefined_condition`), `hooks` on `Item`, `Condition`, `Feature`, `ClassFeature` (left out
+  when empty), `MAX_HOOKS_PER_BEARER` 4, bad pack `tests/packs-bad/bad-bearer-hooks` (0.1.1).
+- **Narrower than the plan, to tell the owner**: a bearer's hook is before or after, never
+  during; it gives no item; an item with hooks must have a slot.
+- **Left for 7.3 on purpose**: `omnis-sim/src/hooks/harm.rs` has `Whom::Bearer => Vec::new()`;
+  `fire.rs` does nothing with `Heal` and `Condition` (its `other` arm); nothing hears a
+  bearer's hooks (`listening` returns nothing on `Topic::Member`).
+- **7.2 entry**: `omnis-sim/src/hooks.rs` (`HookOwner`, `HookRef`, `listening(data, topic, of)`
+  with callers `hooks.rs` `Before::subscribers`, `raise.rs:130,146`; `find`; `answers`;
+  `ask` hard-codes `Actor::Party`), `raise.rs::within` (`Topic::Member` lies in the party's
+  map), asks to add at `items::unequip`/`equip`, the last of a worn item leaving a kit
+  (`transfer`, drop, container put-in, sale), `casting.rs`, `combat/cast.rs`; `bury` not asked.
+
 **2026-12-03. The owner's third correction of step 6 is built and accepted** ("Feature tested,
 this is much better. Lets continue."): the arrow toward a find out of the view stands in its
 box at the view's edge, on the side it points (`Said::Line`, `Said::Arrow(Way)`, `arrow_icon`
