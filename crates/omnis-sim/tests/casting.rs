@@ -19,7 +19,7 @@ const WIZARD: usize = 2;
 /// Durin's.
 const CLERIC: usize = 1;
 
-fn start(world: &mut World, data: &Data, stacks: &[(&str, u8)]) {
+pub fn start(world: &mut World, data: &Data, stacks: &[(&str, u8)]) {
     let here = world.position;
     let encounter = encounter(data, stacks, Disposition::Hostile, here);
     let mut events = omnis_sim::Told::default();
@@ -27,7 +27,7 @@ fn start(world: &mut World, data: &Data, stacks: &[(&str, u8)]) {
 }
 
 /// Everyone else dodges until the member in `slot` acts; `false` if the fight ended first.
-fn until_turn_of(world: &mut World, data: &Data, slot: usize) -> bool {
+pub fn until_turn_of(world: &mut World, data: &Data, slot: usize) -> bool {
     for _ in 0..200 {
         let Mode::Combat(state) = &world.mode else {
             return false;

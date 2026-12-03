@@ -12,11 +12,18 @@
 //!
 //! The deed asked about is the attempt: a `Use` asked about has not been tried, and carries
 //! `success: false`.
+//!
+//! What a member bears has hooks too (step 7; `member.rs`): a worn item's, a condition's and a
+//! feature's are heard on their bearer's own topic, and asked before the bearer wears a thing,
+//! takes one off or casts.
 
 mod fire;
 mod harm;
+mod member;
 
 pub(crate) use fire::fire;
+pub use member::FeatureAt;
+pub(crate) use member::{before_cast, before_equip, before_leaving, before_unequip};
 
 use crate::bus::{Bus, Host, Signal, Subscriber, Topic};
 use crate::combat::Roller;
@@ -26,11 +33,12 @@ use crate::objects;
 use crate::world::World;
 use alloc::vec::Vec;
 use omnis_bus::Verdict;
+use omnis_core::{CharacterId, ConditionId, ItemId};
 use omnis_core::{Facing, Level, MapId, Position};
 use omnis_data::placement::ResolvedPlacement;
 use omnis_data::{Data, Hook, HookEffect, HookOn, MapData, Phase, Rewrite, Verb};
 
-/// What carries a hook, in its map.
+/// What carries a hook: a thing or a cell of its map, or what a member bears.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum HookOwner {
     /// The placement in this row of the map's objects: one of its own hooks.
@@ -39,6 +47,80 @@ pub enum HookOwner {
     Kind(u16),
     /// A bare cell.
     Cell(Level, u16, u16),
+    /// An item, as the member who wears it bears it.
+    Item(CharacterId, ItemId),
+    /// A condition, as the member it is upon bears it.
+    Condition(CharacterId, ConditionId),
+    /// A feature of a member's race, background or class.
+    Feature(CharacterId, FeatureAt),
+}
+
+/// What a deed's hearing began at, beyond its topic: the thing a chain of topics began at (a
+/// kind's hooks are that thing's), and the item or condition a member's deed is about, whose
+/// hooks hear it though the deed is their putting on or their taking away.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Source {
+    /// The thing the deed was done to.
+    pub thing: Option<Thing>,
+    /// The item a member put on or took off.
+    pub item: Option<ItemId>,
+    /// The condition that came upon a member or left them.
+    pub condition: Option<ConditionId>,
+}
+
+impl Source {
+    /// Where the hearing of `act`, raised on `topic`, began.
+    #[must_use]
+    pub fn of(act: &Act, topic: &Topic) -> Source {
+        let thing = match topic {
+            Topic::Thing(thing) => Some(thing.clone()),
+            _ => None,
+        };
+        let (item, condition) = match act {
+            Act::Equipped { item, .. } | Act::Unequipped { item, .. } => (Some(*item), None),
+            Act::Condition { condition, .. } => (None, Some(*condition)),
+            _ => (None, None),
+        };
+        Source {
+            thing,
+            item,
+            condition,
+        }
+    }
+
+    /// The hearing of something raised on `topic` with no deed known: a thing's own.
+    #[must_use]
+    pub fn at(topic: &Topic) -> Source {
+        let thing = match topic {
+            Topic::Thing(thing) => Some(thing.clone()),
+            _ => None,
+        };
+        Source {
+            thing,
+            ..Source::default()
+        }
+    }
+}
+
+/// What a hook is borne by, found in the data.
+#[derive(Clone, Copy)]
+pub(crate) enum Carrier<'a> {
+    /// A thing of a map: its own hook or its kind's.
+    Thing(&'a MapData, &'a ResolvedPlacement),
+    /// A bare cell of a map.
+    Cell(&'a MapData),
+    /// A member: an item's, a condition's or a feature's.
+    Member(CharacterId),
+}
+
+impl<'a> Carrier<'a> {
+    /// The thing, when a thing bears the hook.
+    pub(crate) fn thing(self) -> Option<&'a ResolvedPlacement> {
+        match self {
+            Carrier::Thing(_, placement) => Some(placement),
+            Carrier::Cell(_) | Carrier::Member(_) => None,
+        }
+    }
 }
 
 /// One hook of the loaded data: its map, what carries it, and its place in that owner's list.
@@ -62,11 +144,13 @@ fn across(edge: &Edge) -> Option<(u16, u16)> {
 }
 
 /// The hooks that listen on exactly `topic`, in call order: a thing's own on the thing, its
-/// kind's on the kind (`of` is the thing the chain began at), and on a cell the cell's own and
-/// then those of each thing standing in it. A door is heard in the cells on both its sides.
+/// kind's on the kind (as the thing the hearing began at bears it), on a cell the cell's own
+/// and then those of each thing standing in it, and on a member what they bear (`member.rs`).
+/// A door is heard in the cells on both its sides.
 #[must_use]
-pub fn listening(data: &Data, topic: &Topic, of: Option<&Thing>) -> Vec<Subscriber> {
+pub fn listening(world: &World, data: &Data, topic: &Topic, source: &Source) -> Vec<Subscriber> {
     let mut heard = Vec::new();
+    let of = source.thing.as_ref();
     let placed = |thing: &Thing| {
         let map = data.maps.get(&thing.map)?;
         let row = map.objects.iter().position(|p| p.id == thing.id)?;
@@ -100,7 +184,8 @@ pub fn listening(data: &Data, topic: &Topic, of: Option<&Thing>) -> Vec<Subscrib
                 standing(&mut heard, data, edge.map, edge.level, x, y);
             }
         }
-        Topic::Region(_) | Topic::Battle | Topic::Map(_) | Topic::Member(_) => {}
+        Topic::Member(id) => member::listen(&mut heard, world, data, *id, source),
+        Topic::Region(_) | Topic::Battle | Topic::Map(_) => {}
     }
     heard
 }
@@ -140,30 +225,66 @@ fn standing(heard: &mut Vec<Subscriber>, data: &Data, map_id: MapId, level: Leve
     }
 }
 
-/// The hook `at` names, with its map and the thing that bears it (none for a cell's).
-fn find(data: &Data, at: HookRef) -> Option<(&Hook, &MapData, Option<&ResolvedPlacement>)> {
-    let map = data.maps.get(&at.map)?;
+/// The hook `at` names, with what bears it.
+pub(crate) fn find(data: &Data, at: HookRef) -> Option<(&Hook, Carrier<'_>)> {
     let index = usize::from(at.index);
-    let (hooks, bearer): (&[Hook], _) = match at.owner {
+    let map = || data.maps.get(&at.map);
+    let (hooks, carrier): (&[Hook], _) = match at.owner {
         HookOwner::Thing(row) => {
+            let map = map()?;
             let placement = map.objects.get(usize::from(row))?;
-            (&placement.hooks, Some(placement))
+            (&placement.hooks, Carrier::Thing(map, placement))
         }
         HookOwner::Kind(row) => {
+            let map = map()?;
             let placement = map.objects.get(usize::from(row))?;
-            (&data.objects.get(&placement.kind)?.hooks, Some(placement))
+            let kind = data.objects.get(&placement.kind)?;
+            (&kind.hooks, Carrier::Thing(map, placement))
         }
-        HookOwner::Cell(level, x, y) => (map.hooks.get(&(level, x, y))?, None),
+        HookOwner::Cell(level, x, y) => {
+            let map = map()?;
+            (map.hooks.get(&(level, x, y))?, Carrier::Cell(map))
+        }
+        HookOwner::Item(member, _)
+        | HookOwner::Condition(member, _)
+        | HookOwner::Feature(member, _) => {
+            (member::hooks_of(data, at.owner)?, Carrier::Member(member))
+        }
     };
-    Some((hooks.get(index)?, map, bearer))
+    Some((hooks.get(index)?, carrier))
 }
 
 /// Whether the hook `at` answers `act` now: it is about its own thing or cell, its thing is
-/// there, whole and in the hook's state, and its requirements hold.
+/// there, whole and in the hook's state, or it is its bearer's own deed; and its requirements
+/// hold.
 fn answers(world: &World, data: &Data, at: HookRef, act: &Act) -> bool {
-    let Some((hook, map, bearer)) = find(data, at) else {
+    let Some((hook, carrier)) = find(data, at) else {
         return false;
     };
+    let about = match carrier {
+        Carrier::Member(bearer) => member::about(hook, at.owner, bearer, act),
+        Carrier::Thing(map, _) | Carrier::Cell(map) => {
+            placed(world, at, hook, map, carrier.thing(), act)
+        }
+    };
+    if !about {
+        return false;
+    }
+    let mut roller = Roller::take_stream(world, "object");
+    hook.requires
+        .iter()
+        .all(|requirement| objects::gate(world, data, requirement, &mut roller).is_ok())
+}
+
+/// Whether a thing's or a cell's hook is about `act`, its thing there, whole and in its state.
+fn placed(
+    world: &World,
+    at: HookRef,
+    hook: &Hook,
+    map: &MapData,
+    bearer: Option<&ResolvedPlacement>,
+    act: &Act,
+) -> bool {
     if let Some(placement) = bearer {
         let gone =
             objects::removed(world, at.map, placement) || objects::broken(world, at.map, placement);
@@ -177,8 +298,9 @@ fn answers(world: &World, data: &Data, at: HookRef, act: &Act) -> bool {
         HookOwner::Thing(row) | HookOwner::Kind(row) => {
             map.objects_at(level, x, y).any(|(i, _)| i == row)
         }
+        HookOwner::Item(..) | HookOwner::Condition(..) | HookOwner::Feature(..) => false,
     };
-    let about = match (hook.on, act) {
+    match (hook.on, act) {
         (
             HookOn::Use(verb),
             Act::Use {
@@ -192,22 +314,15 @@ fn answers(world: &World, data: &Data, at: HookRef, act: &Act) -> bool {
                     || across(edge).is_some_and(|(x, y)| here(edge.level, x, y)))
         }
         _ => false,
-    };
-    if !about {
-        return false;
     }
-    let mut roller = Roller::take_stream(world, "object");
-    hook.requires
-        .iter()
-        .all(|requirement| objects::gate(world, data, requirement, &mut roller).is_ok())
 }
 
 /// The world while a command is checked, as the host of what is asked: nothing changes here.
 struct Before<'a> {
     world: &'a World,
     data: &'a Data,
-    /// The thing the ask began at, for the step from its kind onward.
-    of: Option<Thing>,
+    /// What the ask began at.
+    source: Source,
 }
 
 impl Host for Before<'_> {
@@ -225,9 +340,10 @@ impl Host for Before<'_> {
         let (Subscriber::Hook(at), Signal::Deed { deed, map }) = (to, signal) else {
             return Verdict::Pass;
         };
-        let Some((hook, _, bearer)) = find(self.data, at) else {
+        let Some((hook, carrier)) = find(self.data, at) else {
             return Verdict::Pass;
         };
+        let bearer = carrier.thing();
         if hook.phase != Phase::Before || !answers(self.world, self.data, at, &deed.act) {
             return Verdict::Pass;
         }
@@ -255,29 +371,31 @@ impl Host for Before<'_> {
     }
 
     fn parent(&self, topic: &Topic) -> Option<Topic> {
-        crate::raise::within(self.data, self.world.position.map, topic, self.of.as_ref())
+        let of = self.source.thing.as_ref();
+        crate::raise::within(self.data, self.world.position.map, topic, of)
     }
 
     fn subscribers(&self, topic: &Topic) -> Vec<Subscriber> {
         let mut all = self.world.bus.subscribers(topic.clone()).to_vec();
-        all.extend(listening(self.data, topic, self.of.as_ref()));
+        all.extend(listening(self.world, self.data, topic, &self.source));
         all
     }
 }
 
-/// Ask those who hear `act` whether it may be done: the act as it stands after them, or the
-/// first refusal.
-fn ask(world: &World, data: &Data, act: Act) -> Result<Act, Rejection> {
-    let of = match &act {
-        Act::Use { thing, .. } => Some(thing.clone()),
-        _ => None,
+/// Ask those who hear `act`, which `actor` would do, whether it may be done: the act as it
+/// stands after them, or the first refusal.
+fn ask(world: &World, data: &Data, actor: Actor, act: Act) -> Result<Act, Rejection> {
+    let map = world.position.map;
+    let source = Source::of(&act, &crate::bus::topic_of(&act, map));
+    let mut host = Before {
+        world,
+        data,
+        source,
     };
-    let mut host = Before { world, data, of };
     let deed = Deed {
-        actor: Actor::Party,
+        actor,
         act: act.clone(),
     };
-    let map = world.position.map;
     let asked = omnis_bus::ask(&mut host, Signal::Deed { deed, map })?;
     Ok(match asked.signal {
         Signal::Deed { deed, .. } => deed.act,
@@ -300,7 +418,7 @@ pub(crate) fn before_use(
         index,
         success: false,
     };
-    ask(world, data, act).map(|_| ())
+    ask(world, data, Actor::Party, act).map(|_| ())
 }
 
 /// Ask before the party comes to stand at `to`: where it comes to stand instead, when a hook
@@ -316,7 +434,7 @@ pub(crate) fn before_enter(
         x: to.x,
         y: to.y,
     };
-    let Act::Enter { map, level, x, y } = ask(world, data, act)? else {
+    let Act::Enter { map, level, x, y } = ask(world, data, Actor::Party, act)? else {
         return Ok(to);
     };
     let ground = data
@@ -344,7 +462,8 @@ pub(crate) fn before_door(world: &World, data: &Data, at: Position) -> Result<()
         y: at.y,
         facing: at.facing,
     };
-    ask(world, data, Act::Door { edge, open: !open }).map(|_| ())
+    let act = Act::Door { edge, open: !open };
+    ask(world, data, Actor::Party, act).map(|_| ())
 }
 
 /// Why a hook would refuse a step from `(x, y)` of `level` toward `heading`, if one would: the

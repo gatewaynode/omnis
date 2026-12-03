@@ -14,7 +14,7 @@ use crate::names::id_of;
 use crate::party::{self, Party};
 use crate::sense;
 use crate::world::World;
-use crate::{ground, objects};
+use crate::{ground, hooks, objects};
 use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
@@ -418,8 +418,15 @@ fn equip(
     events: &mut Told,
 ) -> Result<(), Rejection> {
     let own = actor(world, data, member)?;
-    let m = &mut world.party.members[own];
+    let m = &world.party.members[own];
     let id = held(data, &m.equipment, item).ok_or_else(|| not_in_kit(item))?;
+    // What the slot holds is asked about its taking off, then the item about its putting on.
+    let slot = omnis_rules::can_equip(data, &m.equipment, &m.equipped, id).map_err(refusal)?;
+    if let Some(old) = m.equipped.get(&slot).copied().filter(|old| *old != id) {
+        hooks::before_unequip(world, data, member, slot, old)?;
+    }
+    hooks::before_equip(world, data, member, slot, id)?;
+    let m = &mut world.party.members[own];
     let (slot, displaced) =
         omnis_rules::equip(data, &m.equipment, &mut m.equipped, id).map_err(refusal)?;
     let member = m.id;
@@ -457,6 +464,9 @@ fn unequip(
     events: &mut Told,
 ) -> Result<(), Rejection> {
     let own = actor(world, data, member)?;
+    let worn = world.party.members[own].equipped.get(&slot).copied();
+    let worn = worn.ok_or(Rejection::SlotEmpty { slot })?;
+    hooks::before_unequip(world, data, member, slot, worn)?;
     let m = &mut world.party.members[own];
     let item = omnis_rules::unequip(&mut m.equipped, slot).ok_or(Rejection::SlotEmpty { slot })?;
     let member = m.id;
@@ -468,13 +478,6 @@ fn unequip(
     events.did(Act::Unequipped { member, slot, item });
     don(world, data, slot, events);
     Ok(())
-}
-
-fn list(party: &Party, place: Place) -> &Vec<(ItemId, u16)> {
-    match place {
-        Place::Kit(own) => &party.members[own].equipment,
-        Place::Stores => &party.inventory,
-    }
 }
 
 fn list_mut(party: &mut Party, place: Place) -> &mut Vec<(ItemId, u16)> {
@@ -520,7 +523,8 @@ fn drop_worn(member: &mut Character, data: &Data, item: ItemId, events: &mut Tol
     }
 }
 
-/// The item a member's kit gives up for `count` of `item`, checked before anything changes.
+/// The item a member's kit gives up for `count` of `item`, checked before anything changes: a
+/// worn item whose last would go is asked about its taking off (`hooks::before_leaving`).
 pub(crate) fn from_kit(
     world: &World,
     data: &Data,
@@ -528,13 +532,10 @@ pub(crate) fn from_kit(
     item: &str,
     count: u16,
 ) -> Result<ItemId, Rejection> {
-    from_list(
-        data,
-        &world.party.members[own].equipment,
-        item,
-        count,
-        not_in_kit,
-    )
+    let kit = &world.party.members[own].equipment;
+    let id = from_list(data, kit, item, count, not_in_kit)?;
+    hooks::before_leaving(world, data, own, id, count)?;
+    Ok(id)
 }
 
 /// The item a counted list gives up for `count` of `item`, checked before anything changes;
@@ -586,13 +587,13 @@ fn transfer(
     count: u16,
     events: &mut Told,
 ) -> Result<(), Rejection> {
-    let missing = match from {
-        Place::Kit(_) => not_in_kit,
-        Place::Stores => |item: &str| Rejection::NotInStores {
-            item: String::from(item),
-        },
+    let missing = |item: &str| Rejection::NotInStores {
+        item: String::from(item),
     };
-    let id = from_list(data, list(&world.party, from), item, count, missing)?;
+    let id = match from {
+        Place::Kit(own) => from_kit(world, data, own, item, count)?,
+        Place::Stores => from_list(data, &world.party.inventory, item, count, missing)?,
+    };
     take_from(list_mut(&mut world.party, from), id, count)
         .map_err(|short| short.rejection(data))?;
     add_to(list_mut(&mut world.party, to), id, count);

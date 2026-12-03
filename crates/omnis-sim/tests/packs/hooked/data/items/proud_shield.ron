@@ -1,0 +1,7 @@
+// A shield that will not be raised while the row's flag is set (universal hooks, step 7).
+(
+    schema: 1, id: "hooked:item:proud_shield", name: "hooked:text:shield",
+    kind: Armor(kind: Shield, base_ac: 2), cost_cp: 1000, weight_tenths: 60,
+    hooks: [(id: "proud", on: Equip, phase: Before,
+        requires: [Flag(name: "hooked:flag:pressed", min: 1)], then: [Refuse("hooked:text:proud")])],
+)

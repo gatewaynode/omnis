@@ -1,5 +1,21 @@
 # Continuity notes
 
+**2026-12-03, later still. Step 7.2 (the engine asks a member's hooks) is committed; next is
+7.3 (firing) of `tasks/plans/character-hooks.md`.** Gate VERIFY-GREEN (1781 passed), Sentrux
+rules pass, 25 mutants killed (runner `mut_member.py` in the scratchpad, same pattern).
+- **7.2 as built**: `omnis-sim/src/hooks/member.rs` (`FeatureAt::Race(RaceId, u8)`,
+  `Background(BackgroundId)`, `Class(ClassId, u8)`; `listen`, `hooks_of`, `about`, the asks
+  `before_equip`, `before_unequip`, `before_cast`, `before_leaving`); `hooks.rs` (`Source {
+  thing, item, condition }` with `of(act, topic)` and `at(topic)`, `Carrier`, `find -> (hook,
+  carrier)`, `listening(world, data, topic, source)`, `ask(world, data, actor, act)`);
+  `raise.rs::hearers_of`. Ask sites: `items::equip`, `unequip`, `from_kit`; `combat/cast.rs::check`.
+- **For 7.3**: `fire.rs` returns early on `Carrier::Member` (remove); `about` knows only
+  `Equip`, `Unequip`, `Cast` (add `Healed`, `Hurt`, `Down`, `Up`, `Condition { set }`, each with
+  a test); a dead member's hooks are not yet silenced in `listen`; the refusal names no member
+  (`member: Option<CharacterId>` on `Rejection::Hook` and the three events); `harm.rs` stub
+  `Whom::Bearer => Vec::new()`; `Bearer::Member`; `Character.hooked`.
+- **Said in the report, not yet answered**: a sale and a reaction's spell are not asked.
+
 **2026-12-03, later. Step 7.1 (a bearer's hooks as data) is committed, `c2dc797b`; next is 7.2
 (the engine's asking) of `tasks/plans/character-hooks.md`.** Gate VERIFY-GREEN, Sentrux rules
 pass, 30 mutants killed (runner `mut_bearer.py` pattern: exit code, not a grep for "error").

@@ -1,0 +1,7 @@
+// A hood that stops its wearer's spells (universal hooks, step 7). Worn on the body: there is no
+// head slot yet.
+(
+    schema: 1, id: "hooked:item:gag", name: "hooked:text:gag",
+    kind: Armor(kind: Light, base_ac: 10), cost_cp: 100, weight_tenths: 10,
+    hooks: [(id: "gagged", on: Cast, phase: Before, then: [Refuse("hooked:text:gagged")])],
+)

@@ -142,6 +142,8 @@ pub fn check<'a>(
             spell: spell_name(data, id),
         });
     }
+    // The rules would let it be cast: what the caster bears is asked last (`hooks/member.rs`).
+    crate::hooks::before_cast(world, data, member.id, id, cost)?;
     Ok((id, spell, cost))
 }
 

@@ -13,7 +13,7 @@
 //! told (`HookRefused`) and leaves nothing of that reach behind. A reach for what is already
 //! so (a door open, a thing in the state) does nothing and tells nothing.
 
-use super::{HookOwner, HookRef, answers, before_door, find};
+use super::{Carrier, HookOwner, HookRef, answers, before_door, find};
 use crate::apply::{door_broken, toggle_door};
 use crate::command::Rejection;
 use crate::deed::{Act, Bearer, Deed, Thing, Told};
@@ -48,9 +48,14 @@ pub(crate) fn fire(
     deed: &Deed,
     told: &mut Told,
 ) -> Result<(), RuleError> {
-    let Some((hook, _, bearer)) = find(data, at) else {
+    let Some((hook, carrier)) = find(data, at) else {
         return Ok(());
     };
+    // What a member bears is asked (`member.rs`); its answers to a deed done are step 7.3's.
+    if matches!(carrier, Carrier::Member(_)) {
+        return Ok(());
+    }
+    let bearer = carrier.thing();
     let failed = matches!(deed.act, Act::Use { success: false, .. });
     if hook.phase != phase || failed || at.map != world.position.map {
         return Ok(());
@@ -81,7 +86,11 @@ pub(crate) fn fire(
             x,
             y,
         },
-        HookOwner::Thing(_) | HookOwner::Kind(_) => {
+        HookOwner::Thing(_)
+        | HookOwner::Kind(_)
+        | HookOwner::Item(..)
+        | HookOwner::Condition(..)
+        | HookOwner::Feature(..) => {
             Bearer::Thing(Thing::of(at.map, object.as_deref().unwrap_or_default()))
         }
     };

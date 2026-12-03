@@ -1,0 +1,10 @@
+// A race whose second trait stops its spells (universal hooks, step 7): a feature's hook, by row.
+(
+    schema: 1, id: "hooked:race:voiceless", name: "hooked:text:voiceless.name",
+    size: Medium, speed: 30, starting_age: 18,
+    features: [
+        (name: "hooked:text:voiceless.name"),
+        (name: "hooked:text:voiceless.name",
+            hooks: [(id: "mute", on: Cast, phase: Before, then: [Refuse("hooked:text:voiceless")])]),
+    ],
+)

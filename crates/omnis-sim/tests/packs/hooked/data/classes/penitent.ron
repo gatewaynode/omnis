@@ -1,0 +1,13 @@
+// A class whose second level's feature keeps what is worn on (universal hooks, step 7): a class
+// feature's hook is its bearer's from the level it is gained.
+(
+    schema: 1, id: "hooked:class:penitent", name: "hooked:text:penitent.name",
+    hit_die: 8, saving_throws: (Wisdom, Charisma),
+    armor: [Light, Medium, Shield], weapons: [Simple, Martial],
+    skills: (choose: 2, from: [Athletics, Perception]),
+    features: [
+        (level: 1, name: "hooked:text:penitent.name"),
+        (level: 2, name: "hooked:text:penitent.name",
+            hooks: [(id: "penance", on: Unequip, phase: Before, then: [Refuse("hooked:text:penance")])]),
+    ],
+)

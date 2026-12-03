@@ -1,0 +1,6 @@
+// A background sworn to take up nothing new (universal hooks, step 7): its feature's hook.
+(
+    schema: 1, id: "hooked:background:sworn", name: "hooked:text:sworn.name",
+    feature: (name: "hooked:text:sworn.name",
+        hooks: [(id: "oath", on: Equip, phase: Before, then: [Refuse("hooked:text:sworn")])]),
+)

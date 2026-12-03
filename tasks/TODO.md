@@ -1547,9 +1547,16 @@ the documentation alone.
       for a member's deed), and gives no item (as a cell's: it has no thing to give from); an
       item with hooks needs a slot. Until 7.3 the engine does nothing with `Heal`, `Condition`
       and `Whom::Bearer`, and nothing hears a bearer's hooks.
-    - [ ] 7.2 Engine, asking: `HookOwner::Item`/`Condition`/`Feature`, `listening` with the
+    - [x] 7.2 Engine, asking: `HookOwner::Item`/`Condition`/`Feature`, `listening` with the
           world, the asks at unequip, equip (and the displaced item), the last of a worn item
           leaving a kit (give, stow, drop, put-in, sale), the cast on the road and in a fight.
+      Done 2026-12-03: `hooks/member.rs`; one check in `items::from_kit` for give, stow, drop
+      and put-in; the cast asked in `combat/cast.rs::check` (road, fight, the cast list's
+      reason). Not asked: a sale (only the stores sell; stowing is asked), a reaction's spell.
+      The fixture `hooked` (0.1.7) has the blade, gag, proud shield, `bound`, `voiceless`,
+      `sworn`, `penitent`. 10 tests in `tests/hooks_member.rs`, 25 mutants killed. The
+      refusal names no member until 7.3; a member's after-hooks do nothing until 7.3
+      (`fire.rs` returns early for them).
     - [ ] 7.3 Engine, firing: a member's `once` marks (`Character.hooked`), the events' and
           the rejection's `member`, `Bearer::Member`, the bearer effects, in a fight; the
           ledger.

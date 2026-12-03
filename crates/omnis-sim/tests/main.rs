@@ -31,6 +31,7 @@ mod history;
 mod hooks;
 mod hooks_fire;
 mod hooks_harm;
+mod hooks_member;
 mod hooks_yard;
 mod items;
 mod journal;

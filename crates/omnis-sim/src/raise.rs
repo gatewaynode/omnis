@@ -10,6 +10,7 @@
 use crate::bus::{self, Bus, Host, Signal, Subscriber, Topic, topic_of};
 use crate::deed::Told;
 use crate::event::Event;
+use crate::hooks::Source;
 use crate::world::World;
 use alloc::vec::Vec;
 use omnis_core::MapId;
@@ -90,8 +91,8 @@ struct After<'a> {
     told: &'a mut Told,
     /// Where the party stood when the command began.
     at: MapId,
-    /// The thing the deed was done to, for the step from its kind onward.
-    of: Option<crate::deed::Thing>,
+    /// What the deed's hearing began at.
+    source: Source,
     /// The first rule that failed in a hook's answer: the command's rejection.
     failed: Option<RuleError>,
 }
@@ -122,12 +123,13 @@ impl Host for After<'_> {
     }
 
     fn parent(&self, topic: &Topic) -> Option<Topic> {
-        within(self.data, self.at, topic, self.of.as_ref())
+        within(self.data, self.at, topic, self.source.thing.as_ref())
     }
 
     fn subscribers(&self, topic: &Topic) -> Vec<Subscriber> {
         let mut all = self.world.bus.subscribers(topic.clone()).to_vec();
-        all.extend(crate::hooks::listening(self.data, topic, self.of.as_ref()));
+        let hooks = crate::hooks::listening(self.world, self.data, topic, &self.source);
+        all.extend(hooks);
         all
     }
 }
@@ -136,14 +138,24 @@ impl Host for After<'_> {
 /// topic of its chain the saved subscribers, then the hooks the data declares there.
 #[must_use]
 pub fn hearers(world: &World, data: &Data, at: MapId, topic: Topic) -> Vec<Subscriber> {
-    let of = match &topic {
-        Topic::Thing(thing) => Some(thing.clone()),
-        _ => None,
-    };
+    let source = Source::at(&topic);
+    hearers_of(world, data, at, topic, &source)
+}
+
+/// [`hearers`] of a deed whose hearing began at `source`: the item or condition a member's deed
+/// is about hears it too.
+#[must_use]
+pub fn hearers_of(
+    world: &World,
+    data: &Data,
+    at: MapId,
+    topic: Topic,
+    source: &Source,
+) -> Vec<Subscriber> {
     let mut heard: Vec<Subscriber> = Vec::new();
     for topic in chain(data, at, topic) {
         let saved = world.bus.subscribers(topic.clone()).iter().copied();
-        let hooks = crate::hooks::listening(data, &topic, of.as_ref());
+        let hooks = crate::hooks::listening(world, data, &topic, source);
         for subscriber in saved.chain(hooks) {
             if !heard.contains(&subscriber) {
                 heard.push(subscriber);
@@ -178,7 +190,8 @@ pub(crate) fn after(
         let depth = depths.get(next).copied().unwrap_or(0);
         next += 1;
         let topic = topic_of(&deed.act, at);
-        let heard = hearers(world, data, at, topic.clone());
+        let source = Source::of(&deed.act, &topic);
+        let heard = hearers_of(world, data, at, topic, &source);
         if heard.is_empty() {
             continue;
         }
@@ -194,16 +207,12 @@ pub(crate) fn after(
                 crate::hooks::fire(world, data, *hook, Phase::During, &deed, told)?;
             }
         }
-        let of = match topic {
-            Topic::Thing(thing) => Some(thing),
-            _ => None,
-        };
         let mut host = After {
             world: &mut *world,
             data,
             told: &mut *told,
             at,
-            of,
+            source,
             failed: None,
         };
         let signal = Signal::Deed { deed, map: at };

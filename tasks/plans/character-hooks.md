@@ -60,6 +60,14 @@ The owner's answers (2026-12-03), not to be re-asked:
     `transfer` (give, stow), the ground's drop, a container's put-in, the sale;
   - the road's cast (`casting.rs`) and the fight's (`combat/cast.rs`).
   `combat::resolve::bury` is not asked.
+  As built (7.2): `listening(world, data, topic, source)`, where `Source` is what a hearing
+  began at (the thing, or the item or condition a member's deed is about); `FeatureAt` carries
+  the race's, background's or class's id so `find` needs no world; `hooks/member.rs` holds the
+  listing and the asks. One check, `items::from_kit`, covers give, stow, drop and put-in. The
+  cast is asked in `combat/cast.rs::check`, which the road, the fight and the cast list's grey
+  reason all share. A sale is not asked: only the stores sell, and stowing is asked. A
+  reaction's spell (`reaction_cost`) is not asked. The fixture got its items, condition, race,
+  background and class in this step (their before-hooks); 7.4 adds the rest and the map.
 - `fire.rs`: a member's carrier. `once` marks in a new `Character.hooked: BTreeSet<String>`
   (omnis-rules; key `item:<id>/<hook>`, `condition:..`, `feature:..`; left out when empty, so
   SAVE_SCHEMA stays 9). Effects: `Message`, `SetFlag`, `GiveGold`, `GiveItem` as a cell's;
