@@ -63,7 +63,7 @@ old saves only).
   `Rejection` with `fmt_play`/`fmt_items`/`fmt_magic`), `word.rs` (script words: `Word`, `parse_script`,
   `Word::command(world, data)` turns a slot or a list row into an identity when applied), `apply.rs`
   (`match (mode, command)`; `advance()` is the only clock writer; effects pruned there),
-  `event.rs` (ids and roll traces only; `ItemPlace`, `LayerCheck`, `SensedTile`), `deed.rs` (who
+  `event.rs` (ids and roll traces only; the list of events) with `event/parts.rs` (the parts events carry, re-exported: `BlockReason`, `ItemPlace`, `LayerCheck`, `SensedTile`, `Notice`, `Loot`; split 2026-12-03), `deed.rs` (who
   changed what: `Deed`, `Actor`, `Act`, `Edge`, `Thing`, and `Told`, the events and deeds together,
   which every engine function takes as `events: &mut Told`; a writer calls `events.did(..)`;
   `apply::enact` returns it; `Holder` and `events.items(item, count, from, to)` for items; `docs/deeds.md`). Tests: `tests/deeds.rs`, `tests/deeds_items.rs`, and `tests/ledger.rs`, the `apply` every integration test uses, which checks each command's deeds against the items, worn slots and gold that changed.

@@ -1529,7 +1529,32 @@ the documentation alone.
     - Review. Four commits. Departures said in each: the row is marked, not tinted;
       `cursor::place` unchanged; no guard of a fight's own. The click's consequence was not
       foreseen in the plan and is asked. Not seen on screen: the capture draws no pointer.
-  - [ ] 7. Character hooks: items, conditions and features hook their bearer.
+  - [ ] 7. Character hooks: items, conditions and features hook their bearer. Plan
+        `tasks/plans/character-hooks.md` (approved 2026-12-03). The owner's answers: the cursed
+        fixture on a slot that exists (ring, amulet and head slots are their own piece, below);
+        a curse asked at every voluntary way a worn item leaves its slot; character hooks fire
+        in a fight now; a hook may heal, harm and set or end a condition on its bearer; the
+        cast's before-ask is included.
+    - [x] 7.0 `omnis-sim/src/event.rs` split (it was 1070 lines): the parts events are made of
+          in `event/parts.rs`, re-exported; the list of events 868 lines. No behaviour changed.
+    - [ ] 7.1 Data: `HookOn`'s member kinds, `Whom::Bearer`, `HookEffect::Heal` and
+          `Condition`, `Owner::Bearer`, `hooks` on `Item`, `Condition`, `Feature`,
+          `ClassFeature`, the cross-file checks, the bad pack `bad-bearer-hooks`.
+    - [ ] 7.2 Engine, asking: `HookOwner::Item`/`Condition`/`Feature`, `listening` with the
+          world, the asks at unequip, equip (and the displaced item), the last of a worn item
+          leaving a kit (give, stow, drop, put-in, sale), the cast on the road and in a fight.
+    - [ ] 7.3 Engine, firing: a member's `once` marks (`Character.hooked`), the events' and
+          the rejection's `member`, `Bearer::Member`, the bearer effects, in a fight; the
+          ledger.
+    - [ ] 7.4 The fixture (`hooked`: grasping blade, gag, warded, marked; map `shrine`) and
+          `tests/hooks_member.rs`.
+    - [ ] 7.5 Client: the lines name the member, the refusals' reasons on the inventory and
+          the cast; `omnis-vector/tests/hooks_member.rs`.
+    - [ ] 7.6 MCP schema, documents, `tasks/acceptance/character-hooks.md`, the try path
+          walked as a player; the owner's try.
+  - [ ] **Ring, amulet and head slots** (owner, 2026-12-03: the cursed fixture uses a slot
+        that exists; these come with magic items as their own planned piece: `EquipSlot`, the
+        item's slot, `omnis_rules::equip`, the inventory and sheet screens, the save remap).
   - [ ] 8. Combat on the same hooks: reactions and the monsters' shield become one before-ask.
         Re-baselines the golden fight replay.
         - [ ] **Requirement (owner, 2026-12-01): a hook builder in the editor, prefabricated

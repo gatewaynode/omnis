@@ -5,8 +5,9 @@ this is much better. Lets continue."): the arrow toward a find out of the view s
 box at the view's edge, on the side it points (`Said::Line`, `Said::Arrow(Way)`, `arrow_icon`
 in `shell/attend.rs`); the member's row only pulses (`speakers -> Vec<CharacterId>`,
 `roster::content` takes no list). Gate 1764 passed, 19 ignored; Sentrux rules pass. I take step 6 as accepted with it; the owner did not say so
-of the forgetting or the setting by name. **Next: step 7 of `tasks/plans/universal-hooks.md`
-(character hooks), plan mode first.** The owner's own files (`docs/locations` moved to
+of the forgetting or the setting by name. **Step 7 (character hooks) is planned and approved the same day: `tasks/plans/character-hooks.md`
+(read it first; the owner's five answers are at its head), sub-steps 7.0 to 7.6 in TODO. 7.0
+(the split of `event.rs` into `event/parts.rs`) is done; next is 7.1, the data shape.** The owner's own files (`docs/locations` moved to
 `docs/background/locations`, two reappeared files, two under `assets/handmade-*`) are in the
 tree and not mine: asked what to do, unanswered; never staged by me. Learned: a new test is
 run by itself before a mutant is run against it (mine was red on its own, the theme's title
