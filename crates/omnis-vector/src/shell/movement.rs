@@ -381,7 +381,10 @@ fn advance(
         Some(Hold::Blocked(reason @ BlockReason::Cliff)) => {
             session.note(&[Event::Blocked { reason }]);
         }
-        Some(Hold::Refused(why)) => session.say(super::text::refusal(&session.data, &why)),
+        Some(Hold::Refused(why)) => {
+            let line = super::text::refusal(&session.data, &session.names, &why);
+            session.say(line);
+        }
         _ => {}
     }
     *intent = Intent {

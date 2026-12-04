@@ -82,11 +82,11 @@ pub fn describe(event: &Event, names: &Names, data: &Data) -> Option<String> {
             CombatOutcome::Defeat => "The party has fallen".to_owned(),
         },
         Event::Message { key } => labels::message(data, *key).to_owned(),
-        // A cell's hook's own words. That a hook answered (`HookFired`) has no line: what it
-        // did has them.
-        Event::HookMessage { key, .. } => labels::text(data, key).to_owned(),
+        // A hook's own words, with the member's name when it is one a member bears. That a
+        // hook answered (`HookFired`) has no line: what it did has them.
+        Event::HookMessage { key, member, .. } => hook_words(data, names, *member, key),
         // What a hook reached for was stopped: the reason, as the party's own hand would hear it.
-        Event::HookRefused { why, .. } => refusal(data, why),
+        Event::HookRefused { why, .. } => refusal(data, names, why),
         Event::PartyFell => "The party has fallen".to_owned(),
         Event::Folded { .. } => "The world has moved on".to_owned(),
         _ => return None,
@@ -96,10 +96,20 @@ pub fn describe(event: &Event, names: &Names, data: &Data) -> Option<String> {
 /// A refused command's line: a hook's refusal in the hook's own words (its text is the pack's
 /// reason for the player), anything else in the engine's.
 #[must_use]
-pub fn refusal(data: &Data, rejection: &Rejection) -> String {
+pub fn refusal(data: &Data, names: &Names, rejection: &Rejection) -> String {
     match rejection {
-        Rejection::Hook { key, .. } => labels::text(data, key).to_owned(),
+        Rejection::Hook { key, member, .. } => hook_words(data, names, *member, key),
         other => format!("Refused: {other}"),
+    }
+}
+
+/// A hook's text: a thing's or a cell's as it is, one a member bears after the member's name
+/// ("Mira: The blade will not leave the hand."), since the log is the whole party's.
+fn hook_words(data: &Data, names: &Names, member: Option<CharacterId>, key: &str) -> String {
+    let words = labels::text(data, key);
+    match member {
+        Some(member) => format!("{}: {words}", names.member(member)),
+        None => words.to_owned(),
     }
 }
 

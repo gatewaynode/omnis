@@ -546,7 +546,7 @@ impl Session {
                 (Ok(newest), said.collect(), Role::Interface)
             }
             Err(rejection) => {
-                let line = super::text::refusal(&self.data, &rejection);
+                let line = super::text::refusal(&self.data, &self.names, &rejection);
                 self.say(line.clone());
                 (Err(line.clone()), vec![line], Role::Alert)
             }

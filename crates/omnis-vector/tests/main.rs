@@ -52,6 +52,7 @@ mod game_io;
 mod geometry;
 mod ground;
 mod hooks;
+mod hooks_member;
 mod inventory;
 mod kit_icons;
 mod labels;

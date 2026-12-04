@@ -637,7 +637,7 @@ fn spells(
                 return Entry {
                     label,
                     act: later,
-                    blocked: Some(labels::reason(party, refused)),
+                    blocked: Some(labels::refused(data, party, refused)),
                     note: None,
                 };
             }
@@ -798,7 +798,7 @@ fn target_entries(
             Some(Entry {
                 label,
                 act: Act::Command(build(&resolved, pick)?),
-                blocked: refusal.map(|r| labels::reason(party, &r)),
+                blocked: refusal.map(|r| labels::refused(data, party, &r)),
                 note: None,
             })
         })

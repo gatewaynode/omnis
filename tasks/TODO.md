@@ -1577,8 +1577,14 @@ the documentation alone.
       bus's depth (2 deeds unheard); a hook does not mend one its own effect killed; a burial
       asks no curse; the row walked by commands. 15 mutants killed (one after an added test).
       No engine change. Not done here: the capture by `just qa` (with 7.6's try path).
-    - [ ] 7.5 Client: the lines name the member, the refusals' reasons on the inventory and
-          the cast; `omnis-vector/tests/hooks_member.rs`.
+    - [x] 7.5 Client: a member's hook speaks in the log after the member's name ("Brenna: The
+      blade hums in the hand."), and so does its refusal (`shell/text.rs::hook_words`,
+      `refusal(data, names, rejection)`); the dim button gives the hook's words without the
+      name on the inventory, the cast list (`screen/cast.rs`) and the fight's spell and target
+      rows (`combat_menu.rs`). `omnis-vector/tests/hooks_member.rs` (3 tests, the shrine's
+      row through the real session); 7 mutants killed. The fight's top Cast entry still says
+      "no spell can be cast now" under a gag (spells a fight never allows have their own
+      reason, so no one reason is shared); the gag's words are on the spells inside.
     - [ ] 7.6 MCP schema, documents, `tasks/acceptance/character-hooks.md`, the try path
           walked as a player; the owner's try.
   - [ ] **Ring, amulet and head slots** (owner, 2026-12-03: the cursed fixture uses a slot

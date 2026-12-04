@@ -35,7 +35,7 @@ fn spell_row(data: &Data, game: Game, at: u16, row: &CastView) -> Row {
     let why_not = row
         .refusal
         .as_ref()
-        .map(|r| labels::reason(&game.views.party, r))
+        .map(|r| labels::refused(data, &game.views.party, r))
         .or_else(|| aim(row).blocked(data, game));
     Row {
         tint: None,

@@ -77,6 +77,9 @@ The owner's answers (2026-12-03), not to be re-asked:
   (4), fountain (3), cords that bind whoever leads once (2), a spring that frees and mends
   everyone (1), rats (0). Fixture conditions `brimming` (answers its own healing, for the
   cap) and `doomed` (kills, then offers a healing to nobody). Tests `tests/hooks_shrine.rs`.
+  As built (7.5): the name is in the log's lines and the refusal's line; a dim button on the
+  member's own screen gives the hook's words alone. In a fight the gag's words are on each
+  spell row and target row; the top Cast entry keeps the general reason.
 - `fire.rs`: a member's carrier. `once` marks in a new `Character.hooked: BTreeSet<String>`
   (omnis-rules; key `item:<id>/<hook>`, `condition:..`, `feature:..`; left out when empty, so
   SAVE_SCHEMA stays 9). Effects: `Message`, `SetFlag`, `GiveGold`, `GiveItem` as a cell's;
