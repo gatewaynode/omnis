@@ -1,0 +1,31 @@
+// A row of seven cells for what a member bears (universal hooks, step 7.4). From the east: an
+// open chest with a grasping blade and a gag, a shrine that wards everyone, darts for whoever
+// leads, a fountain that mends whoever leads, cords that bind whoever leads (once), a spring
+// that mends and frees everyone, and a den of rats.
+(
+    schema: 1, id: "hooked:map:shrine", name: "hooked:text:shrine", kind: Outdoor, tileset: "test:tileset:outdoor",
+    width: 7, height: 1, start: (6, 0, West),
+    wall: (front: "hedge", left: "hedge.left", right: "hedge.right"), door: "gate", door_open: Some("gate.open"),
+    terrains: [(glyph: 'g', name: "grass", floor: "grass", ceiling: None, passable: true, visibility_depth: 6, step_minutes: 2)],
+    layout: ["+-+-+-+-+-+-+-+", "|g g g g g g g|", "+-+-+-+-+-+-+-+"],
+    objects: [
+        (id: "chest", kind: "hooked:object:chest", x: 6, y: 0, pos: (3, 3), contents: [
+            ("hooked:item:grasping_blade", 1), ("hooked:item:gag", 1),
+        ]),
+        (id: "shrine", kind: "hooked:object:shrine", x: 5, y: 0, pos: (3, 3)),
+        (id: "fountain", kind: "hooked:object:fountain", x: 3, y: 0, pos: (3, 3)),
+    ],
+    encounters: [
+        (id: "den", level: 0, x: 0, y: 0, stacks: [("test:monster:giant_rat", 2)], disposition: Hostile, once: true),
+    ],
+    hooks: [
+        (x: 4, y: 0, hook: (id: "darts", on: Enter, phase: After, then: [
+            Message("hooked:text:darts"), Harm(dice: (count: 3, sides: 1, modifier: 0), kind: Piercing, whom: Front, on_save: Half)])),
+        (x: 2, y: 0, hook: (id: "cords", on: Enter, phase: After, then: [
+            Message("hooked:text:cords"), Condition(id: "hooked:condition:bound", set: true, whom: Front)], once: true)),
+        (x: 1, y: 0, hook: (id: "spring", on: Enter, phase: After, then: [
+            Message("hooked:text:spring"),
+            Condition(id: "hooked:condition:bound", set: false, whom: Everyone),
+            Heal(dice: (count: 1, sides: 1, modifier: 1), whom: Everyone)])),
+    ],
+)

@@ -1,0 +1,9 @@
+// A doom that answers its bearer's healing with death, then offers a healing nobody is left to
+// take (universal hooks, step 7.4): a hook does not mend one its own earlier effect killed.
+(
+    schema: 1, id: "hooked:condition:doomed", name: "hooked:text:doomed.name", description: "hooked:text:doomed.name",
+    hooks: [(id: "doom", on: Healed, phase: After, then: [
+        Condition(id: "base:condition:dead", set: true, whom: Bearer),
+        Heal(dice: (count: 1, sides: 1, modifier: 0), whom: Bearer),
+    ])],
+)

@@ -1,0 +1,8 @@
+// A condition that answers its bearer's healing with more, and so answers itself (universal
+// hooks, step 7.4): the chain's cap ends it.
+(
+    schema: 1, id: "hooked:condition:brimming", name: "hooked:text:brimming.name", description: "hooked:text:brimming.name",
+    hooks: [(id: "brims", on: Healed, phase: After, then: [
+        Heal(dice: (count: 1, sides: 1, modifier: 0), whom: Bearer),
+    ])],
+)

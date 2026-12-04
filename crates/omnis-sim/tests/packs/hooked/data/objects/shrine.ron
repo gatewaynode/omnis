@@ -1,0 +1,10 @@
+// A shrine that wards everyone who stands by when it is touched (universal hooks, step 7.4): a
+// thing's hook sets a condition.
+(
+    schema: 1, id: "hooked:object:shrine", name: "hooked:text:shrine.name",
+    look: (shape: Slab, width: 2, depth: 2, height: 4),
+    interactions: [(verb: Use, effects: [Message("hooked:text:shrine.touch")])],
+    hooks: [(id: "blessing", on: Use(Use), phase: After, then: [
+        Condition(id: "hooked:condition:warded", set: true, whom: Everyone),
+    ])],
+)

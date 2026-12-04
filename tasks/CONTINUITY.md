@@ -1,5 +1,17 @@
 # Continuity notes
 
+**2026-12-04. Step 7.4 (the shrine map and its tests) is committed; next is 7.5 (the client's
+lines and reasons).** Fixture `hooked` is 0.1.12; `tests/hooks_shrine.rs` has 7 tests; 15
+mutants killed (runner `mut_shrine.py` in the scratchpad); no engine change.
+- **7.5 entry**: `omnis-vector/src/shell/text.rs` (the hook lines: name the member when
+  `member` is some), `labels::refused` (a `Rejection::Hook` with a member), the inventory's and
+  the cast's refusal text on the road and in a fight; new `omnis-vector/tests/hooks_member.rs`
+  through the real session (see `tests/hooks.rs` there, `common::hooked_data`,
+  `common::app::hooked`). `shell/session.rs` is 986 lines: split before adding to it.
+- **Still owed in 7.6**: `just qa hooked:map:shrine --screenshot`, the walk by MCP commands.
+- **To tell the owner** (unchanged): a sale and a reaction's spell are not asked; the 7.1
+  narrowings.
+
 **2026-12-03, night. Step 7.3 (a member's hooks answer) is committed; next is 7.4 (the
 fixture's map `hooked:map:shrine` and the rest of `tests/hooks_member.rs`).** Gate green,
 Sentrux rules pass, 23 mutants killed. Fixture `hooked` is 0.1.9 and already has the blade,

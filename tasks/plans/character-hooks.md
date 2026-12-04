@@ -73,6 +73,10 @@ The owner's answers (2026-12-03), not to be re-asked:
   they reach on the `object` stream; `Bearer::Member` is raised on the member's topic, so a
   hook's answering is heard there. A hook's after-answer in a fight is tested with a ward
   and a cleric's cure.
+  As built (7.4): no engine change. The map is a row of seven: chest (6), shrine (5), darts
+  (4), fountain (3), cords that bind whoever leads once (2), a spring that frees and mends
+  everyone (1), rats (0). Fixture conditions `brimming` (answers its own healing, for the
+  cap) and `doomed` (kills, then offers a healing to nobody). Tests `tests/hooks_shrine.rs`.
 - `fire.rs`: a member's carrier. `once` marks in a new `Character.hooked: BTreeSet<String>`
   (omnis-rules; key `item:<id>/<hook>`, `condition:..`, `feature:..`; left out when empty, so
   SAVE_SCHEMA stays 9). Effects: `Message`, `SetFlag`, `GiveGold`, `GiveItem` as a cell's;

@@ -1,0 +1,7 @@
+// An open chest (universal hooks, step 7.4): it holds what the shrine's map hands out.
+(
+    schema: 1, id: "hooked:object:chest", name: "hooked:text:chest",
+    look: (shape: Box, width: 2, depth: 2, height: 2),
+    initial_state: "open", states: {"open": (open: true)},
+    attributes: (size: Some(Small), capacity: 8, tags: ["container"]),
+)

@@ -1,0 +1,9 @@
+// A fountain whose water mends whoever leads (universal hooks, step 7.4): a thing's hook heals.
+(
+    schema: 1, id: "hooked:object:fountain", name: "hooked:text:fountain",
+    look: (shape: Slab, width: 2, depth: 2, height: 2),
+    interactions: [(verb: Drink, effects: [Message("hooked:text:fountain.drink")])],
+    hooks: [(id: "mends", on: Use(Drink), phase: After, then: [
+        Heal(dice: (count: 1, sides: 1, modifier: 2), whom: Front),
+    ])],
+)

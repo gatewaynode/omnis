@@ -1570,8 +1570,13 @@ the documentation alone.
       Not tested here: `Heal` and `Condition` from a thing's or a cell's hook, and
       `Everyone`/`Front` for them (7.4's shrine and fountain); the chain's cap on a heal
       that answers a heal (7.4).
-    - [ ] 7.4 The fixture (`hooked`: grasping blade, gag, warded, marked; map `shrine`) and
-          `tests/hooks_member.rs`.
+    - [x] 7.4 The fixture's map `hooked:map:shrine` (chest with the blade and gag, shrine,
+      darts, fountain, cords, spring, rats; pack 0.1.12) and `tests/hooks_shrine.rs` (7 tests):
+      a thing's and a cell's `Heal` and `Condition` with `Everyone` and `Front`, the dead left
+      out, dice rolled once and none for nobody; a healing answering a healing stops at the
+      bus's depth (2 deeds unheard); a hook does not mend one its own effect killed; a burial
+      asks no curse; the row walked by commands. 15 mutants killed (one after an added test).
+      No engine change. Not done here: the capture by `just qa` (with 7.6's try path).
     - [ ] 7.5 Client: the lines name the member, the refusals' reasons on the inventory and
           the cast; `omnis-vector/tests/hooks_member.rs`.
     - [ ] 7.6 MCP schema, documents, `tasks/acceptance/character-hooks.md`, the try path
