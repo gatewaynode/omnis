@@ -443,6 +443,16 @@ fn hooks() -> Vec<Hook> {
             on_save: if even { Saved::Half } else { Saved::Nothing },
         }));
     }
+    for (whom, set) in [(Whom::Everyone, true), (Whom::Front, false)] {
+        let dice = Dice {
+            count: 1,
+            sides: 4,
+            modifier: 1,
+        };
+        all.push(after(HookEffect::Heal { dice, whom }));
+        let id = "p:condition:c".into();
+        all.push(after(HookEffect::Condition { id, set, whom }));
+    }
     all
 }
 

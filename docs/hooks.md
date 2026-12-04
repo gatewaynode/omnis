@@ -3,9 +3,9 @@
 A hook is a piece of data on a thing or a cell that answers something the party does there: a ward
 that refuses a step, a plate that opens a gate, a needle in a chest's lock. No script runs. The
 design is in `ARCHITECTURE.md` section 4.8 and `docs/deeds.md`; this page is what an author writes
-and what the loader will refuse. It covers what is built (universal hooks, step 5): hooks on
-object kinds, on placements and on bare cells. Hooks on items, conditions and features, and
-monsters meeting hooks as the party does, are planned and not built.
+and what the loader will refuse. It covers what is built (universal hooks, steps 5 and 7): hooks
+on object kinds, on placements and on bare cells, and hooks on what a member bears: a worn item,
+a condition and a feature. Monsters meeting hooks as the party does is planned and not built.
 
 ## Where a hook is written
 
@@ -15,8 +15,10 @@ monsters meeting hooks as the party does, are planned and not built.
 | A placement | `hooks: [...]` on an entry of a map's `objects` | Its own thing, and by name the other things, doors and cells of its map. At most 4. Answered before its kind's. |
 | A bare cell | `hooks: [(level, x, y, hook: (...))]` on the map | The doors and cells of its map, and things by name. It has no thing of its own. At most 4 a cell. |
 
+| A worn item, a condition, a feature | `hooks: [...]` in the item's, the condition's, the race's, the background's or the class's file | Its bearer and the party. At most 4. See "What a member bears". |
+
 The editor places and edits a cell's hook (the Hook stamp) and an object's hooks (the object's
-form); a kind's hooks are edited in its file.
+form); a kind's hooks and a bearer's are edited in their files.
 
 ## The shape
 
@@ -83,6 +85,10 @@ door; the loader refuses a `Door` hook in a cell with no door.
 | `Raise(Door(level: 0, x: 1, y: 2, facing: East, open: true))` | Opens or shuts a door of the map | The edge must have a door |
 | `Raise(Use(thing: "id", verb: Pull))` | Works another thing as the party would | Asked about like the party's own use; a refusal is told and changes nothing else |
 | `Harm(dice, kind, save, whom, on_save)` | Hurts the party | Below |
+| `Heal(dice: (count: 1, sides: 4, modifier: 1), whom: Everyone)` | Gives hit points back | Rolled once for all it reaches; one who was down gets up; never the dead |
+| `Condition(id: "pack:condition:name", set: true, whom: Front)` | Sets a condition, or ends it with `set: false` | Never on the dead; setting one already there does nothing |
+
+`whom` is `Everyone`, `Front` (whoever leads and can act) or, in a hook a member bears, `Bearer`.
 
 **`Harm`.** `dice: (count: 2, sides: 6, modifier: 0)`, rolled once for all who are hit; `kind` a
 damage type; `save: Some((Dexterity, 13))` or `None`; `whom: Front` (whoever leads and can act) or
@@ -90,6 +96,48 @@ damage type; `save: Some((Dexterity, 13))` or `None`; `whom: Front` (whoever lea
 hit points rolls death saves at once, and under permadeath the dead leave the party. When nobody
 can act the party has fallen and the game shows defeat. **A trap can end the game.** A trap with
 no `Message` before its `Harm` shows damage with no cause: say what happened first.
+
+## What a member bears
+
+A worn item, a condition and a feature (a race's, a background's, a class's from its level) carry
+hooks that hear what their bearer does and what is done to their bearer, on the road and in a
+fight.
+
+```ron
+// data/items/grasping_blade.ron
+hooks: [
+    (id: "grasp", on: Unequip, phase: Before, then: [Refuse("hooked:text:grasp")]),
+    (id: "hum", on: Equip, phase: After, then: [Message("hooked:text:hum")], once: true),
+],
+```
+
+| `on` | Answers | Before? |
+|---|---|---|
+| `Equip` | The bearer puts a thing on. An item's own hook hears only its own putting on | Yes |
+| `Unequip` | The bearer takes a thing off. An item's own hook hears only its own taking off | Yes |
+| `Cast` | The bearer casts a spell | Yes |
+| `Healed`, `Hurt` | The bearer gains or loses hit points | No |
+| `Down`, `Up` | The bearer falls to no hit points, or gets up | No |
+| `Condition(set: true)`, `Condition(set: false)` | A condition comes to the bearer or leaves. A condition's own hook hears only its own | No |
+
+- A bearer's hook is `Before` or `After`, never `During`. A before-hook does one thing, `Refuse`.
+- It may use `Message`, `SetFlag`, `GiveGold`, `Harm`, `Heal` and `Condition`, with `whom:
+  Bearer`, `Front` or `Everyone`. It has no thing, so no `when_state`, `SetState`, `Remove`,
+  `Raise`, `Rewrite` or `GiveItem`.
+- An item with hooks must be wearable (it has a slot). Its hooks hear only while it is worn.
+- **A curse** is a before-hook on `Unequip`. It is asked at every way the worn item would leave
+  its slot by the party's choice: taking it off, another item put in its place, and the last one
+  given away, stowed, dropped or put in a container. A second, unworn one of the same item moves
+  freely. A death's burial is not asked.
+- **A gag** is a before-hook on `Cast`. It stops the spells the bearer casts on their turn and on
+  the road. A reaction declared in tactics is not asked.
+- `once` on a bearer's hook marks the member for good, by item, condition or feature: taking a
+  blade off and on does not arm it again, and another member's first time is their own.
+- The dead hear nothing. Requirements (`requires`) are the party's, as everywhere.
+- A hook that heals in answer to `Healed`, or harms in answer to `Hurt`, answers itself. End the
+  condition first (as the fixture's ward does) or the chain runs to the bus's depth and stops.
+- "Hurt" in a fight is not heard yet: a wound from a foe is not a deed until the fight's own
+  hooks are built. Healing, falling, rising, conditions and casting are heard in both.
 
 ## What the loader refuses
 
@@ -99,7 +147,11 @@ eight; a `once` or anything but one `Refuse` or `Rewrite` in a before-hook; `Ref
 in another phase; a rolled requirement; a state, verb, flag, item, rule or text key that does not
 exist; a thing, a door or a cell of the map that is not there; a kind's hook that names another
 thing; a cell's hook with a state, a use or an effect that needs a thing; a hook on no ground or
-outside the map; a `Door` hook in a cell with no door; more hooks than the owner may hold.
+outside the map; a `Door` hook in a cell with no door; more hooks than the owner may hold; a
+member's `on` (`Equip`, `Healed`, ...) on a thing or a cell, and `Use`, `Enter` or `Door` on a
+bearer; `whom: Bearer` anywhere but a bearer's hook; a during-hook, a state or a thing's effect on
+a bearer; a before-hook on anything but `Equip`, `Unequip` or `Cast`; hooks on an item with no
+slot; a condition that is not defined.
 
 ## Worked examples (the test fixtures)
 
@@ -108,6 +160,10 @@ outside the map; a `Door` hook in a cell with no door; more hooks than the owner
   that opens a door from afar and stands two posts up.
 - `crates/omnis-sim/tests/packs/hooked/data/maps/pit.ron`: traps of each kind of harm, ending in a
   fall nobody survives.
+- `crates/omnis-sim/tests/packs/hooked/data/maps/shrine.ron` and the fixture's `data/items`,
+  `data/conditions`, `data/races`, `data/backgrounds`, `data/classes`: a cursed blade, a gag, a
+  ward that answers healing, a shrine that wards everyone, a fountain and a spring that mend,
+  cords that bind whoever leads.
 - `crates/omnis-sim/tests/packs/objects/data/objects/plate.ron` and the yard's `chest_2`: a hidden
   plate that can be found and wedged safe, and a needle in a lock.
 

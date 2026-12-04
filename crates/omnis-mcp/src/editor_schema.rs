@@ -237,10 +237,20 @@ fn hook_effect() -> Value {
         "Thunder",
     ]);
     let harm = obj(
-        json!({"dice": dice, "kind": kinds,
+        json!({"dice": dice.clone(), "kind": kinds,
             "save": {"type": ["array", "null"], "minItems": 2, "maxItems": 2, "description": "[ability, dc]: the saving throw each member hit makes, an ability by name and a difficulty 1 to 30; null, and none is made"},
             "whom": one_of(&["Everyone", "Front"]), "on_save": one_of(&["Half", "Nothing"])}),
         &["dice", "kind", "whom", "on_save"],
+    );
+    // A map's hook reaches everyone or whoever leads; `Bearer` is for a hook a member bears,
+    // which is written in an item's, a condition's or a feature's file, not placed here.
+    let heal = obj(
+        json!({"dice": dice, "whom": one_of(&["Everyone", "Front"])}),
+        &["dice", "whom"],
+    );
+    let condition = obj(
+        json!({"id": id(), "set": {"type": "boolean", "description": "true sets the condition, false ends it"}, "whom": one_of(&["Everyone", "Front"])}),
+        &["id", "set", "whom"],
     );
     json!({"description": "One thing a hook does.", "oneOf": [
         variant("SetState", json!({"type": "string", "description": "A state of the hook's own thing; not a cell's hook"})),
@@ -253,6 +263,8 @@ fn hook_effect() -> Value {
         variant("Rewrite", variant("Enter", cell)),
         variant("Raise", raise),
         variant("Harm", harm),
+        variant("Heal", heal),
+        variant("Condition", condition),
     ]})
 }
 

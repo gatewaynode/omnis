@@ -262,7 +262,7 @@ Deeds raised today:
 | `SpellLearned { member, spell }` | a service | |
 | `Noticed { thing, by }` | `objects::notice::mark` | A hidden object found. `by` is the member with the sharpest eye (the first among equals) or the one who searched; nobody when a spell showed it, and then the deed is the caster's. The event `Noticed` carries the same `by` (step 6). |
 | `Forgot { thing }` | `objects::notice::forget` | A find left untouched is hidden again: the party is `forget_tiles` squares from it or has left its map (owner, 2026-12-01). The party's deed. |
-| `Hooked { bearer, hook }` | `hooks::fire` | A pack's during-hook or after-hook answered a deed. `bearer` is the `Thing` that carries it (its own hook or its kind's) or the `Cell`. The deeds of what it did follow it. A `once` hook is spent with it: the journal's change to the thing, or `CellHook`, is explained by this deed. |
+| `Hooked { bearer, hook }` | `hooks::fire` | A pack's during-hook or after-hook answered a deed. `bearer` is the `Thing` that carries it (its own hook or its kind's), the `Cell`, or the `Member` who bears it (a worn item's, a condition's or a feature's; universal hooks, step 7), in which case a `once` is spent in the member's own marks (`Character.hooked`). The deeds of what it did follow it. A `once` hook is spent with it: the journal's change to the thing, or `CellHook`, is explained by this deed. |
 
 The item deeds are raised where each change is made, not inside the list helpers `add_to` and
 `take_from`, which also serve scratch lists. What holds them to the truth is the books: the
@@ -284,7 +284,7 @@ the command began. Its topic is what it was done to, and it is heard there first
 | `Use`, `ObjectState`, `ObjectRemoved`, `ObjectDamaged`, `ObjectBroken`, `ObjectRepaired`, `Noticed`, `Forgot`, a thing's `Hooked` | `Thing` | its `Kind`, its `Cell`, its `Map`, its `Region` |
 | `Door`, `DoorDamaged`, `DoorBroken`, `DoorCleared`, `DoorRepaired` | `Edge` | its tile's `Cell`, `Map`, `Region` |
 | `Enter`, a cell's `Hooked` | `Cell` | `Map`, `Region` |
-| A member's (`Equipped`, `Unequipped`, `ItemUsed`, `Cast`, `Joined`, `Left`, `Down`, `Up`, `Death`, `Hurt`, `Healed`, `Condition`, `Experience`, `Level`, `SpellLearned`) | `Member` | the `Map` the party stands in, its `Region` |
+| A member's (a member's `Hooked`, `Equipped`, `Unequipped`, `ItemUsed`, `Cast`, `Joined`, `Left`, `Down`, `Up`, `Death`, `Hurt`, `Healed`, `Condition`, `Experience`, `Level`, `SpellLearned`) | `Member` | the `Map` the party stands in, its `Region` |
 | The party's own (`ItemMoved`, `ItemGained`, `ItemLost`, `Encounter`, `GroupCleared`, `FightBegun`, `FightEnded`, `Rest`, `Trade`, `Food`, `Bank`, `Flag`, `Gold`) | the `Map` the party stands in | its `Region` |
 
 On each topic the saved subscribers hear first, then the hooks the pack declares there

@@ -1585,8 +1585,13 @@ the documentation alone.
       row through the real session); 7 mutants killed. The fight's top Cast entry still says
       "no spell can be cast now" under a gag (spells a fight never allows have their own
       reason, so no one reason is shared); the gag's words are on the spells inside.
-    - [ ] 7.6 MCP schema, documents, `tasks/acceptance/character-hooks.md`, the try path
-          walked as a player; the owner's try.
+    - [x] 7.6 MCP schema (`Hook::schema` offers `Heal` and `Condition`, pinned by
+      `schema_proof.rs`), `docs/hooks.md` ("What a member bears"), `docs/deeds.md`,
+      `docs/api.md` (the `member` fields, the changelog), ARCHITECTURE 4.2 and 4.8,
+      `tasks/acceptance/character-hooks.md`, the start of the row captured. **Not done: the
+      walk by MCP commands in the live window** (it did not answer its dev socket in my
+      session); the path is walked by commands in the engine's and the client's tests.
+    - [ ] 7.7 The owner's try of `tasks/acceptance/character-hooks.md`.
   - [ ] **Ring, amulet and head slots** (owner, 2026-12-03: the cursed fixture uses a slot
         that exists; these come with magic items as their own planned piece: `EquipSlot`, the
         item's slot, `omnis_rules::equip`, the inventory and sheet screens, the save remap).

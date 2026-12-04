@@ -1111,10 +1111,10 @@ Tier 2 does not carry them yet (§14).
 | `ObjectRemoved` | `object` | The object was taken away for good. |
 | `ObjectMessage` | `object`, `key` (a text key) | Text for the player. |
 | `FlagChanged` | `flag` (`pack:flag:name`), `from`, `to` | A flag took another value, by an object's `SetFlag` effect or the dev command (2026-11-28). Not raised when the value set is the one it had; a flag never set reads 0. Not text for the player. |
-| `HookFired` | `object` (placement id in the party's map; left out for a cell's hook), `hook` (its id in its owner) | A pack's hook on a thing or a bare cell answered what was done (universal hooks, 2026-11-29): a during-hook or an after-hook, once the command's own rules have run. What it did is told after it, as the party's own doing is (`ObjectState`, `Door`, `FlagChanged`, `GoldFound`, ...). Not text for the player. |
-| `HookMessage` | `hook`, `key` (a text key) | A cell's hook's text for the player. A thing's hook says `ObjectMessage`. |
+| `HookFired` | `object` (placement id in the party's map; left out for a cell's hook and a member's), `hook` (its id in its owner), `member` (the member who bears the hook; left out for a thing's and a cell's) | A pack's hook on a thing or a bare cell answered what was done (universal hooks, 2026-11-29): a during-hook or an after-hook, once the command's own rules have run. What it did is told after it, as the party's own doing is (`ObjectState`, `Door`, `FlagChanged`, `GoldFound`, ...). Not text for the player. |
+| `HookMessage` | `hook`, `key` (a text key), `member` (left out unless a member bears the hook) | A cell's hook's text for the player, or that of a hook a member bears. A thing's hook says `ObjectMessage`. |
 | `PartyFell` | none | After a hook's harm (a trap) nobody in the party can act: the party has fallen, as in a fight lost. Told once, after the harm's own events (`Check` for each save, `Damage`, `Down`, `DeathSave`, `Death`). A meeting the party was in is over (the mode is `Explore`); a fight it was in is lost, and `CombatEnded` with `Defeat` follows. |
-| `HookRefused` | `object` (as `HookFired`), `hook`, `why` (a `Rejection`) | What the hook reached for (another thing's use, a door) was refused as the party's own hand would have been, and nothing came of that reach. The hook's other effects stand. |
+| `HookRefused` | `object` and `member` (as `HookFired`), `hook`, `why` (a `Rejection`) | What the hook reached for (another thing's use, a door) was refused as the party's own hand would have been, and nothing came of that reach. The hook's other effects stand. |
 | `GoldFound` | `amount` (copper) | Coin went to the party. |
 | `ItemFound` | `item`, `count` | Items went into the stores from the world. Not produced since 2026-11-13 (see the changelog); kept so protocol 2 loses no name. |
 | `ItemSpent` | `item`, `count`, `from` (`{"Member": CharacterId}` or `"Stores"`) | Items were used up. |
@@ -1228,7 +1228,7 @@ Tier 2 does not carry them yet (§14).
 | `NotInObject` | `item` | `TakeOut`: the container holds none of it. |
 | `PileFull` | | `Drop`: the cell's pile holds 32 kinds, none of them this one. |
 | `NotFromThere` | | `Stash`, `Destroy`: `from` names a kit or the stores; they take from the ground within reach or an open container only. |
-| `Hook` | `object` (the thing whose hook it is; null for a bare cell's), `hook` (its id in its owner), `key` (the text key of its reason) | `Step`, `Act`, `Interact`, `Door`, `Cast` of a hand at a door or a thing: a hook a pack declares before the thing is done refused it. Nothing changed, no time passed, nothing was rolled. |
+| `Hook` | `object` (the thing whose hook it is; null for a bare cell's), `hook` (its id in its owner), `key` (the text key of its reason), `member` (the member whose worn item, condition or feature refused; left out otherwise) | `Step`, `Act`, `Interact`, `Door`, `Cast` of a hand at a door or a thing, and for a member's hook an item's `Equip`, `Unequip`, `Give`, `Stow`, `Drop`, `PutIn`, a road `Cast` and a fight's `Cast`: a hook a pack declares before the thing is done refused it. Nothing changed, no time passed, nothing was rolled. |
 | `NoActionLeft` | | The turn's action is spent. |
 | `NoBonusActionLeft` | | The turn's bonus action is spent. |
 | `ReactionOnly` | | That costs a reaction; only a declared reaction pays for it. |
@@ -1343,6 +1343,15 @@ As of protocol 2:
 ### Additions within protocol 2
 
 Additive (§13), so `PROTOCOL` stays 2:
+
+- 2026-12-04 (universal hooks, step 7): what a member bears has hooks (a worn item, a condition,
+  a race's, background's or class's feature; `docs/hooks.md`). `Rejection::Hook`, `HookFired`,
+  `HookMessage` and `HookRefused` gain `member`, left out when no member bears the hook (94
+  events, 84 rejections, unchanged). `Bearer` gains `Member { member }`. A hook's effects gain
+  `Heal { dice, whom }` and `Condition { id, set, whom }`, for a map's hooks too, and
+  `editor.place`'s schema offers them. A member's spent `once` hooks are saved in the member's
+  `hooked`, left out when empty (`SAVE_SCHEMA` stays 9). `casts` rows carry a hook's refusal as
+  their `refusal`.
 
 - 2026-12-01 (owner, on step 6): finds are forgotten. Event `Forgotten { object, map }` (94
   events) and the deed `Forgot { thing }`; the rules value `forget_tiles` (a code default of 10,

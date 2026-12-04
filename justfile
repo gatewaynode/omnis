@@ -7,7 +7,8 @@ run *args:
 # 3D view are made on. `just qa` is the yard (objects, piles, a being); `just qa heights:map:hills`
 # (relief), `just qa levels:map:tower` (levels and joins), `just qa test:map:town` (doors, portals).
 # `just qa hooked:map:row` and `just qa hooked:map:pit` are the hooks fixture: a ward, a slide, a
-# barred gate and a lever; a row of traps that ends in a fall nobody survives. The yard has a hidden
+# barred gate and a lever; a row of traps that ends in a fall nobody survives. `just qa hooked:map:shrine` is
+# what a member bears: a cursed blade and a gag in a chest, a shrine, a fountain (`tasks/acceptance/character-hooks.md`). The yard has a hidden
 # dart plate at (1, 4) before a chest with a needle in its lock at (0, 4) (`tasks/acceptance/hooks.md`).
 # East of the yard, through the gate in the east edge of (6, 2), is a long hall with four slow shamblers
 # 140 ft off: a fight at a distance, for Advance, long shots and watching a mob close.

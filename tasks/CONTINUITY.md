@@ -1,19 +1,15 @@
 # Continuity notes
 
-**2026-12-04. Steps 7.4 (the shrine map and its tests, `0c8d1137`) and 7.5 (the client names
-the member) are committed; next is 7.6 (MCP schema, documents, acceptance sheet, the try
-path captured and walked).** Fixture `hooked` is 0.1.12. Runners in the scratchpad:
-`mut_shrine.py` (sim), `mut_client.py` (client).
-- **7.6 entry**: `omnis-mcp/src/editor_schema.rs` (`Hook::schema`: offer `Heal` and
-  `Condition` for a map's hooks, not the member kinds), `schema_proof.rs` pins;
-  `docs/hooks.md`, `docs/deeds.md`, `docs/api.md` (the `member` field on `Rejection::Hook`,
-  `HookFired`, `HookMessage`, `HookRefused`; `Bearer::Member`), ARCHITECTURE 4.2 and 4.8,
-  `tasks/acceptance/character-hooks.md`; `just qa hooked:map:shrine --screenshot`, then the
-  row walked by MCP commands (chest x=6, shrine 5, darts 4, fountain 3, cords 2, spring 1,
-  rats 0).
-- **To tell the owner**: a sale and a reaction's spell are not asked; the 7.1 narrowings; in
-  a fight the top Cast entry under a gag says "no spell can be cast now", the gag's words are
-  on the spells inside.
+**2026-12-04. Step 7 (character hooks) is built, 7.0 to 7.6, and waits for the owner's try
+of `tasks/acceptance/character-hooks.md` (`just qa hooked:map:shrine`).** Fixture `hooked` is
+0.1.14. Mutation runners in the scratchpad: `mut_shrine.py` (sim), `mut_client.py` (client).
+- **Not done, said in the sheet**: the walk by MCP commands in the live window (the window did
+  not answer its dev socket: `read from the game failed`, os error 35, with "Connection
+  invalid" in its log; the `--screenshot` capture worked).
+- **To tell the owner**: a sale and a reaction's spell are not asked; the 7.1 narrowings; under
+  a gag the fight's top Cast entry says "no spell can be cast now".
+- **Next after the try**: step 8 (the fight's hooks) needs its own plan. Older open items are
+  in `tasks/TODO.md`.
 
 **2026-12-03, night. Step 7.3 (a member's hooks answer) is committed; next is 7.4 (the
 fixture's map `hooked:map:shrine` and the rest of `tests/hooks_member.rs`).** Gate green,
