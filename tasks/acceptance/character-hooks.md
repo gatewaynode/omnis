@@ -47,6 +47,13 @@ Seven cells, walked west. You start at the east end facing west.
    each spell a fight allows says "No word passes the gag." If a member is still warded and
    Durin cures them, the ward answers in the fight log.
 
+## The way to the yard (added 2026-12-04, at your word)
+Behind the shrine's start (turn around, one step east) stands a signpost: step onto it and you
+are in a three-cell passage; walk on east and you come out in the yard at (2, 1) facing south.
+The yard's signpost at (2, 0) leads back. Walked by commands in
+`omnis-sim/tests/hooks_shrine.rs::the_passage_joins_the_shrine_and_the_yard_and_only_when_its_pack_is_loaded`;
+not seen by me in the window.
+
 ## Things you might not expect
 - A once-only line (the hum, the cords) is the member's for good: off and on again says nothing.
 - The curse lets a second, unworn blade move freely; only the last worn one is held.

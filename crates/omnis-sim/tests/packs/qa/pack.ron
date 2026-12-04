@@ -1,0 +1,14 @@
+// Joins the fixtures' maps for a walk through them in the client (`just qa`): a passage whose
+// portals state the links, so no fixture depends on another and none changes for the tests,
+// which do not load this pack. Loaded after base, test, objects and hooked. Not shipped.
+(
+    schema: 1,
+    id: "qa",
+    version: "0.1.0",
+    hash: 6909866912873059620,
+    name: "Omnis fixture passages",
+    license: "MIT OR Apache-2.0",
+    attribution: [],
+    depends: ["base", "test", "objects", "hooked"],
+    entry: None,
+)

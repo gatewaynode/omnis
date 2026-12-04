@@ -12,6 +12,8 @@ run *args:
 # dart plate at (1, 4) before a chest with a needle in its lock at (0, 4) (`tasks/acceptance/hooks.md`).
 # East of the yard, through the gate in the east edge of (6, 2), is a long hall with four slow shamblers
 # 140 ft off: a fight at a distance, for Advance, long shots and watching a mob close.
+# The shrine and the yard are joined by a passage (pack `qa`): the signpost behind the shrine's start
+# and the one at the yard's (2, 0).
 # More flags pass through: `just qa objects:map:yard --settings .omnis/test-saves/still-low.ron`.
 qa map="objects:map:yard" *args:
-    cargo run -p omnis-vector -- --windowed --pack packs/base --pack crates/omnis-sim/tests/packs/test --pack crates/omnis-sim/tests/packs/heights --pack crates/omnis-sim/tests/packs/levels --pack crates/omnis-sim/tests/packs/objects --pack crates/omnis-sim/tests/packs/hooked --seed 1 --entry {{map}} {{args}}
+    cargo run -p omnis-vector -- --windowed --pack packs/base --pack crates/omnis-sim/tests/packs/test --pack crates/omnis-sim/tests/packs/heights --pack crates/omnis-sim/tests/packs/levels --pack crates/omnis-sim/tests/packs/objects --pack crates/omnis-sim/tests/packs/hooked --pack crates/omnis-sim/tests/packs/qa --seed 1 --entry {{map}} {{args}}

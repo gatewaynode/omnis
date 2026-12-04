@@ -335,3 +335,57 @@ fn the_shrine_s_row_is_walked_from_the_chest_to_the_rats() {
     assert_eq!(world.position.x, 0);
     assert_eq!(world.mode.kind(), ModeKind::Encounter);
 }
+
+/// Where the party stands: its map's id and its cell.
+fn place(world: &World, data: &Data) -> (String, u16, u16, Facing) {
+    let p = world.position;
+    let map = data.registry.maps.name(p.map).expect("a loaded map");
+    (map.to_owned(), p.x, p.y, p.facing)
+}
+
+/// The `qa` pack joins the shrine's row and the yard by a passage; without it the fixtures'
+/// own portals lead nowhere and their tiles are plain (owner, 2026-12-04).
+#[test]
+fn the_passage_joins_the_shrine_and_the_yard_and_only_when_its_pack_is_loaded() {
+    let fixture = |name: &str| {
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/packs")
+            .join(name)
+    };
+    let mut packs = vec![
+        crate::common::base_pack(),
+        crate::common::test_pack(),
+        fixture("objects"),
+        fixture("hooked"),
+    ];
+    let load = |packs: &[std::path::PathBuf]| {
+        let paths: Vec<&std::path::Path> = packs.iter().map(|p| p.as_path()).collect();
+        omnis_data::load_packs(&paths).unwrap_or_else(|r| panic!("{r}"))
+    };
+    let back = Command::Step(Direction::Back);
+    // Alone, the tile behind the start is a tile.
+    let data = load(&packs);
+    let mut world = in_shrine(&data, 1, 6);
+    apply(&mut world, &data, back.clone()).expect("a step");
+    assert_eq!(
+        place(&world, &data),
+        ("hooked:map:shrine".to_owned(), 7, 0, Facing::West)
+    );
+    // With the passage: out of the shrine, through, into the yard, and back the same way.
+    packs.push(fixture("qa"));
+    let data = load(&packs);
+    let mut world = in_shrine(&data, 1, 6);
+    let around = Command::Turn(omnis_core::Rotation::Around);
+    let at = |world: &World| place(world, &data);
+    let named = |map: &str, x, y, facing| (map.to_owned(), x, y, facing);
+    apply(&mut world, &data, around.clone()).expect("turned");
+    apply(&mut world, &data, FORWARD).expect("onto the signpost");
+    assert_eq!(at(&world), named("qa:map:way", 1, 0, Facing::East));
+    apply(&mut world, &data, FORWARD).expect("on");
+    assert_eq!(at(&world), named("objects:map:yard", 2, 1, Facing::South));
+    apply(&mut world, &data, around).expect("turned");
+    apply(&mut world, &data, FORWARD).expect("onto the yard's signpost");
+    assert_eq!(at(&world), named("qa:map:way", 1, 0, Facing::West));
+    apply(&mut world, &data, FORWARD).expect("on");
+    assert_eq!(at(&world), named("hooked:map:shrine", 6, 0, Facing::West));
+}

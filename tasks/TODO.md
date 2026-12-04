@@ -1592,6 +1592,8 @@ the documentation alone.
       walk by MCP commands in the live window** (it did not answer its dev socket in my
       session); the path is walked by commands in the engine's and the client's tests.
     - [ ] 7.7 The owner's try of `tasks/acceptance/character-hooks.md`.
+    - [x] The shrine and the yard joined by a passage (pack `qa`; owner, 2026-12-04). The
+      other fixture maps join the same way once the owner hands them back.
   - [ ] **Ring, amulet and head slots** (owner, 2026-12-03: the cursed fixture uses a slot
         that exists; these come with magic items as their own planned piece: `EquipSlot`, the
         item's slot, `omnis_rules::equip`, the inventory and sheet screens, the save remap).

@@ -2,13 +2,15 @@
 // start, then beside the way an
 // open chest with a grasping blade and a gag, a shrine that wards everyone, darts for whoever
 // leads, a fountain that mends whoever leads, cords that bind whoever leads (once), a spring
-// that mends and frees everyone, and a den of rats.
+// that mends and frees everyone, and a den of rats. Behind the start, in the eighth cell, a
+// portal nothing in this pack links to: the `qa` pack joins it to the yard, and without that
+// pack it is a plain tile.
 (
     schema: 1, id: "hooked:map:shrine", name: "hooked:text:shrine", kind: Outdoor, tileset: "test:tileset:outdoor",
-    width: 7, height: 1, start: (6, 0, West),
+    width: 8, height: 1, start: (6, 0, West),
     wall: (front: "hedge", left: "hedge.left", right: "hedge.right"), door: "gate", door_open: Some("gate.open"),
     terrains: [(glyph: 'g', name: "grass", floor: "grass", ceiling: None, passable: true, visibility_depth: 6, step_minutes: 2)],
-    layout: ["+-+-+-+-+-+-+-+", "|g g g g g g g|", "+-+-+-+-+-+-+-+"],
+    layout: ["+-+-+-+-+-+-+-+-+", "|g g g g g g g g|", "+-+-+-+-+-+-+-+-+"],
     objects: [
         (id: "chest", kind: "hooked:object:chest", x: 5, y: 0, pos: (-3, 3), contents: [
             ("hooked:item:grasping_blade", 1), ("hooked:item:gag", 1),
@@ -16,6 +18,7 @@
         (id: "shrine", kind: "hooked:object:shrine", x: 5, y: 0, pos: (-3, -3)),
         (id: "fountain", kind: "hooked:object:fountain", x: 3, y: 0, pos: (3, 3)),
     ],
+    portals: [(x: 7, y: 0, id: "shrine-way", facing: West, marker: Some("signpost"))],
     encounters: [
         (id: "den", level: 0, x: 0, y: 0, stacks: [("test:monster:giant_rat", 2)], disposition: Hostile, once: true),
     ],

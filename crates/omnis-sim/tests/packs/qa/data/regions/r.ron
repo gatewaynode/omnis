@@ -1,0 +1,1 @@
+(schema: 1, id: "qa:region:r", name: "qa:text:region", kind: Wild, company: 100, stability: 800, rule: "time.wild", couplings: [], maps: ["qa:map:way"])

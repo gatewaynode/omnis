@@ -128,7 +128,19 @@
         ),
     ],
     stairs: [],
-    portals: [],
+    portals: [
+        // Nothing in this pack links to it: the `qa` pack joins it to the hooks fixture's
+        // shrine, and without that pack it is a plain tile.
+        (
+            level: 0,
+            x: 2,
+            y: 0,
+            id: "yard-way",
+            link: None,
+            facing: South,
+            marker: Some("signpost"),
+        ),
+    ],
     encounters: [
         (
             id: "rat",

@@ -1,0 +1,7 @@
+(
+    schema: 1,
+    entries: {
+        "qa:text:way": "Passage",
+        "qa:text:region": "Passages",
+    },
+)
