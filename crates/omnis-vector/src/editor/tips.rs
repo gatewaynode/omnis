@@ -211,6 +211,12 @@ pub fn field(kind: &FormKind, list: Option<&str>, label: &str) -> Option<&'stati
         (FormKind::Object, None, "hooks") => {
             "What it does when something is done to it, as a list of hooks in the pack's text form. Empty is none."
         }
+        (FormKind::Object, None, "inside") => {
+            "The id of the thing of its cell it is nested in, like a needle in a chest's lock. Empty stands in the cell by itself."
+        }
+        (FormKind::Object, None, "tune") => {
+            "What this trap changes of its kind's, in the pack's text form: (disarm_dc: Some(15), dice: Some((count: 2, sides: 6, modifier: 0))). Empty is its kind's."
+        }
         (FormKind::Object | FormKind::Ground, Some(_), "item") => {
             "The id of an item of the loaded packs, like base:item:torch."
         }

@@ -582,3 +582,36 @@ fn every_bearer_hook_error_is_reported() {
         ],
     );
 }
+
+#[test]
+fn every_trap_error_is_reported() {
+    let [base, test] = common::test_packs();
+    let got = match load_packs(&[&base, &test, &common::bad_pack("bad-traps")]) {
+        Ok(_) => panic!("bad-traps loaded"),
+        Err(report) => report.messages(),
+    };
+    assert_same(
+        &got,
+        &[
+            "object 'a' is inside 'ghost', which is not an object of this map",
+            "object 'b' is inside 'c', which is itself nested: nesting is one level deep",
+            "object 'h' is inside 'h', which is itself nested: nesting is one level deep",
+            "object 'd' is inside 'box1' and must stand in its cell",
+            "trap find dc must be 1..=30",
+            "trap disarm dc must be 1..=30",
+            "trap is disarmed by more than 8 spells",
+            "trap is safe in state 'calm', which the kind does not have",
+            "trap starts in its safe state 'safe'",
+            "interaction 0 disarms: that is a trap's own, written as its `trap`",
+            "text key 'badt:text:gone' is not defined in any language",
+            "text key 'badt:text:lost' is not defined in any language",
+            "item 'badt:item:none' is not defined by any loaded pack",
+            "spell 'badt:spell:none' is not defined by any loaded pack",
+            "object 'e' is nested, and a nested thing neither blocks nor holds items",
+            "object 'f' is tuned, and its kind is not a trap",
+            "object 'g' tunes a disarm its kind does not have",
+            "object 'g' disarm dc must be 1..=30",
+            "object 'g' is tuned to harm with no dice",
+        ],
+    );
+}

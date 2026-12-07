@@ -1,0 +1,19 @@
+// Three cells: every way a thing is nested wrongly, and every tuning that does not fit.
+(
+    schema: 1, id: "badt:map:yard", name: "badt:text:name", kind: Outdoor, tileset: "test:tileset:outdoor",
+    width: 3, height: 1, start: (1, 0, West),
+    wall: (front: "hedge", left: "hedge.left", right: "hedge.right"), door: "gate", door_open: Some("gate.open"),
+    terrains: [(glyph: 'g', name: "grass", floor: "grass", ceiling: None, passable: true, visibility_depth: 6, step_minutes: 2)],
+    layout: ["+-+-+-+", "|g g g|", "+-+-+-+"],
+    objects: [
+        (id: "box1", kind: "badt:object:box", x: 0, y: 0, pos: (-3, -3)),
+        (id: "a", kind: "badt:object:snare", x: 0, y: 0, inside: Some("ghost")),
+        (id: "c", kind: "badt:object:snare", x: 0, y: 0, inside: Some("box1")),
+        (id: "b", kind: "badt:object:snare", x: 0, y: 0, inside: Some("c")),
+        (id: "h", kind: "badt:object:snare", x: 0, y: 0, inside: Some("h")),
+        (id: "d", kind: "badt:object:snare", x: 1, y: 0, inside: Some("box1")),
+        (id: "e", kind: "badt:object:box", x: 0, y: 0, pos: (3, 3), inside: Some("box1")),
+        (id: "f", kind: "badt:object:box", x: 2, y: 0, pos: (-3, -3), tune: Some((disarm_dc: Some(12)))),
+        (id: "g", kind: "badt:object:mine", x: 2, y: 0, pos: (3, 3), tune: Some((disarm_dc: Some(40), dice: Some((count: 0, sides: 6, modifier: 0))))),
+    ],
+)

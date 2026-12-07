@@ -1,0 +1,3 @@
+// A sound trap, to be placed wrongly.
+(schema: 1, name: "badt:text:name", look: (shape: Slab, width: 2, depth: 2, height: 1), id: "badt:object:snare", initial_state: "armed", states: {"armed": (), "safe": ()},
+ trap: Some((find: Some(12), safe: "safe", disarm: Some((skill: SleightOfHand, dc: 12)))))

@@ -68,6 +68,8 @@ pub const MAX_LOOT_ENTRIES: usize = 64;
 pub const MAX_LOOT_PICKS: u8 = 8;
 /// Highest difficulty an object's check may set (the SRD's nearly impossible).
 pub const MAX_CHECK_DC: u8 = 30;
+/// Most spells one trap names as disarming it.
+pub const MAX_DISARM_SPELLS: usize = 8;
 /// Farthest a sensing ray may reach, in tiles (PRD §7.2: a spyglass to a long range).
 pub const MAX_SENSE_RANGE: u8 = 64;
 /// Image extensions a pack may reference.

@@ -11,7 +11,7 @@ mod props;
 mod terrain;
 
 use super::form::{self, At, Change, Form, FormKind, List, Value};
-use super::hook_text::{HOOKS_MAX, hooks_of, hooks_text};
+use super::hook_text::{self, HOOKS_MAX, hooks_of, hooks_text};
 use fields::{
     COUNT_MAX, CREATURES_MAX, DC_MAX, DISPOSITIONS, HIDDEN_MAX, ID_MAX, ITEMS_MAX, LEVEL_SPAN,
     NOTE_LINES, PER_MILLE, RESTS, WEIGHT_MAX, among, coordinate, creatures_line, dispositions,
@@ -559,6 +559,8 @@ impl Form {
                         once: self.flag_of("lore once"),
                     }),
                     hooks: hooks_of(self.text_of("hooks"))?,
+                    inside: optional(self.text_of("inside")),
+                    tune: hook_text::tune_of(self.text_of("tune"))?,
                 })
             }
             FormKind::Ground => Place::Ground(GroundDef {
@@ -839,6 +841,17 @@ fn object(
                 "hooks",
                 &was.map_or_else(String::new, |o| hooks_text(&o.hooks)),
                 HOOKS_MAX,
+            ),
+            form::text(
+                "inside",
+                was.and_then(|o| o.inside.as_deref()).unwrap_or(""),
+                ID_MAX,
+            ),
+            form::text(
+                "tune",
+                &was.and_then(|o| o.tune)
+                    .map_or_else(String::new, hook_text::tune_text),
+                ID_MAX,
             ),
         ],
         vec![pair_list("Contents", "item", ITEMS_MAX, form::MAX_ROWS)],

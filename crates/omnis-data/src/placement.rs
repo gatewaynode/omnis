@@ -17,7 +17,7 @@ use crate::map::{Cell, MapDef};
 use crate::monster::Monster;
 use crate::object::Requirement;
 use crate::object::check::{check_effect, check_requirement};
-use crate::object::{Look, ObjectKind};
+use crate::object::{Look, ObjectKind, Tune};
 use crate::registry::{Interner, Registry};
 use omnis_core::{Facing, ItemId, Level, MonsterId, ObjectKindId, TextKey};
 use serde::{Deserialize, Serialize};
@@ -69,6 +69,13 @@ pub struct Placement {
     /// Hooks of its own, answered before its kind's (`hook.rs`); left out when none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hooks: Vec<Hook>,
+    /// The thing of its cell it is nested in (a needle in a chest's lock): it draws nothing,
+    /// hears what is done to that thing, and is worked from it. One level deep.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inside: Option<String>,
+    /// What this placement of a trap changes of its kind's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tune: Option<Tune>,
 }
 
 /// Items lying on the ground, as written.
@@ -126,6 +133,10 @@ pub struct ResolvedPlacement {
     pub lore: Option<Lore>,
     /// Its own hooks, as written.
     pub hooks: Vec<Hook>,
+    /// The thing it is nested in.
+    pub inside: Option<String>,
+    /// What it changes of its kind's trap.
+    pub tune: Option<Tune>,
 }
 
 impl ResolvedPlacement {
@@ -160,6 +171,24 @@ pub fn in_state<'k>(kind: &'k ObjectKind, state: &str) -> (&'k Look, bool, bool)
         .and_then(|s| s.blocks_sight)
         .unwrap_or(kind.attributes.blocks_sight);
     (look, moves, sight)
+}
+
+/// What is wrong with where `p` is nested: its parent is a thing of the map, in its cell, and
+/// itself not nested.
+fn nesting_problem(def: &MapDef, p: &Placement) -> Option<String> {
+    let parent = p.inside.as_ref()?;
+    let Some(found) = def.objects.iter().find(|o| &o.id == parent) else {
+        return Some(format!(
+            "is inside '{parent}', which is not an object of this map"
+        ));
+    };
+    if found.inside.is_some() {
+        return Some(format!(
+            "is inside '{parent}', which is itself nested: nesting is one level deep"
+        ));
+    }
+    ((found.level, found.x, found.y) != (p.level, p.x, p.y))
+        .then(|| format!("is inside '{parent}' and must stand in its cell"))
 }
 
 pub(crate) fn is_placement_id(id: &str) -> bool {
@@ -216,6 +245,9 @@ pub(crate) fn validate(def: &MapDef, file: &Path, errors: &mut Vec<DataError>) {
                 "object '{}' lore dc must be 1..={MAX_CHECK_DC}",
                 p.id
             ));
+        }
+        if let Some(problem) = nesting_problem(def, p) {
+            error(format!("object '{}' {problem}", p.id));
         }
     }
     for e in &def.encounters {
@@ -578,8 +610,18 @@ fn resolve_one(
         }
     }
     let (_, moves, sight) = in_state(kind, &state);
-    if p.hidden.is_some() && (moves || sight) {
+    let hidden = p.hidden.or(kind.trap.as_ref().and_then(|t| t.find));
+    if hidden.is_some() && (moves || sight) {
         error(format!("object '{}' is hidden but blocks", p.id));
+    }
+    if p.inside.is_some() && (moves || sight || kind.attributes.capacity > 0) {
+        error(format!(
+            "object '{}' is nested, and a nested thing neither blocks nor holds items",
+            p.id
+        ));
+    }
+    for problem in p.tune.iter().flat_map(|t| t.problems(kind)) {
+        error(format!("object '{}' {problem}", p.id));
     }
     if let Some(l) = &p.lore
         && lookup.registry.text.get(&l.text).is_none()
@@ -598,11 +640,13 @@ fn resolve_one(
         pos: p.pos,
         facing: p.facing,
         state,
-        hidden: p.hidden,
+        hidden,
         name,
         contents: intern_items(&p.contents, &lookup.registry.items, error),
         lore: p.lore.clone(),
         hooks: p.hooks.clone(),
+        inside: p.inside.clone(),
+        tune: p.tune,
     })
 }
 

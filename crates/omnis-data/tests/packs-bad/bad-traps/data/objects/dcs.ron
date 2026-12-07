@@ -1,0 +1,6 @@
+// Difficulties out of range, too many spells, and a tool, a spell and a text no pack has.
+(schema: 1, name: "badt:text:name", look: (shape: Slab, width: 2, depth: 2, height: 1), id: "badt:object:dcs", initial_state: "armed", states: {"armed": (), "safe": ()},
+ trap: Some((find: Some(31), safe: "safe", disarm: Some((skill: SleightOfHand, dc: 0, tool: Some("badt:item:none"),
+   spells: ["badt:spell:none", "base:spell:mending", "base:spell:mending", "base:spell:mending", "base:spell:mending",
+            "base:spell:mending", "base:spell:mending", "base:spell:mending", "base:spell:mending"],
+   done: Some("badt:text:gone"), failure: Some("badt:text:lost"))))))

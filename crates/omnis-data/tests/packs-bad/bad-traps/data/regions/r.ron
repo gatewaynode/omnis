@@ -1,0 +1,1 @@
+(schema: 1, id: "badt:region:r", name: "badt:text:name", kind: Wild, company: 100, stability: 800, rule: "time.wild", couplings: [], maps: ["badt:map:yard"])

@@ -101,6 +101,8 @@ The owner's answers (2026-12-07), not to be re-asked:
 **Part A, the engine. Try 1.**
 - A1 Data: `Trap`, `Verb::Disarm`, `inside`, `tune`, the harm rule, the checks, the bad pack;
   fixtures converted in the same commit (the loader would refuse them otherwise).
+  As built (A1): the harm rule and the fixture conversions are not in A1. The step traps
+  are converted in A2, the needles and the loader's refusal in A3 (a needle needs nesting).
 - A2 Disarm: offer, admit, the three outcomes, safe is silent; `tests/traps.rs`.
 - A3 Nesting: the parent's uses heard, the view, removal; the yard's needle.
 - A4 Spells and Mage Hand.

@@ -76,6 +76,7 @@ pub use notes::{NotesFile, is_note_key};
 pub use object::{
     Attributes, Effect as ObjectEffect, Interaction, Look, Material, ObjectKind, Requirement,
     Shape, StateDef, Verb,
+    trap::{Disarm, SPRUNG_BY, Trap, Tune},
 };
 pub use omnis_expr;
 pub use placement::{GroundDef, Pile, Placement, ResolvedPlacement};

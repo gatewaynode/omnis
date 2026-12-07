@@ -287,6 +287,8 @@ pub struct Hook {
 pub enum Owner<'a> {
     /// A kind of object, with its states.
     Kind(&'a BTreeMap<String, StateDef>),
+    /// A kind of object that is a trap, with its states: the one thing whose hooks may harm.
+    Trap(&'a BTreeMap<String, StateDef>),
     /// A placement, with its kind's states.
     Placement(&'a BTreeMap<String, StateDef>),
     /// A bare cell of a map.
@@ -299,7 +301,7 @@ impl<'a> Owner<'a> {
     /// The states its thing may be in, when it has a thing.
     fn states(self) -> Option<&'a BTreeMap<String, StateDef>> {
         match self {
-            Owner::Kind(states) | Owner::Placement(states) => Some(states),
+            Owner::Kind(states) | Owner::Trap(states) | Owner::Placement(states) => Some(states),
             Owner::Cell | Owner::Bearer => None,
         }
     }
@@ -420,7 +422,7 @@ impl Hook {
             HookEffect::Rewrite(Rewrite::Enter { .. }) if self.on != HookOn::Enter => {
                 error("rewrites an entering it does not answer".to_owned());
             }
-            HookEffect::Raise(_) if matches!(owner, Owner::Kind(_)) => {
+            HookEffect::Raise(_) if matches!(owner, Owner::Kind(_) | Owner::Trap(_)) => {
                 error(
                     "is a kind's and cannot name another thing: put it on a placement".to_owned(),
                 );

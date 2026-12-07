@@ -95,7 +95,14 @@ pub(crate) fn resolve_content(raw: RawContent, data: &mut Data, errors: &mut Vec
     check_text_keys(&raw, data, errors);
     (data.rules, data.standings) = rules::merge(&raw.rules, &data.sources, errors);
     check_component_threshold(&raw.spells, &data.rules, errors);
-    check_objects(&raw.objects, &raw.items, &raw.conditions, data, errors);
+    check_objects(
+        &raw.objects,
+        &raw.items,
+        &raw.conditions,
+        &raw.spells,
+        data,
+        errors,
+    );
     crate::hook::bearer::check(&raw, data, errors);
     data.rule_files = (raw.rules.into_iter())
         .map(|(id, (_, file))| (id, file))

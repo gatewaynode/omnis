@@ -1606,8 +1606,14 @@ the documentation alone.
               a listed spell cast at it disarms with no roll; prefabs are base-pack kinds, linked,
               with "make my own copy"; an object nests in one parent thing, one level deep; the
               loader refuses `Harm` outside a trap object (a bearer's hook excepted).
-          - [ ] A1 Data: `Trap`, `Verb::Disarm`, `inside`, `tune`, the harm rule, the bad pack,
-                the fixtures converted.
+          - [x] A1 Data: `ObjectKind.trap` (`object/trap.rs`: find, safe, disarm with skill, DC,
+                tool, spells, texts), `Verb::Disarm` (14 verbs), `Placement.inside` and `tune`
+                with their loader checks, bad pack `bad-traps` (19 messages), the MCP schema's two
+                placement fields. 16 mutants killed, one redundant clause removed. The engine does
+                nothing with any of it yet. **Moved:** the refusal of `Harm` outside a trap is
+                A3's, since the chest's needle needs nesting first; the fixtures' step traps are
+                converted in A2, the needles in A3. The editor's object form holds `inside` and
+                `tune` as text until B1.
           - [ ] A2 Disarm: offer, admit, pass, near miss, sprung; safe is silent.
           - [ ] A3 Nesting: the parent's uses heard, the view, removal.
           - [ ] A4 Spells that disarm, and Mage Hand.

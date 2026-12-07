@@ -145,8 +145,22 @@ fn placement() -> Value {
         json!({"id": {"type": "string", "pattern": "^[a-z0-9_]{1,32}$"}, "kind": id(), "level": level(), "x": x, "y": y, "pos": pos(), "facing": Facing::schema(),
             "state": {"type": ["string", "null"]}, "hidden": {"type": ["integer", "null"], "minimum": 1, "maximum": 30}, "name": {"type": ["string", "null"]},
             "contents": stacks(64), "lore": {"anyOf": [lore(), {"type": "null"}]},
-            "hooks": {"type": "array", "items": Hook::schema(), "maxItems": 4, "description": "What this one placement does when something is done to it, beside its kind's hooks"}}),
+            "hooks": {"type": "array", "items": Hook::schema(), "maxItems": 4, "description": "What this one placement does when something is done to it, beside its kind's hooks"},
+            "inside": {"type": ["string", "null"], "pattern": "^[a-z0-9_]{1,32}$", "description": "The thing of its cell it is nested in (a needle in a chest's lock); one level deep"},
+            "tune": {"anyOf": [tune(), {"type": "null"}], "description": "What this placement of a trap changes of its kind's"}}),
         &["id", "kind", "x", "y"],
+    )
+}
+
+/// A trap placement's `Tune`.
+fn tune() -> Value {
+    let dice = obj(
+        json!({"count": {"type": "integer", "minimum": 1, "maximum": u16::MAX}, "sides": {"type": "integer", "minimum": 1, "maximum": u16::MAX}, "modifier": {"type": "integer"}}),
+        &["count", "sides", "modifier"],
+    );
+    obj(
+        json!({"disarm_dc": {"type": ["integer", "null"], "minimum": 1, "maximum": 30}, "dice": {"anyOf": [dice, {"type": "null"}]}}),
+        &[],
     )
 }
 

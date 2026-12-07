@@ -3,8 +3,8 @@
 //! is checked by the loader when the map is checked, as everything a form writes is. A cell's
 //! hook's requirements and effects are held the same way (`listed`, `read`; step 5.6).
 
-use omnis_sim::omnis_data::Hook;
 use omnis_sim::omnis_data::ron_io;
+use omnis_sim::omnis_data::{Hook, Tune};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
@@ -37,6 +37,21 @@ pub(super) fn hooks_of(text: &str) -> Result<Vec<Hook>, String> {
     read("hooks", text)
 }
 
+/// What a placement changes of its kind's trap, as the form shows it; nothing when nothing.
+pub(super) fn tune_text(tune: Tune) -> String {
+    ron_io::to_compact(&tune).unwrap_or_default()
+}
+
+/// The tuning a form's text holds; none for an empty field.
+pub(super) fn tune_of(text: &str) -> Result<Option<Tune>, String> {
+    if text.trim().is_empty() {
+        return Ok(None);
+    }
+    ron_io::parse(text)
+        .map(Some)
+        .map_err(|e| format!("tune: {e}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -55,5 +70,21 @@ mod tests {
         assert_eq!(hooks_of(&shown), Ok(hooks));
         let error = hooks_of("[(id: 3)]").expect_err("not a hook");
         assert!(error.starts_with("hooks: "), "{error}");
+    }
+
+    #[test]
+    fn the_form_s_text_gives_back_a_trap_s_tuning() {
+        assert_eq!(tune_of(" "), Ok(None));
+        let tune = tune_of("(disarm_dc: Some(17), dice: Some((count: 3, sides: 6, modifier: 1)))")
+            .expect("a tuning")
+            .expect("some");
+        assert_eq!(tune.disarm_dc, Some(17));
+        assert_eq!(
+            tune.dice.map(|d| (d.count, d.sides, d.modifier)),
+            Some((3, 6, 1))
+        );
+        assert_eq!(tune_of(&tune_text(tune)), Ok(Some(tune)));
+        let error = tune_of("(disarm_dc: no)").expect_err("not a tuning");
+        assert!(error.starts_with("tune: "), "{error}");
     }
 }

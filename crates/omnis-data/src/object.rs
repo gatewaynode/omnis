@@ -7,8 +7,10 @@
 //! nothing yet; capacity makes a container (`tasks/plans/m8.5-objects.md`).
 
 pub(crate) mod check;
+pub mod trap;
 
 pub(crate) use check::check_objects;
+pub use trap::{Disarm, SPRUNG_BY, Trap, Tune};
 
 use crate::durability::Durability;
 use crate::error::DataError;
@@ -40,11 +42,13 @@ pub enum Verb {
     Drink,
     Light,
     Extinguish,
+    /// Make a trap safe: a trap's own (`trap.rs`), never an interaction's.
+    Disarm,
 }
 
 impl Verb {
     /// Every verb, in declaration order.
-    pub const ALL: [Verb; 13] = [
+    pub const ALL: [Verb; 14] = [
         Verb::Use,
         Verb::Open,
         Verb::Close,
@@ -58,6 +62,7 @@ impl Verb {
         Verb::Drink,
         Verb::Light,
         Verb::Extinguish,
+        Verb::Disarm,
     ];
 }
 
@@ -282,6 +287,9 @@ pub struct ObjectKind {
     /// What it does when something is done to it (`hook.rs`); left out when it does nothing.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hooks: Vec<Hook>,
+    /// What makes it a trap; left out when it is none. Only a trap's hooks may harm.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trap: Option<Trap>,
 }
 
 impl ObjectKind {
@@ -294,7 +302,14 @@ impl ObjectKind {
         if self.lore.as_ref().is_some_and(|l| !l.dc_in_range()) {
             error(format!("lore dc must be 1..={MAX_CHECK_DC}"));
         }
-        hook::problems(&self.hooks, Owner::Kind(&self.states), MAX_HOOKS_PER_KIND)
+        let owner = match &self.trap {
+            Some(_) => Owner::Trap(&self.states),
+            None => Owner::Kind(&self.states),
+        };
+        if let Some(trap) = &self.trap {
+            trap.problems(self).into_iter().for_each(&mut error);
+        }
+        hook::problems(&self.hooks, owner, MAX_HOOKS_PER_KIND)
             .into_iter()
             .for_each(&mut error);
         if self.interactions.len() > MAX_INTERACTIONS {
@@ -365,6 +380,11 @@ impl ObjectKind {
         {
             error(format!(
                 "interaction {i} is offered in state '{state}', which the kind does not have"
+            ));
+        }
+        if it.verb == Verb::Disarm {
+            error(format!(
+                "interaction {i} disarms: that is a trap's own, written as its `trap`"
             ));
         }
         if it.effects.is_empty() {

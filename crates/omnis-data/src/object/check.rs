@@ -10,6 +10,7 @@ use crate::hook::bearer::undefined_condition;
 use crate::item::Item;
 use crate::loader::Data;
 use crate::manifest::is_content_id;
+use crate::spell::Spell;
 use omnis_expr::Rules;
 
 /// The inputs an object's rules slot receives.
@@ -20,6 +21,7 @@ pub(crate) fn check_objects(
     objects: &Files<ObjectKind>,
     items: &Files<Item>,
     conditions: &Files<Condition>,
+    spells: &Files<Spell>,
     data: &mut Data,
     errors: &mut Vec<DataError>,
 ) {
@@ -37,6 +39,14 @@ pub(crate) fn check_objects(
             }
             for effect in &interaction.effects {
                 check_effect(effect, &has_item, &mut error);
+            }
+        }
+        if let Some(disarm) = kind.trap.as_ref().and_then(|t| t.disarm.as_ref()) {
+            if let Some(tool) = disarm.tool.as_ref().filter(|t| !has_item(t)) {
+                error(format!("item '{tool}' is not defined by any loaded pack"));
+            }
+            for spell in disarm.spells.iter().filter(|s| !spells.contains_key(*s)) {
+                error(format!("spell '{spell}' is not defined by any loaded pack"));
             }
         }
         for hook in &kind.hooks {
@@ -133,6 +143,7 @@ fn text_keys(kind: &ObjectKind) -> impl Iterator<Item = &str> {
         .chain(per_interaction)
         .chain(kind.lore.as_ref().map(|l| l.text.as_str()))
         .chain(hooked)
+        .chain(kind.trap.iter().flat_map(super::Trap::text_keys))
 }
 
 /// Every flag a kind names, in the requirements and effects of its interactions, then of its

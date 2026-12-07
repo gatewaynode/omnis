@@ -1,0 +1,2 @@
+// A container that is no trap.
+(schema: 1, name: "badt:text:name", look: (shape: Slab, width: 2, depth: 2, height: 1), id: "badt:object:box", attributes: (capacity: 2))

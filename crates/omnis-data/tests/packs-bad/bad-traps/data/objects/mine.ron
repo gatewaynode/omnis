@@ -1,0 +1,2 @@
+// A sound trap nobody can disarm.
+(schema: 1, name: "badt:text:name", look: (shape: Slab, width: 2, depth: 2, height: 1), id: "badt:object:mine", initial_state: "armed", states: {"armed": (), "safe": ()}, trap: Some((safe: "safe")))

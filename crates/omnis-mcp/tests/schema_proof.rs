@@ -142,6 +142,15 @@ fn check(schema: &Value, value: &Value, at: &str, used: &mut Used) -> Result<(),
                 used.insert(format!("{at}/enum/{value}"));
             }
             "oneOf" => check_one_of(rule, value, at, used)?,
+            "anyOf" => {
+                let branches = rule.as_array().ok_or(format!("{at}: anyOf is no list"))?;
+                if !branches
+                    .iter()
+                    .any(|b| check(b, value, at, &mut Used::new()).is_ok())
+                {
+                    return Err(format!("{at}: {value} fits no branch of anyOf"));
+                }
+            }
             "items" => {
                 for member in value.as_array().into_iter().flatten() {
                     check(rule, member, &format!("{at}/items"), used)?;
@@ -180,8 +189,8 @@ fn every_command_variant_validates_reads_back_and_uses_the_whole_schema() {
     let all = instances();
     assert_eq!(
         all.len(),
-        159,
-        "4 steps, 3 turns, interact, door, search, clear, 13 acts (one per verb), approach, 8 attacks (the shapes of target a cast has), 8 repairs (the same shapes), 2 climbs, 20 party, 4 encounter, \
+        160,
+        "4 steps, 3 turns, interact, door, search, clear, 14 acts (one per verb), approach, 8 attacks (the shapes of target a cast has), 8 repairs (the same shapes), 2 climbs, 20 party, 4 encounter, \
          13 combat, 8 casts (a stack, a member, a door on each edge, an object, a group), 18 item (Stash and Destroy each from the ground and from a container), 19 service (a smith's repair of an object and of a door on each edge), 2 rest, 32 dev (a link to each shape of target)"
     );
     let mut used = Used::new();
@@ -197,7 +206,7 @@ fn every_command_variant_validates_reads_back_and_uses_the_whole_schema() {
     offered(&schema, "", &mut every);
     let unused: Vec<&String> = every.difference(&used).collect();
     assert!(unused.is_empty(), "no instance uses {unused:?}");
-    assert_eq!(every.len(), 223, "oneOf branches and enum values offered");
+    assert_eq!(every.len(), 224, "oneOf branches and enum values offered");
 }
 
 #[test]
@@ -501,6 +510,28 @@ fn every_part_of_a_hook_validates_reads_back_and_uses_the_whole_schema() {
     let five = json!([hook.clone(), hook.clone(), hook.clone(), hook.clone(), hook]);
     assert!(check(own, &five, "", &mut Used::new()).is_err());
     check(&branch("Hook"), &wire, "", &mut Used::new()).unwrap();
+    // A nested trap with a tuning of its own is offered, and reads back as written.
+    let nested = json!({"id": "needle", "kind": "p:object:needle", "x": 1, "y": 2, "inside": "chest",
+        "tune": {"disarm_dc": 15, "dice": {"count": 2, "sides": 6, "modifier": 1}}});
+    let own = &branch("Object")["properties"]["tune"];
+    check(own, &nested["tune"], "", &mut Used::new()).unwrap();
+    let read =
+        serde_json::from_value::<omnis_cli::omnis_sim::omnis_data::Placement>(nested.clone())
+            .unwrap();
+    assert_eq!(read.inside.as_deref(), Some("chest"));
+    assert_eq!(read.tune.and_then(|t| t.disarm_dc), Some(15));
+    assert_eq!(
+        read.tune
+            .and_then(|t| t.dice)
+            .map(|d| (d.count, d.sides, d.modifier)),
+        Some((2, 6, 1))
+    );
+    let mut far = nested.clone();
+    far["tune"]["disarm_dc"] = json!(31);
+    assert!(check(own, &far["tune"], "", &mut Used::new()).is_err());
+    let mut odd = nested;
+    odd["tune"]["speed"] = json!(1);
+    assert!(check(own, &odd["tune"], "", &mut Used::new()).is_err());
     // What the loader refuses on its shape, the schema does not offer: a rolled requirement,
     // a field the type does not have, a hook that does nothing.
     let mut rolled = serde_json::to_value(&all[0]).unwrap();

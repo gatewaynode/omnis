@@ -245,6 +245,8 @@ pub fn rebuild(
                             contents: Vec::new(),
                             lore: None,
                             hooks: Vec::new(),
+                            inside: None,
+                            tune: None,
                         })
                     })
             })
