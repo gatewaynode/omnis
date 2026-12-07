@@ -1600,6 +1600,28 @@ the documentation alone.
         item's slot, `omnis_rules::equip`, the inventory and sheet screens, the save remap).
   - [ ] 8. Combat on the same hooks: reactions and the monsters' shield become one before-ask.
         Re-baselines the golden fight replay.
+        - [ ] **8.T Traps as objects** (owner chose this piece first, 2026-12-07). Plan
+              `tasks/plans/traps-as-objects.md` (approved 2026-12-07). The owner's answers: the
+              trap names its skill and DC, a miss by 5 or more springs it on the one who tried;
+              a listed spell cast at it disarms with no roll; prefabs are base-pack kinds, linked,
+              with "make my own copy"; an object nests in one parent thing, one level deep; the
+              loader refuses `Harm` outside a trap object (a bearer's hook excepted).
+          - [ ] A1 Data: `Trap`, `Verb::Disarm`, `inside`, `tune`, the harm rule, the bad pack,
+                the fixtures converted.
+          - [ ] A2 Disarm: offer, admit, pass, near miss, sprung; safe is silent.
+          - [ ] A3 Nesting: the parent's uses heard, the view, removal.
+          - [ ] A4 Spells that disarm, and Mage Hand.
+          - [ ] A5 Base prefabs, client, MCP schema, documents, `tasks/acceptance/traps.md`.
+          - [ ] Try 1 (the owner).
+          - [ ] B0 Splits: `editor/mod.rs`, `editor/forms.rs`, `shell/editor.rs`,
+                `screen/mod.rs`, `tests/editor_forms.rs`.
+          - [ ] B1 The object form's new fields; nested things move with their parent.
+          - [ ] B2 The trap palette and "make my own copy" (ask where it stands first).
+          - [ ] Try 2 (the owner).
+          - [ ] C1 The form model's kinded rows.
+          - [ ] C2 The hook builder (ask where it stands first).
+          - [ ] C3 The trap form.
+          - [ ] Try 3 (the owner).
         - [ ] **Requirement (owner, 2026-12-01): a hook builder in the editor, prefabricated
               hooks, and for a trap a disarm difficulty with an optional tool or spell needed.
               All traps are objects (owner, the same day); it is step 8's.** Written with its open questions under
