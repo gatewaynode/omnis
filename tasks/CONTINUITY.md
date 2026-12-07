@@ -1,5 +1,11 @@
 # Continuity notes
 
+**2026-12-07. Step 7 is accepted by the owner ("Feature tested, lets continue"). The shrine
+and the yard are joined by the pack `qa` (`6d9dffd6`); fixture `hooked` is 0.1.15. Next is
+step 8, which needs its own plan in plan mode and the owner's answers to the questions under
+step 8 of `tasks/plans/universal-hooks.md`.** The owner is about to build the real setting.
+Untracked and not mine: `scripts/vectorcraft-outline.py` and its test.
+
 **2026-12-04. Step 7 (character hooks) is built, 7.0 to 7.6, and waits for the owner's try
 of `tasks/acceptance/character-hooks.md` (`just qa hooked:map:shrine`).** Fixture `hooked` is
 0.1.14. Mutation runners in the scratchpad: `mut_shrine.py` (sim), `mut_client.py` (client).

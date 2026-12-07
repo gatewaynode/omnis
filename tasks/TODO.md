@@ -1529,7 +1529,7 @@ the documentation alone.
     - Review. Four commits. Departures said in each: the row is marked, not tinted;
       `cursor::place` unchanged; no guard of a fight's own. The click's consequence was not
       foreseen in the plan and is asked. Not seen on screen: the capture draws no pointer.
-  - [ ] 7. Character hooks: items, conditions and features hook their bearer. Plan
+  - [x] 7. Character hooks: items, conditions and features hook their bearer. Plan
         `tasks/plans/character-hooks.md` (approved 2026-12-03). The owner's answers: the cursed
         fixture on a slot that exists (ring, amulet and head slots are their own piece, below);
         a curse asked at every voluntary way a worn item leaves its slot; character hooks fire
@@ -1591,7 +1591,8 @@ the documentation alone.
       `tasks/acceptance/character-hooks.md`, the start of the row captured. **Not done: the
       walk by MCP commands in the live window** (it did not answer its dev socket in my
       session); the path is walked by commands in the engine's and the client's tests.
-    - [ ] 7.7 The owner's try of `tasks/acceptance/character-hooks.md`.
+    - [x] 7.7 The owner's try of `tasks/acceptance/character-hooks.md`. Tried and accepted by
+      the owner, 2026-12-07 ("Feature tested, lets continue").
     - [x] The shrine and the yard joined by a passage (pack `qa`; owner, 2026-12-04). The
       other fixture maps join the same way once the owner hands them back.
   - [ ] **Ring, amulet and head slots** (owner, 2026-12-03: the cursed fixture uses a slot
