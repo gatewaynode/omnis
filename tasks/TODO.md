@@ -1694,6 +1694,11 @@ the documentation alone.
                     `detect::a_look_names_the_traps_in_reach_already_known` (sim),
                     `detect::a_look_names_a_trap_in_plain_sight` (client, from Actions); both
                     fail with `known` emptied. Lesson recorded.
+              - [x] Owner (2026-12-08): show the DC and the party's best bonus so a try can be
+                    weighed. `CheckView.best` (`Best { member, adds }`, `checks::best_bonus`),
+                    client `labels::check_weighed`: "Sleight of Hand DC 12 (best: Ilvara +3)".
+                    Tests `objects_view::a_check_names_the_best_member_standing_and_their_bonus`,
+                    client lines in `traps.rs` and `verbs.rs`.
               - [ ] D3 `Proficiency` and the single multiplier (`omnis-rules/proficiency.rs`).
               - [ ] D4 Tool proficiency and the tool-form disarm; base traps move to it.
               - [ ] D5 Expertise grants, owed picks, `PartyCommand::Pick`.

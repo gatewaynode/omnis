@@ -10,7 +10,7 @@ use omnis_data::{Ability, Data, Shape, Skill, Verb};
 use omnis_sim::event::CheckKind;
 use omnis_sim::objects::{ObjectState, Refusal};
 use omnis_sim::objects_view::{
-    CheckView, ItemCount, PileView, SeenObject, VerbView, objects_view, on_level,
+    Best, CheckView, ItemCount, PileView, SeenObject, VerbView, objects_view, on_level,
 };
 use omnis_sim::{Command, ItemCommand, Rejection, World, query};
 
@@ -28,6 +28,76 @@ fn lacks(item: &str) -> Option<Rejection> {
     Some(Rejection::VerbRefused {
         reason: Refusal::Lacks { item: item.into() },
     })
+}
+
+/// The member who would roll: the highest bonus among those standing, the first on ties,
+/// reckoned here from the members themselves.
+fn best(world: &World, data: &Data, skill: Option<Skill>, ability: Ability) -> Option<Best> {
+    let mut best: Option<Best> = None;
+    for m in world.party.members.iter().filter(|m| m.hp > 0) {
+        let bonus = match skill {
+            Some(s) => omnis_sim::omnis_rules::skill_bonus(m, data, s).expect("the table"),
+            None => omnis_sim::omnis_rules::modifier(m.scores[ability.index()]),
+        };
+        if best.is_none_or(|b| bonus > b.adds) {
+            best = Some(Best {
+                member: m.id,
+                adds: bonus,
+            });
+        }
+    }
+    best
+}
+
+/// A check names who would roll it and their bonus (owner, 2026-12-08): the best standing
+/// member, not a better one who is down, and nobody when nobody can act.
+#[test]
+fn a_check_names_the_best_member_standing_and_their_bonus() {
+    let data = objects();
+    let mut world = in_yard(&data, 0, 5, 4, Facing::North);
+    world.party.members.clear();
+    crate::common::party_of(&mut world, &data, 3);
+    for (slot, m) in world.party.members.iter_mut().enumerate() {
+        m.skills.retain(|s| *s != Skill::Athletics);
+        m.scores[Ability::Strength.index()] = [10, 18, 14, 12][slot % 4];
+    }
+    assert!(world.party.members.len() >= 3);
+    world.party.members[2].skills.push(Skill::Athletics);
+    let force = |world: &World| objects_view(world, &data).objects[0].verbs[0].checks[0].best;
+    let (second, third) = (world.party.members[1].id, world.party.members[2].id);
+    let level = world.party.members[2].level;
+    let proficiency = omnis_sim::omnis_rules::proficiency_bonus(level, &data).expect("table");
+    // +4 from strength alone beats +2 with proficiency only when proficiency is under 2.
+    let expected = if 2 + proficiency > 4 {
+        Best {
+            member: third,
+            adds: 2 + proficiency,
+        }
+    } else {
+        Best {
+            member: second,
+            adds: 4,
+        }
+    };
+    assert_eq!(force(&world), Some(expected));
+    world.party.members[1].scores[Ability::Strength.index()] = 20;
+    assert_eq!(
+        force(&world),
+        Some(Best {
+            member: second,
+            adds: 5
+        })
+    );
+    world.party.members[1].hp = 0;
+    assert_eq!(
+        force(&world).map(|b| b.member),
+        Some(third),
+        "the second is down"
+    );
+    for m in &mut world.party.members {
+        m.hp = 0;
+    }
+    assert_eq!(force(&world), None);
 }
 
 #[test]
@@ -66,7 +136,8 @@ fn the_shut_chest_offers_two_ways_open_and_says_why_one_is_refused() {
                 label: Some("objects:text:chest.force".into()),
                 checks: vec![CheckView {
                     kind: CheckKind::Skill(Skill::Athletics),
-                    dc: 15
+                    dc: 15,
+                    best: best(&world, &data, Some(Skill::Athletics), Ability::Strength),
                 }],
                 minutes: 2,
                 refusal: None,
@@ -77,7 +148,13 @@ fn the_shut_chest_offers_two_ways_open_and_says_why_one_is_refused() {
                 label: Some("objects:text:chest.pick".into()),
                 checks: vec![CheckView {
                     kind: CheckKind::Skill(Skill::SleightOfHand),
-                    dc: 10
+                    dc: 10,
+                    best: best(
+                        &world,
+                        &data,
+                        Some(Skill::SleightOfHand),
+                        Ability::Dexterity
+                    ),
                 }],
                 minutes: 5,
                 refusal: lacks("base:item:thieves_tools"),
@@ -138,7 +215,8 @@ fn the_fountain_s_wish_lists_its_ability_check_and_the_gem_it_lacks() {
         wish.checks,
         [CheckView {
             kind: CheckKind::Ability(Ability::Wisdom),
-            dc: 12
+            dc: 12,
+            best: best(&world, &data, None, Ability::Wisdom),
         }]
     );
     assert_eq!(wish.minutes, 1, "the default minute");

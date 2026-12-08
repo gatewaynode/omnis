@@ -6,7 +6,7 @@
 //! rather than vanishing; a text key no pack defines reads as the key (`Data::label`), except a
 //! `MessageKey`, which falls back to this client's own wording so a key never reaches the player.
 
-use omnis_sim::api::{MemberView, PartyView};
+use omnis_sim::api::{CheckView, MemberView, PartyView};
 use omnis_sim::objects::Refusal;
 use omnis_sim::omnis_core::money::{Coins, gp_floor};
 use omnis_sim::omnis_core::{Calendar, CharacterId, Level};
@@ -276,6 +276,22 @@ pub fn check(kind: CheckKind, dc: i64) -> String {
         other => spaced(&format!("{other:?}")),
     };
     format!("{name} DC {dc}")
+}
+
+/// A check with who would roll it and their bonus, so a try can be weighed against its
+/// difficulty (owner, 2026-12-08): "Sleight of Hand DC 12 (best: Pip +5)". Without a member
+/// who can act, the check alone.
+#[must_use]
+pub fn check_weighed(party: &PartyView, c: &CheckView) -> String {
+    let words = check(c.kind, c.dc);
+    let who = c.best.and_then(|b| {
+        let m = party.members.iter().find(|m| m.member == b.member)?;
+        Some(format!("{} {}", m.name, signed(b.adds)))
+    });
+    match who {
+        Some(who) => format!("{words} (best: {who})"),
+        None => words,
+    }
 }
 
 /// Any refusal worded short: an object's by [`object_refusal`], a hook's by its own text, the

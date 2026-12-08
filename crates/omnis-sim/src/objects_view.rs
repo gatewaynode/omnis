@@ -40,6 +40,19 @@ pub struct CheckView {
     pub kind: CheckKind,
     /// The difficulty to meet.
     pub dc: i64,
+    /// Who would roll it now and what they add to the die, before any buff (owner,
+    /// 2026-12-08: the party weighs a try against the difficulty); none when nobody can act.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub best: Option<Best>,
+}
+
+/// The member who would roll a check: the party's best at it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Best {
+    /// The member.
+    pub member: omnis_core::CharacterId,
+    /// Their bonus to the roll: the ability's modifier and proficiency.
+    pub adds: i64,
 }
 
 /// One interaction an object offers now: the `verb` and `option` that `Act` takes.
@@ -198,7 +211,14 @@ fn object(world: &World, data: &Data, p: &ResolvedPlacement, kind: &ObjectKind) 
             option: u8::try_from(earlier).unwrap_or(u8::MAX),
             label: interaction.label.clone(),
             checks: checks_of(p, interaction)
-                .map(|(_, kind, dc)| CheckView { kind, dc })
+                .map(|(spec, kind, dc)| CheckView {
+                    kind,
+                    dc,
+                    best: crate::checks::best_bonus(world, data, spec).map(|(i, adds)| Best {
+                        member: world.party.members[i].id,
+                        adds,
+                    }),
+                })
                 .collect(),
             minutes: interaction.minutes.unwrap_or(INTERACT_MINUTES),
             refusal,

@@ -682,8 +682,9 @@ is nested in, left out when it stands alone: a client shows its verbs with that 
 
 `VerbView`, one per interaction the kind offers in that state, in the kind's order: `verb` and
 `option` (which of the verb's offered interactions, from 0: `Act`'s `verb` and `option`), `label`
-(text key or null), `checks` (`[CheckView]`: `kind`, a `CheckKind`, and `dc`, rolled in order by
-the member best at each), `minutes` (an attempt's time, success or not), `refusal` (`Rejection`
+(text key or null), `checks` (`[CheckView]`: `kind`, a `CheckKind`, `dc`, and `best`, a `Best` of
+`member` and `adds`: who would roll it now and what they add to the die before any buff, left
+out when nobody can act; rolled in order by the member best at each), `minutes` (an attempt's time, success or not), `refusal` (`Rejection`
 or null). The refusal is the one `Act` gives, from the same checks: `WrongMode` outside
 exploring, then `VerbRefused` with `Spent` (a `once` done; still listed), `NoneCanAct`, `Lacks`,
 `Flag`, `School` or `Rule`. A rules slot is evaluated on a copy of the `object` stream, so looking
@@ -1356,6 +1357,8 @@ Additive (§13), so `PROTOCOL` stays 2:
 - 2026-12-08 (the owner's try of Detect traps): `Event::TrapsSought` gains `known`, the traps in
   reach already known to the party (in plain sight, or found earlier), so a look never says
   nothing of a trap the party can see. An addition: read as empty when absent.
+- 2026-12-08 (weighing a try): `CheckView` gains `best` (`Best { member, adds }`), the member who
+  would roll the check and their bonus, on every interaction's checks. An addition.
 
 - 2026-12-08 (traps as objects, step 8; `docs/hooks.md`, "Traps"): `Verb` gains `Disarm`, the
   14th verb, offered by a found trap that is not in its safe state; `Act`, `VerbView` and

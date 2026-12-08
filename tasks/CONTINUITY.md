@@ -13,6 +13,9 @@ defaults at its head), steps D0 to D8 in `tasks/TODO.md` under 8.T, "Try 1".**
   in plain sight. `Event::TrapsSought.known` (serde default, left out when empty) names the
   traps in reach already known; `shell/text.rs::searched` says "Known traps here: ..." and
   "No other traps found". Sheet `tasks/acceptance/traps.md` step 3a; awaiting the owner's try.
+- **Also the same day, at the owner's word**: every check on "Within reach" says who would
+  roll it and their bonus (`CheckView.best`, `labels::check_weighed`). D3 must keep
+  `checks::best_bonus` on the one multiplier so the shown bonus is the rolled one.
 - **Next**: D3 (`Proficiency` and the one multiplier, `omnis-rules/src/proficiency.rs`), then
   D4 tool proficiency and the tool-form disarm (fixture `hooked` gains a kind and a map; base
   traps move to `ability: Some(Dexterity)` with the tool), D5 Expertise grants, owed picks

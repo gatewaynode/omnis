@@ -66,7 +66,7 @@ fn a_found_needle_s_disarm_stands_among_its_chest_s_buttons() {
     // The chest's two ways to open it, then the needle's disarm (the party carries tools).
     assert_eq!(
         after[chest + 3],
-        "[Disarm: Lock needle]  Sleight of Hand DC 13  5 min",
+        "[Disarm: Lock needle]  Sleight of Hand DC 13 (best: Ilvara +3)  5 min",
         "{after:?}"
     );
     assert!(
@@ -116,7 +116,10 @@ fn a_snare_s_disarm_is_offered_and_its_outcome_told() {
         .iter()
         .position(|l| l == "Snare  armed")
         .expect("the snare");
-    assert_eq!(rows[snare + 1], "[Disarm]  Sleight of Hand DC 12  7 min");
+    assert_eq!(
+        rows[snare + 1],
+        "[Disarm]  Sleight of Hand DC 12 (best: Ilvara +3)  7 min"
+    );
     let mut names = Names::default();
     names.locate(world.position.map);
     let failed = Event::ObjectUsed {

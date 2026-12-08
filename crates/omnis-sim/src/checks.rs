@@ -49,6 +49,11 @@ pub(crate) fn roll(
 /// The member who rolls a check for the party: of those who can act, the best at it (the
 /// skill's bonus, else the ability's modifier), the first in marching order on ties.
 pub(crate) fn best(world: &World, data: &Data, spec: CheckSpec) -> Option<usize> {
+    best_bonus(world, data, spec).map(|(i, _)| i)
+}
+
+/// [`best`] with the bonus that made them so: what they add to the die before any buff.
+pub(crate) fn best_bonus(world: &World, data: &Data, spec: CheckSpec) -> Option<(usize, i64)> {
     let bonus = |m: &omnis_rules::Character| match spec.skill {
         Some(skill) => skill_bonus(m, data, skill).unwrap_or(0),
         None => modifier(m.scores[spec.ability.index()]),
@@ -59,6 +64,6 @@ pub(crate) fn best(world: &World, data: &Data, spec: CheckSpec) -> Option<usize>
         .iter()
         .enumerate()
         .filter(|(_, m)| can_fight(m, data))
-        .min_by_key(|(_, m)| Reverse(bonus(m)))
-        .map(|(i, _)| i)
+        .map(|(i, m)| (i, bonus(m)))
+        .min_by_key(|&(_, b)| Reverse(b))
 }
