@@ -1663,8 +1663,13 @@ the documentation alone.
                   writing it: nobody in the qa party knows the fixture's Unbind, so the owner
                   tries the listed-spell rule through Mage Hand on the pit's needle.
           - [ ] Try 1 (the owner).
-          - [ ] B0 Splits: `editor/mod.rs`, `editor/forms.rs`, `shell/editor.rs`,
-                `screen/mod.rs`, `tests/editor_forms.rs`.
+          - [x] B0 Splits, pure moves (a subagent's, reviewed): `editor/mod.rs` 992 to 628
+                (`paint.rs`, `here.rs`, `file_text.rs`), `editor/forms.rs` to 495
+                (`forms/placing.rs`, `forms/request.rs`), `shell/editor.rs` to 413
+                (`editor_layout.rs`, `editor_draw.rs`), `screen/mod.rs` to 398 (`ids.rs`,
+                `parts.rs`), `tests/editor_forms.rs` to 433 (`editor_forms_map.rs`,
+                `editor_forms_marks.rs`). Eleven items widened to `pub(super)`, two test
+                helpers to `pub`. Gate 1819, Sentrux passes.
           - [ ] B1 The object form's new fields; nested things move with their parent.
           - [ ] B2 The trap palette and "make my own copy" (ask where it stands first).
           - [ ] Try 2 (the owner).

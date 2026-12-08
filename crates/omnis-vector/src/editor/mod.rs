@@ -6,13 +6,16 @@
 
 pub mod acts;
 pub mod brush;
+mod file_text;
 pub mod files;
 pub mod fill;
 pub mod form;
 pub mod forms;
 pub mod grab;
+mod here;
 mod hook_text;
 pub mod links;
+mod paint;
 pub mod pick;
 pub mod plan;
 pub mod playtest;
@@ -30,10 +33,10 @@ use brush::{Entry, Target, Tool};
 use files::{FileEdit, Mode};
 use form::{At, Change, Form};
 use grab::Grab;
+pub use here::Here;
 use omnis_sim::omnis_core::{Facing, Level};
 use omnis_sim::omnis_data::edit::{
-    Brush, EdgeKind, Edit, EditError, EditorStatus, Grid, MapEntry, Place, Session,
-    Target as PlaceKey,
+    EdgeKind, Edit, EditError, EditorStatus, Grid, MapEntry, Place, Session, Target as PlaceKey,
 };
 use omnis_sim::omnis_data::{Data, MapData, MapDef};
 use pick::Picking;
@@ -154,15 +157,6 @@ pub struct Editor {
     pub rules_filter: String,
     /// The resize being asked for, while its modal is up.
     pub resizing: Option<resize::Resizing>,
-}
-
-/// A placement at the cursor, as the inspector lists it: its words and the key that names it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Here {
-    /// What it is, in a line.
-    pub label: String,
-    /// The key `Place::Remove` and the forms find it by.
-    pub key: PlaceKey,
 }
 
 impl Editor {
@@ -362,94 +356,6 @@ impl Editor {
         }
     }
 
-    /// The placements on the cursor's cell of the shown level, in the file's order: portals,
-    /// encounters, sites, objects, piles, lore, hooks.
-    #[must_use]
-    pub fn here(&self) -> Vec<Here> {
-        self.here_at(self.cursor)
-    }
-
-    /// The placements on `cell` of the shown level, as the inspector would list them.
-    #[must_use]
-    pub fn here_at(&self, cell: (u16, u16)) -> Vec<Here> {
-        let Some(def) = self.def() else {
-            return Vec::new();
-        };
-        let (level, (x, y)) = (self.level, cell);
-        let is_here = |l: Level, px: u16, py: u16| l == level && px == x && py == y;
-        let mut out = Vec::new();
-        for p in def.portals.iter().filter(|p| is_here(p.level, p.x, p.y)) {
-            out.push(Here {
-                label: match &p.link {
-                    Some(link) => format!("Portal '{}' to '{link}'", p.id),
-                    None => format!("Portal '{}'", p.id),
-                },
-                key: PlaceKey::Portal { level, x, y },
-            });
-        }
-        for e in def.encounters.iter().filter(|e| is_here(e.level, e.x, e.y)) {
-            out.push(Here {
-                label: format!("Encounter {}", e.id),
-                key: PlaceKey::Encounter { id: e.id.clone() },
-            });
-        }
-        for s in def.sites.iter().filter(|s| is_here(s.level, s.x, s.y)) {
-            out.push(Here {
-                label: format!("Service {}", s.service),
-                key: PlaceKey::Site { level, x, y },
-            });
-        }
-        for o in def.objects.iter().filter(|o| is_here(o.level, o.x, o.y)) {
-            out.push(Here {
-                label: format!("Object {} ({})", o.id, o.kind),
-                key: PlaceKey::Object { id: o.id.clone() },
-            });
-        }
-        for g in def.ground.iter().filter(|g| is_here(g.level, g.x, g.y)) {
-            out.push(Here {
-                label: format!(
-                    "Ground pile ({})",
-                    stamp::line(&stamp::details(&[Place::Ground(g.clone())]))
-                ),
-                key: PlaceKey::Ground { level, x, y },
-            });
-        }
-        for l in def.lore.iter().filter(|l| is_here(l.level, l.x, l.y)) {
-            out.push(Here {
-                label: format!("Lore {}", l.id),
-                key: PlaceKey::Lore { id: l.id.clone() },
-            });
-        }
-        for h in def.hooks.iter().filter(|h| is_here(h.level, h.x, h.y)) {
-            let id = h.hook.id.clone();
-            out.push(Here {
-                label: format!("Hook {id}"),
-                key: PlaceKey::Hook { id },
-            });
-        }
-        out
-    }
-
-    /// The key of the author's note on `of`; none with no map open.
-    #[must_use]
-    pub fn note_key(&self, of: NoteOf) -> Option<String> {
-        let id = self.map_id()?;
-        let (x, y) = self.cursor;
-        let level = self.level.0;
-        Some(match of {
-            NoteOf::Cell => format!("{id}/{level}/{x},{y}"),
-            NoteOf::Level => format!("{id}/level/{level}"),
-            NoteOf::Map => id,
-        })
-    }
-
-    /// The author's note on `of`, if one is written.
-    #[must_use]
-    pub fn note(&self, of: NoteOf) -> Option<&str> {
-        let key = self.note_key(of)?;
-        self.session.notes().get(&key)
-    }
-
     /// The way the stair on the cursor's cell climbs, when the cell is one.
     #[must_use]
     pub fn cell_rise(&self) -> Option<Facing> {
@@ -505,27 +411,6 @@ impl Editor {
         }
     }
 
-    /// What a click at pane pixel `(px, py)` acts on: with the brush and an edge entry the cell
-    /// under it and its nearest side, wherever in the cell the pixel lies (never the facing: the
-    /// mouse shows what it will do); with the brush otherwise and the eraser the cell, or its
-    /// edge when the pixel is within a quarter of the side of that border; with select, move,
-    /// fill and a stamp the cell. None off the map, and with a run tool, which aims at a corner
-    /// (`run::Editor::pointer`).
-    #[must_use]
-    pub fn aim(&self, px: f32, py: f32) -> Option<Target> {
-        let size = self.size();
-        match (self.tool, self.entry) {
-            (Tool::Select | Tool::Move | Tool::Lasso | Tool::Fill, _)
-            | (Tool::Brush, Entry::Stamp(_)) => self
-                .view
-                .hit(size, px, py)
-                .map(|cell| Target { cell, edge: None }),
-            (Tool::Brush, Entry::Edge(_)) => self.view.edge_target(size, px, py),
-            (Tool::Brush | Tool::Eraser, _) => self.view.target(size, px, py),
-            (Tool::Corners | Tool::Freehand, _) => None,
-        }
-    }
-
     /// Zoom one step in (`by` 1) or out (-1) about pane pixel `(px, py)`, the cell under it kept
     /// there (M5.9d: the wheel over the plan). Nothing without a map.
     pub fn zoom_at(&mut self, by: i8, px: f32, py: f32) {
@@ -538,73 +423,6 @@ impl Editor {
         if view != self.view {
             self.view = view;
             self.revision = self.revision.wrapping_add(1);
-        }
-    }
-
-    /// Use the tool at `target` on the shown level and put the cursor on its cell: the brush
-    /// paints the palette's entry, or places its stamp (`stamp`, one step of its own, once a
-    /// click); the fill paints it over the cell's region (`fill`, one step of its own, once a
-    /// click); the eraser opens the edge, removes the first placement on the cell (one step of
-    /// its own) or clears its ground; select only moves the cursor. With `stroke` a paint joins
-    /// the stroke the held button keeps open, so a drag undoes as one. A refusal is said and
-    /// changes nothing. Whether the map changed.
-    pub fn paint(&mut self, data: &Data, target: Target, stroke: bool) -> bool {
-        let Some(def) = self.def() else {
-            self.message = Some("open a map first".to_owned());
-            return false;
-        };
-        let brush = match self.tool {
-            Tool::Select => {
-                self.point(target.cell);
-                return false;
-            }
-            Tool::Fill => return self.fill(data, target.cell),
-            Tool::Brush if self.entry.stamp().is_some() => return self.stamp(data, target.cell),
-            Tool::Brush => self.entry.brush(&def, target, self.facing, self.eighths),
-            Tool::Eraser => match target.edge {
-                Some(side) => Some(Brush::Edge {
-                    side,
-                    kind: EdgeKind::Open,
-                }),
-                None => match self.here_at(target.cell).into_iter().next() {
-                    Some(here) => {
-                        self.point(target.cell);
-                        return self.placed(data, Place::Remove(here.key));
-                    }
-                    None => Some(Brush::Clear),
-                },
-            },
-            // Move's and the lasso's drags never come this way (`grab::Editor::grabbing`).
-            Tool::Move | Tool::Lasso | Tool::Corners | Tool::Freehand => None,
-        };
-        let Some(brush) = brush else {
-            return false;
-        };
-        let joined = stroke && self.stroke.is_some();
-        // The same target is not painted again while the button is held, even one refused.
-        self.stroke = Some(target);
-        self.brushed(data, target.cell, &brush, joined)
-    }
-
-    /// Paint `brush` on `cell` of the shown level and put the cursor there, joined to the open
-    /// stroke when `joined`. A refusal is said and changes nothing. Whether the map changed.
-    fn brushed(&mut self, data: &Data, cell: (u16, u16), brush: &Brush, joined: bool) -> bool {
-        let (level, (x, y)) = (self.level, cell);
-        let result = self
-            .session
-            .document_mut()
-            .and_then(|d| d.paint(level, x, y, brush, joined));
-        match result {
-            Ok(()) => {
-                self.message = None;
-                self.cursor = cell;
-                self.changed(data);
-                true
-            }
-            Err(e) => {
-                self.message = Some(e.to_string());
-                false
-            }
         }
     }
 
@@ -646,16 +464,6 @@ impl Editor {
         }
     }
 
-    /// The open file's text was typed into (M5.9): the model holds it, the verdict no longer
-    /// holds, and the tools column's Save file follows.
-    pub fn typed_file(&mut self, text: String) {
-        if let Some(file) = &mut self.file
-            && file.typed(text)
-        {
-            self.revision = self.revision.wrapping_add(1);
-        }
-    }
-
     /// Open the nth listed file as text, fresh (its field takes the keyboard), and show it. A
     /// file is refused while the open one has unsaved text (the picker asks about it first, so
     /// this guards the socket and the tests). Whether a file is shown.
@@ -663,130 +471,6 @@ impl Editor {
     #[must_use]
     pub fn pack(&self) -> &str {
         self.session.pack()
-    }
-
-    /// Open as text the file that wrote rule `n` of the loaded rules, when the pack being edited
-    /// supplied it and keeps it under the name its id ends in (`data/rules/<name>.ron`).
-    fn open_rule_file(&mut self, data: &Data, n: usize) -> bool {
-        let Some(stands) = data.standings.values().nth(n) else {
-            return false;
-        };
-        if stands.pack != self.session.pack() {
-            self.message = Some(format!(
-                "{} is the pack {}'s, not the one being edited",
-                stands.file, stands.pack
-            ));
-            return false;
-        }
-        let name = stands.file.rsplit(':').next().unwrap_or_default();
-        let rel = format!("data/rules/{name}.ron");
-        match self.session.files() {
-            Ok(files) => self.files = files,
-            Err(e) => {
-                self.message = Some(format!("Cannot list the files: {e}"));
-                return false;
-            }
-        }
-        match self.files.iter().position(|f| *f == rel) {
-            Some(at) => self.open_file(at),
-            None => {
-                self.message = Some(format!("{} is not in {rel}", stands.file));
-                false
-            }
-        }
-    }
-
-    fn open_file(&mut self, n: usize) -> bool {
-        let Some(rel) = self.files.get(n).cloned() else {
-            return false;
-        };
-        if let Some(file) = &self.file
-            && file.dirty()
-        {
-            self.message = Some(format!("save or revert {} first", file.rel));
-            return false;
-        }
-        match self.session.read(&rel) {
-            Ok(text) => {
-                self.file = Some(FileEdit::read(rel, text));
-                self.message = None;
-                self.mode = Mode::Files;
-                true
-            }
-            Err(e) => {
-                self.message = Some(format!("Cannot read {rel}: {e}"));
-                false
-            }
-        }
-    }
-
-    /// Ask the loader about the open file's text as typed (M5.9): the verdict in the message and
-    /// on the file. Whether the loader takes it; none with no file open or when the check itself
-    /// could not run.
-    fn check_file(&mut self, data: &Data) -> Option<bool> {
-        let file = self.file.as_ref()?;
-        match self.session.check(&file.rel, &file.text, data) {
-            Ok(errors) => {
-                let words: Vec<String> = errors.iter().map(ToString::to_string).collect();
-                self.message = Some(match words.first() {
-                    None => format!("The loader takes {}", file.rel),
-                    Some(first) => format!("{} error(s); the first: {first}", words.len()),
-                });
-                let clean = words.is_empty();
-                if let Some(file) = &mut self.file {
-                    file.checked(words);
-                }
-                Some(clean)
-            }
-            Err(e) => {
-                self.message = Some(format!("Not checked: {e}"));
-                None
-            }
-        }
-    }
-
-    /// Write the open file exactly as typed, reseal the pack, and reopen the document when the
-    /// file is the open map's own, so the plan shows what was written.
-    fn write_file(&mut self, data: &Data) -> Asked {
-        let Some(file) = self.file.as_ref() else {
-            return Asked::Nothing;
-        };
-        if let Some(why) = file.blocked_save() {
-            self.message = Some(format!("Not written: {why}"));
-            return Asked::Nothing;
-        }
-        let (rel, text) = (file.rel.clone(), file.text.clone());
-        match self.session.write(&rel, &text, data) {
-            Ok(sealed) => {
-                if let Some(file) = &mut self.file {
-                    file.written();
-                }
-                self.message = Some(match sealed {
-                    Some(s) => format!(
-                        "Wrote {rel}; {} sealed at {}",
-                        self.session.pack(),
-                        s.version
-                    ),
-                    None => format!("Wrote {rel} (a note: not sealed)"),
-                });
-                let own = self.session.document().is_some_and(|d| d.file() == rel);
-                if own {
-                    self.reopen(data);
-                }
-                Asked::Saved
-            }
-            Err(EditError::Invalid(errors)) => {
-                if let Some(file) = &mut self.file {
-                    file.checked(errors.iter().map(ToString::to_string).collect());
-                }
-                self.message = Some("Not written: the loader refuses it".to_owned());
-                Asked::Nothing
-            }
-            Err(e) => {
-                self.message = Some(format!("Not written: {e}"));
-                Asked::Nothing
-            }
-        }
     }
 
     /// The open map read again from its file, keeping the cursor, the level, the view, the
@@ -940,53 +624,5 @@ impl Editor {
                 }
             }
         }
-    }
-
-    /// The button is up: the next paint is a new stroke.
-    pub fn end_stroke(&mut self) {
-        self.stroke = None;
-    }
-
-    /// Take what is under `target` as the brush and its entry: the edge's kind, or the first
-    /// placement the inspector lists on the cell as its stamp holding that placement whole
-    /// (`stamp::of_here`), or the cell's terrain, and the cell's height; an open edge or no
-    /// ground is the eraser. The cursor goes there. Never changes the map. A pending run is
-    /// dropped with its tool.
-    pub fn pick(&mut self, target: Target) {
-        self.run = None;
-        let (x, y) = target.cell;
-        let stamped = match (target.edge, self.def()) {
-            (None, Some(def)) => self
-                .here_at((x, y))
-                .iter()
-                .find_map(|here| stamp::of_here(&def, here)),
-            _ => None,
-        };
-        let Some(grid) = self.grid() else {
-            return;
-        };
-        let (tool, entry) = match target.edge {
-            Some(side) => match grid.edge(x, y, side).unwrap_or_default() {
-                EdgeKind::Open => (Tool::Eraser, self.entry),
-                kind => (Tool::Brush, Entry::Edge(kind)),
-            },
-            None => match (&stamped, grid.tile(x, y).flatten()) {
-                (Some((kind, _)), _) => (Tool::Brush, Entry::Stamp(*kind)),
-                (None, Some(t)) => (Tool::Brush, Entry::Terrain(t)),
-                (None, None) => (Tool::Eraser, self.entry),
-            },
-        };
-        let height = grid.height_at(x, y);
-        if let Some(height) = height {
-            self.eighths = brush::held(height);
-        }
-        if let Some((kind, places)) = stamped {
-            self.stamps.set(kind, places);
-        }
-        self.tool = tool;
-        self.entry = entry;
-        self.message = None;
-        self.point(target.cell);
-        self.revision = self.revision.wrapping_add(1);
     }
 }

@@ -26,6 +26,8 @@ mod editor_column;
 mod editor_files;
 mod editor_fill;
 mod editor_forms;
+mod editor_forms_map;
+mod editor_forms_marks;
 mod editor_history;
 mod editor_hooks;
 mod editor_layout;
