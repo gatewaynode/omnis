@@ -47,11 +47,7 @@ fn the_kinds_are_the_table_s_with_what_is_loaded_and_the_languages() {
     assert_eq!(count("item"), data.items.len());
     assert_eq!(count("monster"), data.monsters.len());
     assert_eq!(count("map"), data.maps.len());
-    assert_eq!(
-        count("object"),
-        0,
-        "a kind with nothing loaded is still named"
-    );
+    assert_eq!(count("object"), 5, "the base pack's trap prefabs");
     assert_eq!(languages, ["en"]);
 }
 

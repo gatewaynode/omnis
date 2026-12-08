@@ -1,0 +1,18 @@
+// A poisoned needle in a lock (SRD 5.1 "Poison Needle", re-expressed): made to be nested in a
+// chest or a door's thing (`inside`), hidden at 20, removed with thieves' tools at 15. It
+// springs once as its thing is opened: 1 piercing and 2d10 poison to whoever leads. The SRD's
+// hour of the poisoned condition is not given: a hook's condition has no end of its own.
+(
+    schema: 1, id: "base:object:needle_lock", name: "base:text:object.needle_lock.name",
+    look: (shape: Slab, width: 1, depth: 1, height: 1),
+    initial_state: "armed", states: {"armed": (), "safe": ()},
+    trap: Some((find: Some(20), safe: "safe", disarm: Some((skill: SleightOfHand, dc: 15, tool: Some("base:item:thieves_tools"), minutes: Some(5),
+        done: Some("base:text:object.needle_lock.safe"), failure: Some("base:text:object.needle_lock.slip"))))),
+    hooks: [
+        (id: "needle", on: Use(Open), phase: During, once: true, then: [
+            Message("base:text:object.needle_lock.sprung"),
+            Harm(dice: (count: 1, sides: 1, modifier: 0), kind: Piercing, whom: Front, on_save: Half),
+            Harm(dice: (count: 2, sides: 10, modifier: 0), kind: Poison, whom: Front, on_save: Half),
+        ]),
+    ],
+)

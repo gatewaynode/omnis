@@ -18,7 +18,8 @@ pub fn objects() -> Data {
 #[test]
 fn the_fixture_s_kinds_load_with_their_states_and_flags() {
     let data = objects();
-    let names: Vec<&str> = data.registry.objects.names().collect();
+    let all = data.registry.objects.names();
+    let names: Vec<&str> = all.filter(|n| n.starts_with("objects:")).collect();
     assert_eq!(
         names,
         [
@@ -71,10 +72,43 @@ fn the_fixture_s_kinds_load_with_their_states_and_flags() {
     );
 }
 
+/// The base pack ships the trap prefabs (traps as objects, A5) and no other kind: each is a
+/// trap whose hooks harm, and no shipped map places one.
 #[test]
-fn the_shipped_packs_have_no_objects() {
+fn the_shipped_packs_have_the_trap_prefabs_and_place_none() {
     let data = crate::common::data();
-    assert!(data.objects.is_empty() && data.registry.objects.is_empty());
+    let names: Vec<&str> = data.registry.objects.names().collect();
+    assert_eq!(
+        names,
+        [
+            "base:object:blade",
+            "base:object:dart_plate",
+            "base:object:gas_vent",
+            "base:object:needle_lock",
+            "base:object:pit",
+        ]
+    );
+    for kind in data.objects.values() {
+        let trap = kind.trap.as_ref().unwrap_or_else(|| panic!("{}", kind.id));
+        assert!(trap.find.is_some(), "{} is hidden where it lies", kind.id);
+        let harms = |h: &omnis_data::Hook| {
+            let harm =
+                |e: &omnis_data::HookEffect| matches!(e, omnis_data::HookEffect::Harm { .. });
+            h.then.iter().any(harm)
+        };
+        assert!(kind.hooks.iter().any(harms), "{} harms", kind.id);
+        // Only the pit cannot be made safe.
+        assert_eq!(trap.disarm.is_none(), kind.id == "base:object:pit");
+    }
+    // The needle is made to be nested: it hears only a use.
+    let needle = data
+        .registry
+        .objects
+        .get("base:object:needle_lock")
+        .unwrap();
+    let uses = |h: &omnis_data::Hook| matches!(h.on, omnis_data::HookOn::Use(_));
+    assert!(data.objects[&needle].hooks.iter().all(uses));
+    assert!(data.maps.values().all(|m| m.objects.is_empty()));
 }
 
 /// The ids of the objects whose footprints reach into a cell of the yard.

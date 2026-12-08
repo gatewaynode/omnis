@@ -84,4 +84,5 @@ mod socket;
 mod strokes;
 mod tactics;
 mod tips;
+mod traps;
 mod verbs;

@@ -230,17 +230,19 @@ fn bare_cells(app: &App) -> Vec<(u16, u16)> {
 
 #[test]
 fn an_object_stamp_mints_a_free_id_of_the_chosen_kind_where_the_packs_have_kinds() {
-    // The shipped packs place no objects: the stamp says so and places nothing.
+    // The shipped packs have the base pack's trap prefabs and no other kind: the stamp holds
+    // the first of them, and places it.
     let mut app = in_editor("test:map:town");
     let steps = depth(&app);
     choose(&mut app, Entry::Stamp(Placing::Object));
+    assert_eq!(first(&app, Placing::Object), "base:object:blade");
     click(&mut app, (5, 2));
     assert_eq!(
         message(&app),
-        "nothing to stamp: the packs have no object kind"
+        "Object object_5_2 (base:object:blade) placed at (5, 2)"
     );
-    assert_eq!(depth(&app), steps);
-    assert!(editing(&app).def().unwrap().objects.is_empty());
+    assert_eq!(depth(&app), steps + 1);
+    valid(&app);
     // The objects fixture pack has kinds: a free id, the chosen kind, valid as it lands.
     let mut app = in_editor_on(
         &["crates/omnis-sim/tests/packs/objects"],

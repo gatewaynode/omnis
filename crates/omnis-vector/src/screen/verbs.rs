@@ -4,7 +4,8 @@
 //! in reach (M8.5 step 2c) by its front monster's name and count with Approach, then each object
 //! in the order Use reaches them (`ObjectsView`): its name and state, then a row per interaction
 //! its state offers, dim with the view's refusal (shared with `Act`, so they agree) or a trial's,
-//! its checks and minutes after. A verb sends its command and the screen stays open, so the next
+//! its checks and minutes after. What is nested in an object (a needle in a chest's lock) has no
+//! heading: its buttons follow the object's own, each named for it. A verb sends its command and the screen stays open, so the next
 //! thing (open, then search) is one press on; Approach closes it, as the encounter takes over.
 
 use super::{Control, ControlId, Effect, Game, Key, Panel, Row, Screen, ScreenId, Span};
@@ -149,13 +150,26 @@ fn entries<'g>(data: &Data, game: Game<'g>) -> Vec<(Owner<'g>, Entry)> {
     for being in &game.views.objects.beings {
         out.push((Owner::Being(being), approach(data, game, being)));
     }
-    for object in &game.views.objects.objects {
-        out.extend(
-            object
-                .verbs
-                .iter()
-                .map(|v| (Owner::Object(object), verb(data, game, object, v))),
-        );
+    let objects = &game.views.objects.objects;
+    let listed = |id: &str| objects.iter().any(|o| o.object == id);
+    for object in objects {
+        // What is nested in a thing stands under that thing's heading, after its own buttons.
+        if object.inside.as_deref().is_some_and(listed) {
+            continue;
+        }
+        let own = object.verbs.iter().map(|v| verb(data, game, object, v));
+        out.extend(own.map(|entry| (Owner::Object(object), entry)));
+        let within = objects
+            .iter()
+            .filter(|o| o.inside.as_deref() == Some(object.object.as_str()));
+        for nested in within {
+            let name = labels::text(data, &nested.name);
+            for v in &nested.verbs {
+                let mut entry = verb(data, game, nested, v);
+                entry.label = format!("{}: {name}", entry.label);
+                out.push((Owner::Object(object), entry));
+            }
+        }
     }
     out
 }

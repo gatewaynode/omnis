@@ -1,0 +1,16 @@
+// A vent that floods its cell with poison gas (Omnis's own, not the SRD's): hidden at 15,
+// stopped with thieves' tools at 15. Everyone takes 2d6 poison, halved by a Constitution save
+// at 13.
+(
+    schema: 1, id: "base:object:gas_vent", name: "base:text:object.gas_vent.name",
+    look: (shape: Slab, width: 2, depth: 2, height: 1),
+    initial_state: "armed", states: {"armed": (), "safe": ()},
+    trap: Some((find: Some(15), safe: "safe", disarm: Some((skill: SleightOfHand, dc: 15, tool: Some("base:item:thieves_tools"), minutes: Some(5),
+        done: Some("base:text:object.gas_vent.safe"), failure: Some("base:text:object.gas_vent.slip"))))),
+    hooks: [
+        (id: "gas", on: Enter, phase: After, then: [
+            Message("base:text:object.gas_vent.sprung"),
+            Harm(dice: (count: 2, sides: 6, modifier: 0), kind: Poison, save: Some((Constitution, 13)), whom: Everyone, on_save: Half),
+        ]),
+    ],
+)

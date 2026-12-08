@@ -1643,7 +1643,20 @@ the documentation alone.
                 such a trap; a trap that lists Mage Hand itself needs no roll from it. Fixture
                 spell `hooked:spell:unbind` (hooked 0.1.22). `tests/traps.rs` (15). 18 mutants
                 killed. Gate 1817.
-          - [ ] A5 Base prefabs, client, MCP schema, documents, `tasks/acceptance/traps.md`.
+          - [ ] A5 Prefabs, client, documents, the sheet.
+            - [x] Base prefabs `packs/base/data/objects/`: `dart_plate`, `needle_lock` (made to
+                  nest), `pit` (no disarm), `gas_vent`, `blade`; texts `text/en/objects.ron`;
+                  base 0.1.14. The golden replays were re-baselined: they record the base
+                  pack's hash and the save text's fingerprint holds it (as at 0.1.13). Five
+                  pinned tests followed (the CLI's count, `data.kinds`, the shipped kinds, the
+                  editor's object stamp, which now places a base kind in the shipped packs).
+            - [x] Client: a nested thing's buttons stand under its parent's heading, named for
+                  it ("Disarm: Lock needle") (`screen/verbs.rs`); `omnis-vector/tests/traps.rs`
+                  (2). Gate 1819.
+            - [ ] `docs/hooks.md` (the trap reference), `docs/api.md` changelog (`Verb::Disarm`,
+                  `ObjectView.inside`, the placement's `inside` and `tune`), ARCHITECTURE 4.8.
+            - [ ] Sheet `tasks/acceptance/traps.md`; `just qa` captures and the MCP walk of the
+                  yard and the trapped row; then the owner's Try 1.
           - [ ] Try 1 (the owner).
           - [ ] B0 Splits: `editor/mod.rs`, `editor/forms.rs`, `shell/editor.rs`,
                 `screen/mod.rs`, `tests/editor_forms.rs`.

@@ -1,0 +1,18 @@
+// A pressure plate that looses poisoned darts (SRD 5.1 "Poison Darts", re-expressed): hidden
+// at 15, disarmed with thieves' tools at 15. The darts strike whoever leads for 1d4 piercing,
+// and their poison does 2d10, halved by a Constitution save at 15. A prefab: place it, and
+// tune its difficulty or its dice on the placement. A tuned dice replaces both rolls.
+(
+    schema: 1, id: "base:object:dart_plate", name: "base:text:object.dart_plate.name",
+    look: (shape: Slab, width: 4, depth: 4, height: 1),
+    initial_state: "armed", states: {"armed": (), "safe": ()},
+    trap: Some((find: Some(15), safe: "safe", disarm: Some((skill: SleightOfHand, dc: 15, tool: Some("base:item:thieves_tools"), minutes: Some(5),
+        done: Some("base:text:object.dart_plate.safe"), failure: Some("base:text:object.dart_plate.slip"))))),
+    hooks: [
+        (id: "darts", on: Enter, phase: After, then: [
+            Message("base:text:object.dart_plate.sprung"),
+            Harm(dice: (count: 1, sides: 4, modifier: 0), kind: Piercing, whom: Front, on_save: Half),
+            Harm(dice: (count: 2, sides: 10, modifier: 0), kind: Poison, save: Some((Constitution, 15)), whom: Front, on_save: Half),
+        ]),
+    ],
+)

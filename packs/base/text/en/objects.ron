@@ -1,0 +1,25 @@
+// English strings for the base pack's object kinds: the trap prefabs. Keys are
+// `base:text:object.<name>.<field>`.
+(
+    schema: 1,
+    entries: {
+        "base:text:object.dart_plate.name": "Dart plate",
+        "base:text:object.dart_plate.sprung": "A plate sinks underfoot. Darts fly from the wall.",
+        "base:text:object.dart_plate.safe": "The plate is wedged and will not sink.",
+        "base:text:object.dart_plate.slip": "The wedge slips; the plate is still live.",
+        "base:text:object.needle_lock.name": "Lock needle",
+        "base:text:object.needle_lock.sprung": "A needle springs from the lock.",
+        "base:text:object.needle_lock.safe": "The needle is eased out of the lock.",
+        "base:text:object.needle_lock.slip": "The pick slips; the needle is still set.",
+        "base:text:object.pit.name": "Pit",
+        "base:text:object.pit.sprung": "The floor gives way over a pit.",
+        "base:text:object.gas_vent.name": "Gas vent",
+        "base:text:object.gas_vent.sprung": "Gas hisses up from the floor.",
+        "base:text:object.gas_vent.safe": "The vent is stopped.",
+        "base:text:object.gas_vent.slip": "The stopper slips; the vent is still open.",
+        "base:text:object.blade.name": "Wall blade",
+        "base:text:object.blade.sprung": "A blade sweeps out of the wall.",
+        "base:text:object.blade.safe": "The blade is jammed in its slot.",
+        "base:text:object.blade.slip": "The jam slips; the blade is still free.",
+    },
+)
