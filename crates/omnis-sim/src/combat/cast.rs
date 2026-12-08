@@ -118,7 +118,9 @@ pub fn check<'a>(
     let castable = match &spell.effect {
         // Reactions are cast by the simulation when a declared reaction fires.
         _ if spell.cost == Cost::Reaction => false,
-        None | Some(SpellEffect::Reaction { .. }) => false,
+        // A spell that does nothing by itself is cast on the road at a trap that lists it.
+        None => !fight && unbinds_any(data, id),
+        Some(SpellEffect::Reaction { .. }) => false,
         Some(SpellEffect::Utility(_)) => !fight,
         // A harmful spell is cast on the road as an opening strike, at a group in sight.
         Some(effect) => fight || effect.explore_castable() || effect.strikes(),
@@ -145,6 +147,16 @@ pub fn check<'a>(
     // The rules would let it be cast: what the caster bears is asked last (`hooks/member.rs`).
     crate::hooks::before_cast(world, data, member.id, id, cost)?;
     Ok((id, spell, cost))
+}
+
+/// Whether some kind of trap lists the spell among those that make it safe.
+fn unbinds_any(data: &Data, id: SpellId) -> bool {
+    let name = data.registry.spells.name(id);
+    let lists = |kind: &omnis_data::ObjectKind| {
+        let disarm = kind.trap.as_ref().and_then(|t| t.disarm.as_ref());
+        disarm.is_some_and(|d| d.spells.iter().any(|s| Some(s.as_str()) == name))
+    };
+    data.objects.values().any(lists)
 }
 
 /// What a declared reaction's spell costs the member in slot `own`, when the points and the

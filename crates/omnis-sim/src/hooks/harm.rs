@@ -32,14 +32,26 @@ fn stands(world: &World, data: &Data) -> bool {
     world.party.members.iter().any(|m| can_fight(m, data))
 }
 
+/// Who stands in front of a hook as it answers: whom `Whom::Front` names.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) enum Tripper {
+    /// The hook answered a deed: whoever leads and can act.
+    #[default]
+    Deed,
+    /// A member's failed disarm sprang it: that member, wherever they march.
+    Member(CharacterId),
+    /// A hand at a distance sprang it (Mage Hand): nobody.
+    Afar,
+}
+
 /// Whom a hook's effect is aimed from: the member who bears the hook, when a member does, and
-/// the member whose failed disarm sprang it, when one did.
+/// who stands in front of it.
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct Aim {
     /// The hook's bearer: whom `Whom::Bearer` names.
     pub bearer: Option<CharacterId>,
-    /// The one who sprang a trap by hand: whom `Whom::Front` names then, wherever they march.
-    pub tripper: Option<CharacterId>,
+    /// Who is in front of it.
+    pub tripper: Tripper,
 }
 
 /// The marching-order slots of those `whom` names from `aim`, the dead left out.
@@ -51,15 +63,18 @@ pub(super) fn aimed(world: &World, data: &Data, whom: Whom, aim: Aim) -> Vec<usi
             .filter(|(_, m)| !is_dead(m, data))
             .map(|(i, _)| i)
             .collect(),
-        Whom::Front if aim.tripper.is_some() => members
-            .filter(|(_, m)| Some(m.id) == aim.tripper && !is_dead(m, data))
-            .map(|(i, _)| i)
-            .collect(),
-        Whom::Front => members
-            .filter(|(_, m)| can_fight(m, data))
-            .map(|(i, _)| i)
-            .take(1)
-            .collect(),
+        Whom::Front => match aim.tripper {
+            Tripper::Member(id) => members
+                .filter(|(_, m)| m.id == id && !is_dead(m, data))
+                .map(|(i, _)| i)
+                .collect(),
+            Tripper::Afar => Vec::new(),
+            Tripper::Deed => members
+                .filter(|(_, m)| can_fight(m, data))
+                .map(|(i, _)| i)
+                .take(1)
+                .collect(),
+        },
         // Only a bearer's hook aims at its bearer (the loader): a thing or a cell has none.
         Whom::Bearer => members
             .filter(|(_, m)| Some(m.id) == bearer && !is_dead(m, data))

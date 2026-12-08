@@ -1,0 +1,4 @@
+// A spell that does nothing by itself (traps as objects, A4): it is cast at a trap that lists
+// it, which it makes safe with no roll and no tool. On the cleric's list as the loader asks;
+// tests give it to a member by hand.
+(schema: 1, id: "hooked:spell:unbind", name: "hooked:text:unbind.name", level: 0, school: Abjuration, classes: ["base:class:cleric"], concentration: false, ritual: false, cost: Action, bonus_action_available: false, preparation_available: false, preparation_required_for_bonus_action: false, description: "hooked:text:unbind.description", effect: None, reach: One, targeting: Some((range: Tiles(2), sees: true)))

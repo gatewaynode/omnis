@@ -13,6 +13,7 @@ use crate::combat::state::can_fight;
 use crate::command::Rejection;
 use crate::deed::{Act, Holder, Thing, Told};
 use crate::event::{ActorRef, CheckKind, Event, ItemPlace};
+use crate::hooks::Tripper;
 use crate::items::{count_of, take_from};
 use crate::world::World;
 use alloc::vec::Vec;
@@ -23,13 +24,13 @@ use omnis_data::{Data, Interaction, ObjectEffect, Requirement, SPRUNG_BY, Verb};
 use omnis_rules::{Character, RollMode, RuleError};
 
 /// Resolve interaction `index` of the placement's kind, already found to be offered and
-/// admitted (`act::admit`) on `roller`, the copy of the `object` stream the checks go on.
+/// admitted (`act::admit`) on `roller`, the copy of the `object` stream the checks go on;
+/// `afar` when a hand at a distance tries it.
 pub(super) fn resolve(
     world: &mut World,
     data: &Data,
     placement: &ResolvedPlacement,
-    index: u8,
-    interaction: &Interaction,
+    (index, interaction, afar): (u8, &Interaction, bool),
     mut roller: Roller,
     events: &mut Told,
 ) -> Result<(), Rejection> {
@@ -54,7 +55,8 @@ pub(super) fn resolve(
             success = false;
             let short = dc.saturating_sub(roll_total);
             if interaction.verb == Verb::Disarm && short >= i64::from(SPRUNG_BY) {
-                sprung = Some(world.party.members[member].id);
+                let by_hand = Tripper::Member(world.party.members[member].id);
+                sprung = Some(if afar { Tripper::Afar } else { by_hand });
             }
             break;
         }
@@ -88,8 +90,8 @@ pub(super) fn resolve(
         });
     }
     roller.store(world);
-    if let Some(member) = sprung {
-        crate::hooks::sprung(world, data, placement, member, events).map_err(Rejection::Rule)?;
+    if let Some(tripper) = sprung {
+        crate::hooks::sprung(world, data, placement, tripper, events).map_err(Rejection::Rule)?;
     }
     advance(
         world,
@@ -98,6 +100,51 @@ pub(super) fn resolve(
         events,
     );
     Ok(())
+}
+
+/// The trap `placement` when casting `spell` at it would make it safe: its kind lists the
+/// spell, and it stands whole and live. With it, the disarm's place among its kind's
+/// interactions.
+pub(crate) fn unbinds<'d>(
+    world: &World,
+    data: &'d Data,
+    placement: &ResolvedPlacement,
+    spell: &str,
+) -> Option<(u8, &'d Interaction)> {
+    let map = world.position.map;
+    let kind = data.objects.get(&placement.kind)?;
+    let disarm = kind.trap.as_ref()?.disarm.as_ref()?;
+    if !disarm.spells.iter().any(|s| s == spell) || super::broken(world, map, placement) {
+        return None;
+    }
+    let state = super::state_of(world, map, placement);
+    super::offered(kind, state).find(|(_, it)| it.verb == Verb::Disarm)
+}
+
+/// Make the trap `placement` safe by a spell cast at it: its disarm done with no roll, no
+/// tool and none of its minutes (the cast has its own).
+pub(crate) fn unbind(
+    world: &mut World,
+    data: &Data,
+    placement: &ResolvedPlacement,
+    (index, interaction): (u8, &Interaction),
+    events: &mut Told,
+) {
+    let map = world.position.map;
+    events.push(Event::ObjectUsed {
+        object: placement.id.clone(),
+        verb: interaction.verb,
+        success: true,
+    });
+    events.did(Act::Use {
+        thing: Thing::of(map, &placement.id),
+        verb: interaction.verb,
+        index,
+        success: true,
+    });
+    for effect in &interaction.effects {
+        effect_of(world, data, map, placement, effect, events);
+    }
 }
 
 /// The checks an interaction rolls on a placement, in order: a trap's disarm at the

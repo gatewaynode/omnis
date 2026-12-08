@@ -537,3 +537,222 @@ fn a_needle_in_a_post_pricks_at_each_pull_until_it_is_eased_out() {
     let told = enacted(&mut world, &data, pull("trapped")).expect("a pull");
     assert_eq!((fired(&told), hp(&world)), (vec![], before));
 }
+
+// Spells and the hand at a distance (A4).
+
+const UNBIND: &str = "hooked:spell:unbind";
+const MAGE_HAND: &str = "base:spell:mage_hand";
+
+/// The first member, taught `spell`, casting it at the thing `object`.
+fn cast(world: &mut World, data: &Data, spell: &str, object: &str) -> Command {
+    let id = data.registry.spells.get(spell).expect(spell);
+    let caster = &mut world.party.members[0];
+    if !caster.known_spells.contains(&id) {
+        caster.known_spells.push(id);
+    }
+    Command::Cast {
+        caster: caster.id,
+        spell: spell.into(),
+        target: omnis_sim::Target::Object {
+            object: object.into(),
+        },
+    }
+}
+
+/// The things `spell` may be sent at by the first member, each with its refusal.
+fn aims(world: &mut World, data: &Data, spell: &str) -> Vec<(String, Option<Rejection>)> {
+    let _ = cast(world, data, spell, "");
+    let chosen = omnis_sim::Chosen::Spell {
+        spell: spell.into(),
+        pay: omnis_sim::Pay::Action,
+    };
+    let first = world.party.members[0].id;
+    let rows = omnis_sim::targets(world, data, first, &chosen).expect("rows");
+    let thing = |row: &omnis_sim::TargetView| match &row.target {
+        omnis_sim::Target::Object { object } => Some((object.clone(), row.refusal.clone())),
+        _ => None,
+    };
+    rows.iter().filter_map(thing).collect()
+}
+
+fn rolled(told: &Told) -> bool {
+    told.events.iter().any(|e| matches!(e, Event::Check { .. }))
+}
+
+/// A spell the snare lists, cast at it, makes it safe: no roll, no tool, the cast's own
+/// time. It is offered only the traps that list it and are still live, and is no spell at
+/// anything else.
+#[test]
+fn a_listed_spell_cast_at_a_trap_makes_it_safe_with_no_roll_and_no_tool() {
+    let data = hooked();
+    for seed in 1..=8 {
+        let mut world = row(&data, seed, 5, false);
+        // In its two cells' reach: the snare and the one tuned easy, not the gun beyond nor
+        // the hard snare past its range.
+        assert_eq!(
+            aims(&mut world, &data, UNBIND),
+            [
+                ("snare_1".to_owned(), None),
+                ("snare_easy".to_owned(), None)
+            ]
+        );
+        let before = world.clocks.clone();
+        let command = cast(&mut world, &data, UNBIND, "snare_1");
+        let told = enacted(&mut world, &data, command).expect("the cast");
+        assert!(!rolled(&told), "seed {seed}: a spell rolls nothing");
+        assert!(says(&told, "snare_1", "hooked:text:snare.safe"));
+        let used = Event::ObjectUsed {
+            object: "snare_1".into(),
+            verb: Verb::Disarm,
+            success: true,
+        };
+        assert!(told.events.contains(&used));
+        assert_eq!(state(&world, &data, "snare_1"), "safe");
+        assert_ne!(world.clocks, before, "a cast takes its time");
+        assert_eq!(
+            aims(&mut world, &data, UNBIND),
+            [("snare_easy".to_owned(), None)]
+        );
+        // Safe, it is no target; nor is the air.
+        let again = cast(&mut world, &data, UNBIND, "snare_1");
+        let not = Rejection::NotCastable {
+            spell: UNBIND.into(),
+        };
+        assert_eq!(enacted(&mut world.clone(), &data, again).err(), Some(not));
+        let told = enacted(&mut world, &data, FORWARD).expect("the step");
+        assert_eq!((fired(&told), hp(&world)), (vec![], vec![50, 50, 50]));
+    }
+    // Past its two cells the spell does not reach.
+    let mut world = row(&data, 1, 5, false);
+    let far = cast(&mut world, &data, UNBIND, "snare_hard");
+    assert_eq!(
+        enacted(&mut world, &data, far).err(),
+        Some(Rejection::BeyondRange)
+    );
+    // A broken snare is no trap to make safe.
+    let here = world.position.map;
+    let snare = world.maps.entry(here).or_default();
+    snare.objects.entry("snare_1".into()).or_default().broken = true;
+    assert_eq!(
+        aims(&mut world, &data, UNBIND),
+        [("snare_easy".to_owned(), None)]
+    );
+    // A before-hook that refuses the disarm refuses the spell as it refuses the hand.
+    let mut world = row(&data, 1, 5, true);
+    let pressed = data
+        .registry
+        .flags
+        .get(crate::hooks::PRESSED)
+        .expect("flag");
+    world.flags.insert(pressed, 3);
+    let jammed = Some(crate::hooks::refused(
+        Some("snare_1"),
+        "jammed",
+        "hooked:text:jammed",
+    ));
+    let by_spell = cast(&mut world, &data, UNBIND, "snare_1");
+    assert_eq!(enacted(&mut world, &data, by_spell).err(), jammed);
+    assert_eq!(enacted(&mut world, &data, disarm("snare_1")).err(), jammed);
+    assert_eq!(
+        aims(&mut world, &data, UNBIND)[0],
+        ("snare_1".to_owned(), jammed)
+    );
+    // In a fight it is no spell at all: a fight has no cells.
+    let mut world = row(&data, 1, 5, false);
+    let _ = cast(&mut world, &data, UNBIND, "snare_1");
+    crate::casting::start(&mut world, &data, &[("goblin", 1)]);
+    assert!(crate::casting::until_turn_of(&mut world, &data, 0));
+    let unbind = data.registry.spells.get(UNBIND).expect(UNBIND);
+    let mut rng = omnis_core::Pcg32::seeded(1, 1);
+    let in_fight = omnis_sim::combat::cast::check(&world, &data, 0, unbind, true, &mut rng);
+    let not = Rejection::NotCastable {
+        spell: UNBIND.into(),
+    };
+    assert_eq!(in_fight.err(), Some(not));
+    assert_eq!(aims(&mut world, &data, UNBIND), []);
+    // The gun lists no spell: beside it, the spell is not one to cast at it.
+    let mut world = row(&data, 1, 2, false);
+    assert!(
+        aims(&mut world, &data, UNBIND)
+            .iter()
+            .all(|(id, _)| id != "gun_1")
+    );
+    let command = cast(&mut world, &data, UNBIND, "gun_1");
+    let not = Rejection::NotCastable {
+        spell: UNBIND.into(),
+    };
+    assert_eq!(enacted(&mut world, &data, command).err(), Some(not));
+    assert_eq!(state(&world, &data, "gun_1"), "armed");
+}
+
+/// The spell reaches a needle nested in a post as it reaches a snare.
+#[test]
+fn a_listed_spell_makes_a_nested_needle_safe() {
+    let data = hooked();
+    let mut world = on(&data, 3, "hooked:map:pit", (5, 0), false);
+    assert_eq!(
+        aims(&mut world, &data, UNBIND),
+        [("sting".to_owned(), None)]
+    );
+    let command = cast(&mut world, &data, UNBIND, "sting");
+    let told = enacted(&mut world, &data, command).expect("the cast");
+    assert!(says(&told, "sting", "hooked:text:needle.out"));
+    assert_eq!(state(&world, &data, "sting"), "safe");
+    // Mage Hand is on the needle's list: cast at it, the hand makes it safe with no roll, and
+    // the listing is offered once, not twice.
+    let mut world = on(&data, 3, "hooked:map:pit", (5, 0), false);
+    let rows = aims(&mut world, &data, MAGE_HAND);
+    assert_eq!(rows.iter().filter(|(id, _)| id == "sting").count(), 1);
+    let command = cast(&mut world, &data, MAGE_HAND, "sting");
+    let told = enacted(&mut world, &data, command).expect("the cast");
+    assert!(!rolled(&told), "a listed spell rolls nothing");
+    assert_eq!(state(&world, &data, "sting"), "safe");
+    // Its post taken away, a needle is no target.
+    let mut world = on(&data, 3, "hooked:map:pit", (5, 0), false);
+    let here = world.position.map;
+    let post = world.maps.entry(here).or_default();
+    post.objects.entry("trapped".into()).or_default().removed = true;
+    assert_eq!(aims(&mut world, &data, UNBIND), []);
+}
+
+/// Mage Hand works the ordinary disarm at a distance: the tool carried, the best hand's
+/// roll. A slip by five springs the trap with nobody at it: what it aims at whoever leads
+/// hits nobody, what it throws at everyone still lands.
+#[test]
+fn a_hand_at_a_distance_disarms_by_the_roll_and_is_at_nobody_s_risk() {
+    let data = hooked();
+    let (mut safe, mut bitten) = (0, 0);
+    for seed in 1..=60 {
+        // Two cells from the easy snare's neighbour: the plain snare is the one in reach.
+        let mut world = row(&data, seed, 5, true);
+        let deft = world.party.members[1].id;
+        assert!(aims(&mut world, &data, MAGE_HAND).contains(&("snare_1".to_owned(), None)));
+        let command = cast(&mut world, &data, MAGE_HAND, "snare_1");
+        let told = enacted(&mut world, &data, command).expect("the hand");
+        let (who, total, dc, _) = tried(&told).expect("a roll");
+        assert_eq!((who, dc), (deft, 12));
+        if total >= 12 {
+            safe += 1;
+            assert_eq!(state(&world, &data, "snare_1"), "safe");
+        } else if total <= 7 {
+            bitten += 1;
+            assert_eq!(fired(&told), ["bite"], "seed {seed}");
+            assert_eq!(damage(&told), [], "nobody is at the snare");
+            assert_eq!(hp(&world), [50, 50, 50]);
+        }
+    }
+    assert!(safe > 0 && bitten > 0, "{safe} safe, {bitten} bitten");
+    // No tools: the hand is refused as a hand of flesh is.
+    let mut world = row(&data, 1, 5, false);
+    let command = cast(&mut world, &data, MAGE_HAND, "snare_1");
+    let lacks = Rejection::VerbRefused {
+        reason: Refusal::Lacks { item: TOOLS.into() },
+    };
+    assert_eq!(enacted(&mut world, &data, command).err(), Some(lacks));
+    // The gun, past anyone: its shot and kick find nobody, its smoke finds everyone.
+    let mut world = row(&data, 1, 2, false);
+    let command = cast(&mut world, &data, MAGE_HAND, "gun_1");
+    let told = enacted(&mut world, &data, command).expect("the hand");
+    assert_eq!(fired(&told), ["shot", "kick", "smoke"]);
+    assert_eq!(hp(&world), [49, 49, 49]);
+}

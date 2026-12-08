@@ -23,6 +23,7 @@ mod harm;
 mod member;
 
 pub(crate) use fire::{fire, sprung};
+pub(crate) use harm::Tripper;
 pub use member::FeatureAt;
 pub(crate) use member::{before_cast, before_equip, before_leaving, before_unequip};
 

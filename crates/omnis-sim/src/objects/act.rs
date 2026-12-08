@@ -42,22 +42,25 @@ pub(crate) fn act(
         .filter(|(_, it)| it.verb == verb)
         .nth(usize::from(option))
         .ok_or(refused(Refusal::NotOffered))?;
-    perform(world, data, placement, index, interaction, events)
+    perform(world, data, placement, index, interaction, false, events)
 }
 
 /// Try interaction `index` of the placement's kind, offered in the state it is in: admitted
-/// first, then resolved, on the `object` stream.
+/// first, then resolved, on the `object` stream. `afar` says a hand at a distance tries it
+/// (Mage Hand): nobody stands at a trap it springs.
 pub(crate) fn perform(
     world: &mut World,
     data: &Data,
     placement: &ResolvedPlacement,
     index: u8,
     interaction: &Interaction,
+    afar: bool,
     events: &mut Told,
 ) -> Result<(), Rejection> {
     let mut roller = Roller::take_stream(world, "object");
     admit(world, data, placement, index, interaction, &mut roller)?;
-    outcome::resolve(world, data, placement, index, interaction, roller, events)
+    let tried = (index, interaction, afar);
+    outcome::resolve(world, data, placement, tried, roller, events)
 }
 
 /// The interaction among `verbs` that would be worked on the object now: the first it offers

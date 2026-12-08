@@ -1,10 +1,11 @@
 // A needle made to sit in a thing that is pulled (traps as objects, A3): nested, it pricks whoever leads
-// each time its thing is pulled, and is eased out by a sleight of hand with no tool.
+// each time its thing is pulled, and is eased out by a sleight of hand with no tool, or by a
+// spell it lists: Mage Hand among them, which then needs no roll.
 (
     schema: 1, id: "hooked:object:needle", name: "hooked:text:needle.name",
     look: (shape: Slab, width: 2, depth: 2, height: 1),
     initial_state: "armed", states: {"armed": (), "safe": ()},
-    trap: Some((safe: "safe", disarm: Some((skill: SleightOfHand, dc: 12, done: Some("hooked:text:needle.out"))))),
+    trap: Some((safe: "safe", disarm: Some((skill: SleightOfHand, dc: 12, spells: ["hooked:spell:unbind", "base:spell:mage_hand"], done: Some("hooked:text:needle.out"))))),
     hooks: [(id: "needle", on: Use(Pull), phase: During, then: [
         Message("hooked:text:needle"), Harm(dice: (count: 2, sides: 1, modifier: 0), kind: Poison, whom: Front, on_save: Half)])],
 )

@@ -7,13 +7,15 @@ use crate::combat::cast::{self, Aim, CastPlan, Target};
 use crate::combat::{Roller, state};
 use crate::command::Rejection;
 use crate::deed::Told;
+use crate::objects;
 use crate::party;
 use crate::repair::{self, Worn};
 use crate::utility::{self, Hand};
 use crate::world::World;
 use alloc::string::String;
 use omnis_core::{CharacterId, Pcg32};
-use omnis_data::{Data, Spell, SpellEffect, Utility};
+use omnis_data::placement::ResolvedPlacement;
+use omnis_data::{Data, Interaction, Spell, SpellEffect, Utility, Verb};
 use omnis_rules::{EffectKind, heal_roll};
 
 /// Minutes a cast costs when the rules do not say.
@@ -23,7 +25,8 @@ const DEFAULT_CAST_MINUTES: u32 = 1;
 pub(crate) struct Checked<'a> {
     own: usize,
     def: &'a Spell,
-    effect: SpellEffect,
+    /// What it does; nothing when it is cast at a trap it makes safe.
+    effect: Option<SpellEffect>,
     plan: CastPlan,
     /// What a hand will do, when the spell is one.
     hand: Option<Hand<'a>>,
@@ -33,6 +36,25 @@ pub(crate) struct Checked<'a> {
     thing: Option<Thing<'a>>,
     /// The thing the spell is to make whole, when it mends.
     mends: Option<Worn<'a>>,
+    /// The trap the spell is to make safe in place of what it does, when cast at one that
+    /// lists it: the trap, and its disarm among its kind's interactions.
+    trap: Option<(&'a ResolvedPlacement, u8, &'a Interaction)>,
+}
+
+/// The trap `target` names when `spell` cast at it would make it safe (traps as objects): a
+/// thing the party has found and can get at, whose kind lists the spell, still live.
+pub(crate) fn unbound<'a>(
+    world: &World,
+    data: &'a Data,
+    spell: &str,
+    target: &Target,
+) -> Option<(&'a ResolvedPlacement, u8, &'a Interaction)> {
+    let Target::Object { object } = target else {
+        return None;
+    };
+    let (placement, _) = crate::targets::map::object(world, data, object)?;
+    let (index, disarm) = objects::unbinds(world, data, placement, spell)?;
+    Some((placement, index, disarm))
 }
 
 /// Every check of an explore-mode cast, before anything is paid: a caster who can act, a
@@ -56,9 +78,35 @@ pub(crate) fn validate<'a>(
     }
     let spell = cast::spell_id(data, spell)?;
     let (id, def, cost) = cast::check(world, data, own, spell, false, rng)?;
-    let effect = def.effect.clone().ok_or_else(|| Rejection::NotCastable {
-        spell: cast::spell_name(data, id),
-    })?;
+    // Cast at a trap that lists it, the spell makes the trap safe and does nothing else.
+    let name = cast::spell_name(data, id);
+    let trap = unbound(world, data, &name, &target);
+    if let Some((placement, index, _)) = trap {
+        crate::targets::in_range(world, data, None, own, def.targeting(), &target)?;
+        crate::hooks::before_use(world, data, placement, Verb::Disarm, index)?;
+        let plan = CastPlan {
+            own,
+            spell: id,
+            cost,
+            target: Aim::Party,
+            advance: 0,
+        };
+        return Ok(Checked {
+            own,
+            def,
+            effect: None,
+            plan,
+            hand: None,
+            strike: None,
+            thing: None,
+            mends: None,
+            trap,
+        });
+    }
+    let effect = def
+        .effect
+        .clone()
+        .ok_or(Rejection::NotCastable { spell: name })?;
     // Mending: a harmed thing in touch, no bigger than the spell restores.
     let mut mends = None;
     if let SpellEffect::Utility(Utility::Mend { up_to }) = effect {
@@ -129,12 +177,13 @@ pub(crate) fn validate<'a>(
     Ok(Checked {
         own,
         def,
-        effect,
+        effect: Some(effect),
         plan,
         hand,
         strike,
         thing,
         mends,
+        trap: None,
     })
 }
 
@@ -201,8 +250,17 @@ pub(crate) fn apply(
         strike,
         thing,
         mends,
+        trap,
     } = validate(world, data, caster, spell, target, &mut roller.rng)?;
     cast::pay(world, data, &plan, events).map_err(Rejection::Rule)?;
+    let Some(effect) = effect else {
+        if let Some((placement, index, disarm)) = trap {
+            objects::unbind(world, data, placement, (index, disarm), events);
+        }
+        roller.store(world);
+        advance(world, data, minutes(data), events);
+        return Ok(());
+    };
     if let Some(being) = strike {
         // The opening strike: the group is met where the party stands and the spell lands in
         // the fight it starts, which keeps the time from here.
@@ -262,11 +320,13 @@ pub(crate) fn apply(
         _ => {}
     }
     roller.store(world);
-    let minutes = data
-        .rules
-        .value("cast_minutes")
-        .and_then(|v| u32::try_from(v).ok())
-        .unwrap_or(DEFAULT_CAST_MINUTES);
-    advance(world, data, minutes, events);
+    advance(world, data, minutes(data), events);
     Ok(())
+}
+
+/// Minutes a cast on the road takes.
+fn minutes(data: &Data) -> u32 {
+    let rule = data.rules.value("cast_minutes");
+    rule.and_then(|v| u32::try_from(v).ok())
+        .unwrap_or(DEFAULT_CAST_MINUTES)
 }

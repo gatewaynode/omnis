@@ -147,7 +147,7 @@ pub(crate) fn linked(
 }
 
 /// The object `id` of the party's level, when it stands there still, is not hidden from the
-/// party, and the party sees it or has its tile on its map.
+/// party, can be got at where it is nested, and the party sees it or has its tile on its map.
 pub(crate) fn object<'d>(
     world: &World,
     data: &'d Data,
@@ -155,11 +155,13 @@ pub(crate) fn object<'d>(
 ) -> Option<(&'d ResolvedPlacement, Spot)> {
     let pos = world.position;
     let placement = placed(world, data, id)?;
-    if !found_in(&world.known, pos.map, placement) {
+    let map = data.maps.get(&pos.map)?;
+    if !found_in(&world.known, pos.map, placement)
+        || !crate::objects::at_hand(world, map, pos.map, placement)
+    {
         return None;
     }
     let tile = (placement.x, placement.y);
-    let map = data.maps.get(&pos.map)?;
     let state = world.maps.get(&pos.map);
     // The thing itself, not a corner of its cell: nothing is struck through a wall's end.
     let clear = distance(world, tile) <= u16::from(visibility::depth(world, data, map))

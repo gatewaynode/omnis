@@ -1633,7 +1633,16 @@ the documentation alone.
                 A map's hook schema no longer offers `Harm`. `tests/traps.rs` (12). 23 mutants
                 killed; one survivor is equivalent (the listing's filter, which `placed` judges
                 again). Gate 1814. The editor's preview still lists a nested thing (B1 decides).
-          - [ ] A4 Spells that disarm, and Mage Hand.
+          - [x] A4 Spells and Mage Hand. A spell a trap lists, cast at it on the road, makes it
+                safe with no roll, no tool and the cast's own time (`casting.rs::unbound`,
+                `objects::unbind`); a before-hook on the disarm refuses the spell too; the trap
+                is among the spell's targets. Mage Hand works the ordinary disarm (`HAND` gains
+                `Disarm`), and a slip springs the trap with nobody in front (`harm::Tripper`).
+                **As built:** road only (a fight has no things to aim at); a spell with no
+                effect of its own is castable on the road when some trap lists it, and only at
+                such a trap; a trap that lists Mage Hand itself needs no roll from it. Fixture
+                spell `hooked:spell:unbind` (hooked 0.1.22). `tests/traps.rs` (15). 18 mutants
+                killed. Gate 1817.
           - [ ] A5 Base prefabs, client, MCP schema, documents, `tasks/acceptance/traps.md`.
           - [ ] Try 1 (the owner).
           - [ ] B0 Splits: `editor/mod.rs`, `editor/forms.rs`, `shell/editor.rs`,

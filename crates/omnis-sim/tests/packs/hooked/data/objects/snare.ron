@@ -1,11 +1,16 @@
 // A snare in plain sight (traps as objects, A2): it bites whoever leads, and is disarmed by a
-// sleight of hand with thieves' tools.
+// sleight of hand with thieves' tools, or by the fixture's spell. Jammed (a flag), it refuses
+// both.
 (
     schema: 1, id: "hooked:object:snare", name: "hooked:text:snare",
     look: (shape: Slab, width: 2, depth: 2, height: 1),
     initial_state: "armed", states: {"armed": (), "safe": ()},
     trap: Some((safe: "safe", disarm: Some((skill: SleightOfHand, dc: 12, tool: Some("base:item:thieves_tools"),
-        minutes: Some(7), done: Some("hooked:text:snare.safe"), failure: Some("hooked:text:snare.slip"))))),
-    hooks: [(id: "bite", on: Enter, phase: After, then: [
-        Message("hooked:text:snare.bite"), Harm(dice: (count: 4, sides: 1, modifier: 0), kind: Piercing, whom: Front, on_save: Half)])],
+        spells: ["hooked:spell:unbind"], minutes: Some(7), done: Some("hooked:text:snare.safe"), failure: Some("hooked:text:snare.slip"))))),
+    hooks: [
+        (id: "jammed", on: Use(Disarm), phase: Before, requires: [Flag(name: "hooked:flag:pressed", min: 3)],
+            then: [Refuse("hooked:text:jammed")]),
+        (id: "bite", on: Enter, phase: After, then: [
+            Message("hooked:text:snare.bite"), Harm(dice: (count: 4, sides: 1, modifier: 0), kind: Piercing, whom: Front, on_save: Half)]),
+    ],
 )

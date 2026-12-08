@@ -13,7 +13,7 @@
 //! told (`HookRefused`) and leaves nothing of that reach behind. A reach for what is already
 //! so (a door open, a thing in the state) does nothing and tells nothing.
 
-use super::harm::Aim;
+use super::harm::{Aim, Tripper};
 use super::{Carrier, HookOwner, HookRef, answers, before_door, find, holds, member};
 use crate::apply::{door_broken, toggle_door};
 use crate::command::Rejection;
@@ -22,7 +22,7 @@ use crate::event::Event;
 use crate::objects;
 use crate::world::World;
 use alloc::boxed::Box;
-use omnis_core::{CharacterId, Position};
+use omnis_core::Position;
 use omnis_data::placement::ResolvedPlacement;
 use omnis_data::{Data, Hook, HookEffect, ObjectEffect, Phase, Raise};
 use omnis_rules::RuleError;
@@ -61,18 +61,18 @@ pub(crate) fn fire(
     if spent(world, data, at, hook, carrier) || !answers(world, data, at, &deed.act) {
         return Ok(());
     }
-    run(world, data, at, (hook, carrier), None, told)
+    run(world, data, at, (hook, carrier), Tripper::Deed, told)
 }
 
 /// A disarm that fell short by `SPRUNG_BY` springs the trap `placement` on `tripper`, the
-/// member who tried: each of its kind's hooks that harms, not spent and with its requirements
-/// holding, does all it does now, whatever it waits for, and what it aims at whoever leads
-/// lands on the one who tried.
+/// member who tried or nobody when a hand at a distance did: each of its kind's hooks that
+/// harms, not spent and with its requirements holding, does all it does now, whatever it waits
+/// for, and what it aims at whoever leads lands on the one who tried.
 pub(crate) fn sprung(
     world: &mut World,
     data: &Data,
     placement: &ResolvedPlacement,
-    tripper: CharacterId,
+    tripper: Tripper,
     told: &mut Told,
 ) -> Result<(), RuleError> {
     let map = world.position.map;
@@ -98,20 +98,20 @@ pub(crate) fn sprung(
             continue;
         };
         if !spent(world, data, at, hook, carrier) && holds(world, data, hook) {
-            run(world, data, at, (hook, carrier), Some(tripper), told)?;
+            run(world, data, at, (hook, carrier), tripper, told)?;
         }
     }
     Ok(())
 }
 
 /// Let the hook `at` do what it does: mark it when it answers once, tell that it fired, then
-/// each effect in order. `tripper` is the member whose failed disarm sprang it, when one did.
+/// each effect in order. `tripper` is who stands in front of it.
 fn run(
     world: &mut World,
     data: &Data,
     at: HookRef,
     (hook, carrier): (&Hook, Carrier),
-    tripper: Option<CharacterId>,
+    tripper: Tripper,
     told: &mut Told,
 ) -> Result<(), RuleError> {
     let (bearer, member) = (carrier.thing(), carrier.member());
@@ -247,7 +247,7 @@ fn reach(
         Raise::Use { thing, verb } => {
             if let Some(placement) = standing(world, thing) {
                 let (index, interaction) = objects::pick(world, data, placement, &[*verb])?;
-                objects::perform(world, data, placement, index, interaction, told)?;
+                objects::perform(world, data, placement, index, interaction, false, told)?;
             }
         }
     }

@@ -14,7 +14,14 @@ use omnis_data::placement::ResolvedPlacement;
 use omnis_data::{Data, Interaction, Targeting, Verb};
 
 /// What a hand at a distance can do to an object.
-pub(crate) const HAND: [Verb; 5] = [Verb::Open, Verb::Close, Verb::Push, Verb::Pull, Verb::Use];
+pub(crate) const HAND: [Verb; 6] = [
+    Verb::Open,
+    Verb::Close,
+    Verb::Push,
+    Verb::Pull,
+    Verb::Use,
+    Verb::Disarm,
+];
 
 /// What a hand that passed every check will do.
 pub(crate) enum Hand<'d> {
@@ -88,6 +95,6 @@ pub(crate) fn carry_out(
             placement,
             index,
             interaction,
-        } => objects::perform(world, data, placement, *index, interaction, events),
+        } => objects::perform(world, data, placement, *index, interaction, true, events),
     }
 }

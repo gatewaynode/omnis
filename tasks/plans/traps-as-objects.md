@@ -109,6 +109,9 @@ The owner's answers (2026-12-07), not to be re-asked:
   nested thing's hooks must all be `Use` (the loader says so), since one that hears its cell
   would never fire. A nested thing is out of reach until its parent is found.
 - A4 Spells and Mage Hand.
+  As built (A4): road only (a fight has no things to aim at, so `combat/cast.rs` only learns
+  castability). A spell with no effect of its own is castable on the road when a trap lists
+  it, and only at such a trap. A trap that lists Mage Hand itself needs no roll from it.
 - A5 Base prefabs; client lines and the parent's action list (`omnis-vector/tests/traps.rs`);
   MCP schema; `docs/hooks.md`, `docs/api.md`, ARCHITECTURE 4.8; sheet
   `tasks/acceptance/traps.md` on the yard and the shrine (joined by the passage).

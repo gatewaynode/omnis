@@ -14,7 +14,7 @@ pub(crate) use container::{put_in, take as take_from_container, take_out};
 pub use knowledge::Knowledge;
 pub(crate) use notice::search;
 pub(crate) use outcome::checks_of;
-pub(crate) use outcome::{effect_of, free_effect, gate};
+pub(crate) use outcome::{effect_of, free_effect, gate, unbind, unbinds};
 
 use crate::world::{MapState, World};
 use alloc::collections::{BTreeMap, BTreeSet};

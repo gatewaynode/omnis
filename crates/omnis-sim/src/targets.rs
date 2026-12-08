@@ -271,9 +271,36 @@ fn spell_rows(world: &World, data: &Data, own: Target, spell: &str) -> Vec<Row> 
     let def = combat::cast::spell_id(data, spell)
         .ok()
         .and_then(|id| data.spells.get(&id));
-    let Some((def, effect)) = def.and_then(|d| d.effect.as_ref().map(|e| (d, e))) else {
+    let Some(def) = def else {
         return Vec::new();
     };
+    // On the road, the traps the spell makes safe: after what it is cast at for itself, and
+    // all there is for a spell that does nothing by itself.
+    let mut rows = def.effect.as_ref().map_or_else(Vec::new, |effect| {
+        effect_rows(world, data, own, def, effect)
+    });
+    if matches!(world.mode, Mode::Explore) {
+        let traps = map::things(world, data, def.targeting()).into_iter();
+        let traps = traps
+            .filter(|(target, _)| casting::unbound(world, data, spell, target).is_some())
+            .map(|(target, spot)| (target, spot.distance, spot.sight));
+        for row in traps {
+            if !rows.iter().any(|(target, ..)| *target == row.0) {
+                rows.push(row);
+            }
+        }
+    }
+    rows
+}
+
+/// The rows of a spell for what it does itself.
+fn effect_rows(
+    world: &World,
+    data: &Data,
+    own: Target,
+    def: &omnis_data::Spell,
+    effect: &SpellEffect,
+) -> Vec<Row> {
     let hand = matches!(effect, SpellEffect::Utility(Utility::OpenDoor { .. }));
     if def.targeting().range == Range::Link {
         let road = matches!(world.mode, Mode::Explore);
