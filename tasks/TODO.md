@@ -1662,7 +1662,20 @@ the documentation alone.
                   shell never ticks (LESSONS 2026-10-22); the walk is the tests'. Found while
                   writing it: nobody in the qa party knows the fixture's Unbind, so the owner
                   tries the listed-spell rule through Mage Hand on the pit's needle.
-          - [ ] Try 1 (the owner).
+          - [ ] Try 1 (the owner). First report, 2026-12-08:
+            - [x] "The disarm action is tried by default, no option for disarm appears": Use
+                  at a trap alone in reach sent `Interact`, which did the disarm.
+                  `apply::interact` now refuses a lone `Disarm` with `ChooseVerb`; the square
+                  offers "Disarm..." (`actions::only_disarms`), and Interact and a click
+                  (`act_on`) open the verbs. Tests `omnis-sim/tests/traps.rs`
+                  `use_never_tries_a_disarm_unasked`, `omnis-vector/tests/traps.rs`
+                  `a_disarm_is_never_the_default_and_is_offered_by_name`. `docs/api.md`
+                  (`Interact`, changelog), the sheet, LESSONS 2026-12-08.
+            - [ ] "No 'detect traps' option ... when passive tests fail so the rogue
+                  characters can use talents". The owner's answers (2026-12-08): a separate
+                  action beside "Search here"; the best member rolls, chosen by the engine;
+                  always offered (never only after a passive miss, which would give the trap
+                  away); build the SRD's Expertise (a label only today). Needs its own plan.
           - [x] B0 Splits, pure moves (a subagent's, reviewed): `editor/mod.rs` 992 to 628
                 (`paint.rs`, `here.rs`, `file_text.rs`), `editor/forms.rs` to 495
                 (`forms/placing.rs`, `forms/request.rs`), `shell/editor.rs` to 413

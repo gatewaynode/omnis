@@ -7,7 +7,9 @@
 //! `Interact` (a door on the faced edge of the party's cell) and `Climb` up or down a ladder
 //! (M8.5 step 1b), and `Search` (step 2b). Where `Interact` would ask which thing to use
 //! (`ChooseVerb`) or refuse the one thing there is, Use opens the verbs screen instead, so the
-//! choice or the reason shows and nothing refused is sent.
+//! choice or the reason shows and nothing refused is sent. A trap's disarm is never tried
+//! unasked (owner, 2026-12-08): alone in reach it is offered as "Disarm...", which opens the
+//! verbs, and a click on the trap opens them too.
 
 use super::inventory::{owner, owner_choice, step_owner};
 use super::{
@@ -16,8 +18,9 @@ use super::{
 use crate::labels;
 use crate::sim::SimWorld;
 use crate::targeting::Aim;
+use omnis_sim::objects::Choice;
 use omnis_sim::omnis_core::{Facing, Vertical};
-use omnis_sim::omnis_data::Data;
+use omnis_sim::omnis_data::{Data, Verb};
 use omnis_sim::{Chosen, Command, Event, ItemPlace, MessageKey, Rejection};
 
 /// What an action does.
@@ -86,6 +89,23 @@ fn approached(world: &SimWorld, data: &Data) -> Option<String> {
     Some(format!("Approach: {name}"))
 }
 
+/// Whether the engine asks which thing to use and every answer is a trap's disarm.
+fn only_disarms(why: &Rejection) -> bool {
+    let Rejection::ChooseVerb { choices } = why else {
+        return false;
+    };
+    let disarm = |c: &Choice| {
+        matches!(
+            c,
+            Choice::Object {
+                verb: Verb::Disarm,
+                ..
+            }
+        )
+    };
+    !choices.is_empty() && choices.iter().all(disarm)
+}
+
 const fn facing_name(facing: Facing) -> &'static str {
     match facing {
         Facing::North => "north",
@@ -112,13 +132,21 @@ pub fn available(world: &SimWorld, data: &Data) -> Vec<Offer> {
             label,
             does: Does::Command(interact),
         });
-    } else if matches!(
-        world.trial(data, &interact),
+    } else if let Err(why) = world.trial(data, &interact)
         // A hook's refusal too: the verbs show the thing or the door dim, with the hook's reason.
-        Err(Rejection::ChooseVerb { .. } | Rejection::VerbRefused { .. } | Rejection::Hook { .. })
-    ) {
+        && matches!(
+            why,
+            Rejection::ChooseVerb { .. } | Rejection::VerbRefused { .. } | Rejection::Hook { .. }
+        )
+    {
+        // A trap's disarm is all there is: the engine asks rather than try it, so it is named.
+        let label = if only_disarms(&why) {
+            "Disarm..."
+        } else {
+            "Use..."
+        };
         offers.push(Offer {
-            label: "Use...".to_owned(),
+            label: label.to_owned(),
             does: Does::Choose,
         });
     }
@@ -222,11 +250,14 @@ pub fn act_on(aim: &crate::aim::Aim, objects: &omnis_sim::api::ObjectsView) -> O
             }
             match view.verbs.as_slice() {
                 [] => None,
-                [one] if one.refusal.is_none() => Some(Does::Command(Command::Act {
-                    object: object.clone(),
-                    verb: one.verb,
-                    option: one.option,
-                })),
+                // Never a disarm at a click: the verbs show its roll and its minutes first.
+                [one] if one.refusal.is_none() && one.verb != Verb::Disarm => {
+                    Some(Does::Command(Command::Act {
+                        object: object.clone(),
+                        verb: one.verb,
+                        option: one.option,
+                    }))
+                }
                 _ => Some(Does::Choose),
             }
         }

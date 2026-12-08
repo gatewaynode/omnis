@@ -1102,3 +1102,26 @@ because the row was already being marked.
 - A test added to kill a surviving mutant is run green by itself first. I added one with an
   assertion that was false on the unchanged code (the theme's title and interface colours are
   equal) and ran the mutant in the same command: the "kill" was the red baseline again.
+
+
+## 2026-12-08 — A button is tested from the screen the player starts on
+
+The owner tried traps (Try 1): "The disarm action is tried by default, no option for disarm
+appears." At a trap alone in reach the square's actions showed a plain "Use", which sent
+`Interact`, and the engine did the one thing in reach: the disarm, with its roll, its minutes
+and its risk. My client test opened the verbs screen directly and read "Disarm" there, and
+the sheet said "Open Actions: the snare offers Disarm", which I had never seen. The same try:
+"No 'detect traps' option is present": I had written "there is no examine the chest for
+traps" under "Things that may surprise you" instead of asking (the 2026-11-26 lesson, again).
+
+- A test of a button starts at the screen the player starts on (Actions, Interact, a click on
+  the thing) and follows the path to it. A screen opened by its id in a test proves the
+  screen, not that the player can reach it.
+- A sheet's "you will see" is a line I have read from a test of that same path, or it says
+  "unseen".
+- An interaction with a roll that can harm, or that spends more than a moment, is never what
+  Use or a click does by itself: it is asked for by name, in the engine (`apply::interact`)
+  as well as the client, so no client can imply it.
+- Before a try sheet goes out, each line under "may surprise you" is turned into a question
+  to the owner or deleted. The section is not a place to park a missing feature.
+

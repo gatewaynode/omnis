@@ -127,3 +127,33 @@ fn a_snare_s_disarm_is_offered_and_its_outcome_told() {
     let said = text::describe(&failed, &names, &data);
     assert_eq!(said.as_deref(), Some("Snare: Disarm failed"));
 }
+
+/// A disarm is asked for by name (owner, 2026-12-08): at a snare alone in reach the square
+/// offers "Disarm...", which opens the verbs with the roll and the minutes; neither Interact
+/// nor a click on the snare tries it.
+#[test]
+fn a_disarm_is_never_the_default_and_is_offered_by_name() {
+    use omnis_vector::aim::Aim;
+    use omnis_vector::screen::actions::{Does, act_on, available, default_action};
+    let data = hooked_data();
+    let world = stood(&data, "hooked:map:traps", 5, 0);
+    let offers: Vec<(String, Does)> = available(&world, &data)
+        .into_iter()
+        .map(|o| (o.label, o.does))
+        .collect();
+    assert_eq!(
+        offers,
+        [
+            ("Disarm...".to_owned(), Does::Choose),
+            ("Search here".to_owned(), Does::Command(Command::Search)),
+        ]
+    );
+    assert_eq!(default_action(&world, &data), Some(Does::Choose));
+    let views = common::views(&world, &data);
+    // The snare lies in the faced cell, west of the party's.
+    let aim = Aim::Object {
+        object: "snare_1".to_owned(),
+        at: (4, 0),
+    };
+    assert_eq!(act_on(&aim, &views.objects), Some(Does::Choose));
+}

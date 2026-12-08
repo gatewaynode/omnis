@@ -15,7 +15,7 @@ use crate::{INTERACT_MINUTES, PARTY};
 use crate::{beings, casting, combat, dev, effects, encounter, items, objects, rest, visibility};
 use alloc::vec::Vec;
 use omnis_core::{Direction, Facing, Position, Rotation, Vertical};
-use omnis_data::{Data, Join, MapData, RegionKind};
+use omnis_data::{Data, Join, MapData, RegionKind, Verb};
 
 /// Apply one command. A `Rejection` leaves the world unchanged; every `Ok` advances `turn`,
 /// appends the events to the log, and ends with what the party now sees.
@@ -520,7 +520,8 @@ fn turn(world: &mut World, rotation: Rotation) {
 /// Go into the service on the party's tile, or else open or close the door ahead.
 /// Use: a service on the party's tile, else the one door, standing group or object interaction
 /// in reach (in that order when there are several). None
-/// is "nothing here"; several are refused with the list, and the world is unchanged.
+/// is "nothing here"; several, or a trap's disarm alone, are refused with the list, and the
+/// world is unchanged.
 fn interact(world: &mut World, data: &Data, events: &mut Told) -> Result<(), Rejection> {
     if service::enter_here(world, data, events) {
         return Ok(());
@@ -541,13 +542,14 @@ fn interact(world: &mut World, data: &Data, events: &mut Told) -> Result<(), Rej
         }),
         [Choice::Door] => door(world, data, events)?,
         [Choice::Being { being }] => beings::approach(world, data, being, events)?,
+        // Never a disarm unasked: a slip springs the trap, so it is chosen by name.
         [
             Choice::Object {
                 object,
                 verb,
                 option,
             },
-        ] => objects::act(world, data, object, *verb, *option, events)?,
+        ] if *verb != Verb::Disarm => objects::act(world, data, object, *verb, *option, events)?,
         _ => return Err(Rejection::ChooseVerb { choices }),
     }
     Ok(())

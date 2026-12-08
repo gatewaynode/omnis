@@ -857,7 +857,7 @@ means the same thing after a reorder or a change to a list.
 |---|---|---|
 | `Step` | `Direction` | Move one tile relative to the facing, without turning. A stair up is taken only by a step onto it from its foot (moving the way the map's `stairs` list says it rises), a stair down only from its head (moving against it); a step from any other side lands on the stair as on a floor. The step's direction counts, not the facing, so backing or sidestepping onto a stair from its foot takes it. |
 | `Turn` | `Rotation` | Turn in place. |
-| `Interact` | | Use what is in reach: a site on the party's tile enters its service; else the choices are the door on the faced edge, every group standing in reach (as `Approach`) and every interaction the objects in reach (as `Act`) offer now, less a `once` already spent. One is done at once (as `Door`, `Approach` or `Act`), none is the message `NothingHere`, several are refused (`ChooseVerb`, listing them). |
+| `Interact` | | Use what is in reach: a site on the party's tile enters its service; else the choices are the door on the faced edge, every group standing in reach (as `Approach`) and every interaction the objects in reach (as `Act`) offer now, less a `once` already spent. One is done at once (as `Door`, `Approach` or `Act`), none is the message `NothingHere`, several are refused (`ChooseVerb`, listing them). A trap's `Disarm` is never done unasked: when it is the one choice it is refused the same way, listing it, and is tried by `Act`. |
 | `Door` | | Open or close the door on the faced edge (else `NoDoor`), for when `Interact` has more than one choice. A broken door is refused (`Broken`) and is not among `Interact`'s choices. Costs 1 minute. Exploring only. |
 | `Search` | | One Investigation roll on the `object` stream by the member best at it who can act (else `VerbRefused` with `NoneCanAct`) against each hidden object in the party's cell and the one it faces, as `Act` reaches them; each whose difficulty the roll meets is found. Takes `search_minutes` (10) whether or not anything is there. Exploring only. |
 | `Clear` | | Clear the rubble of the doorway on the faced edge that fell in when its door was broken (`DoorFrame` with `collapsed`): `DoorCleared`, then the rules value `rubble_clear_minutes` passes (60 in base, and when unwritten) and the doorway stands open for good. Refused `NothingToClear`. `Interact` never does it: an hour is asked for by name. Exploring only. |
@@ -1351,7 +1351,8 @@ Additive (§13), so `PROTOCOL` stays 2:
   nested in; left out when it stands alone). A nested thing is listed by `objects.get` once it
   and its parent are found, is never among the viewport's drawn objects, and is acted on by its
   own id. `Cast` takes a trap that lists the spell as its target on the road and makes it safe;
-  `targets` lists such traps for the spell. An object kind's data gains `trap`, a placement's
+  `targets` lists such traps for the spell. `Interact` never tries a `Disarm`: a trap alone in
+  reach is refused with `ChooseVerb` listing it. An object kind's data gains `trap`, a placement's
   `inside` and `tune`. `editor.place`'s schema for a map's hook no longer offers `Harm`: the
   loader refuses it outside a trap kind's hook and a bearer's. No event, rejection or command is
   added (94 events, 84 rejections, 19 commands); `SAVE_SCHEMA` stays 9.

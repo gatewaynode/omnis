@@ -10,7 +10,7 @@ use crate::ledger::enacted;
 use omnis_core::{CharacterId, Facing, Level, Position};
 use omnis_data::{DamageType, Data, Skill, Verb};
 use omnis_sim::event::{ActorRef, CheckKind};
-use omnis_sim::objects::{Refusal, state_of};
+use omnis_sim::objects::{Choice, Refusal, state_of};
 use omnis_sim::{Command, Event, Rejection, Settings, Told, World, objects_view};
 
 const TOOLS: &str = "base:item:thieves_tools";
@@ -174,6 +174,28 @@ fn a_snare_is_made_safe_slips_or_bites_the_one_who_tried() {
         safe > 0 && slipped > 0 && bitten > 0,
         "{safe} safe, {slipped} slipped, {bitten} bitten"
     );
+}
+
+/// Use at a trap alone in reach never tries its disarm unasked (owner, 2026-12-08): it may
+/// spring the trap, so the engine asks, listing the disarm, and nothing is rolled or spent.
+#[test]
+fn use_never_tries_a_disarm_unasked() {
+    let data = hooked();
+    let mut world = row(&data, 1, 5, true);
+    let before = world.clone();
+    let asked = enacted(&mut world, &data, Command::Interact);
+    let Err(Rejection::ChooseVerb { choices }) = asked else {
+        panic!("Use tried the disarm: {asked:?}");
+    };
+    assert_eq!(
+        choices,
+        [Choice::Object {
+            object: "snare_1".into(),
+            verb: Verb::Disarm,
+            option: 0,
+        }]
+    );
+    assert_eq!(world, before, "nothing rolled, no time spent");
 }
 
 /// Armed, the snare bites whoever leads when walked onto.

@@ -6,8 +6,12 @@ another thing. The author's reference is `docs/hooks.md`, section "Traps". Nothi
 your world: `packs/the_lower_kingdoms` has no harm hook and places no trap. The editor's side
 (placing, the palette, the hook builder) is parts B and C, with their own tries.
 
-**What you will see.** A "Disarm" button among a trap's actions (Actions, bottom right), dim
-with its reason when the tool is not carried; lines in the log for a disarm, a slip and a
+**What you will see.** At a trap alone in reach, Actions (bottom right) offers **"Disarm..."**
+(corrected after Try 1, 2026-12-08: it was a plain "Use" that tried the disarm at once). It
+opens "Within reach", where the trap's **Disarm** button stands with its roll and minutes, dim
+with its reason when the tool is not carried. Interact (R) and a click on the trap open the
+same screen; neither tries the disarm. Beside another thing (the chest) the entry is "Use..."
+and the Disarm button is among that screen's; lines in the log for a disarm, a slip and a
 sprung trap; hit points falling in the party panel. A nested trap draws nothing: its button
 sits under the thing it is in, as "Disarm: Lock needle".
 
@@ -15,7 +19,9 @@ sits under the thing it is in, as "Disarm: Lock needle".
 `just qa <map> --screenshot` (`.omnis/shots/traps.png`, `.omnis/shots/yard.png`): the row shows
 the three snares and the gun as slabs on the floor down the corridor, and no vent. Every step
 below is walked by commands in `omnis-sim/tests/traps.rs` (15 tests), and the buttons' labels
-and the dim reason are read through the real session in `omnis-vector/tests/traps.rs`. I did
+and the dim reason are read through the real session in `omnis-vector/tests/traps.rs`. At
+Try 1 that test read the "Within reach" screen only, never the Actions entry that leads to
+it, which is how the plain "Use" passed me; it now reads the entry, Interact and the click. I did
 **not** walk it in a live window: a window started from my shell never runs its frame loop
 (LESSONS 2026-10-22), and no game of yours was running to ask. So the cast screen's list of
 targets with a trap in it, and how the log lines sit, are unseen by me.
@@ -27,8 +33,8 @@ Hand. Hit points are low (Ilvara has 7): a careless walk down the row can end th
 
 Six cells, walked west. You start at the east end facing west, the first snare in front of you.
 
-1. **A snare in plain sight.** Open Actions: the snare offers **Disarm** (Sleight of Hand 12,
-   7 minutes). Try it until it ends one of three ways:
+1. **A snare in plain sight.** Open Actions and choose **Disarm...**: the snare's **Disarm**
+   shows Sleight of Hand DC 12, 7 min. Try it until it ends one of three ways:
    - the roll makes 12: *you will see* "The snare's jaws are pinned." and the button is gone;
    - it misses by 4 or less: "The pick slips.", time passes, nothing else;
    - it misses by 5 or more: "The snare snaps shut." and **the member who tried** (Pip, not
