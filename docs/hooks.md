@@ -24,6 +24,7 @@ form); a kind's hooks and a bearer's are edited in their files.
 
 ```ron
 (
+    // A trap kind's hook: only a trap may harm (see `Harm` below).
     id: "needle",            // [a-z0-9_]{1,32}, unique in its owner; a spent `once` is saved by it
     on: Use(Open),           // Use(verb) | Enter | Door
     phase: During,           // Before | During | After
@@ -97,6 +98,14 @@ hit points rolls death saves at once, and under permadeath the dead leave the pa
 can act the party has fallen and the game shows defeat. **A trap can end the game.** A trap with
 no `Message` before its `Harm` shows damage with no cause: say what happened first.
 
+**Only a trap may harm** (owner, 2026-12-07). `Harm` is allowed in the hooks of an object kind
+that is a trap (`trap: Some((...))` in its file) and in a hook a member bears. The loader refuses
+it in a placement's hook, a bare cell's hook and the hook of a kind that is no trap, so every harm
+in the world is a thing that can be found and, if its kind says how, made safe. A needle in a
+chest's lock is a trap kind placed with `inside: Some("<the chest's id>")`: nested, it draws
+nothing, hears the uses of the thing it is in (a nested thing's hooks are all `Use`), and is gone
+when that thing is broken or taken away.
+
 ## What a member bears
 
 A worn item, a condition and a feature (a race's, a background's, a class's from its level) carry
@@ -158,14 +167,16 @@ slot; a condition that is not defined.
 - `crates/omnis-sim/tests/packs/hooked/data/maps/row.ron`: a ward that refuses a step while a flag
   is set, a slide that carries the party on, a plate that sets a flag once, a barred gate, a lever
   that opens a door from afar and stands two posts up.
-- `crates/omnis-sim/tests/packs/hooked/data/maps/pit.ron`: traps of each kind of harm, ending in a
-  fall nobody survives.
+- `crates/omnis-sim/tests/packs/hooked/data/maps/pit.ron` and the trap kinds it places
+  (`data/objects/darts.ron` and its neighbours): traps of each kind of harm, ending in a fall
+  nobody survives, and a needle nested in a post.
 - `crates/omnis-sim/tests/packs/hooked/data/maps/shrine.ron` and the fixture's `data/items`,
   `data/conditions`, `data/races`, `data/backgrounds`, `data/classes`: a cursed blade, a gag, a
   ward that answers healing, a shrine that wards everyone, a fountain and a spring that mend,
   cords that bind whoever leads.
-- `crates/omnis-sim/tests/packs/objects/data/objects/plate.ron` and the yard's `chest_2`: a hidden
-  plate that can be found and wedged safe, and a needle in a lock.
+- `crates/omnis-sim/tests/packs/objects/data/objects/plate.ron`, `needle.ron` and the yard's
+  `chest_2` with `needle_1` nested in it: a hidden plate that can be found and wedged safe, and a
+  needle in a lock that can be found and eased out.
 
 ## Things you might not expect
 

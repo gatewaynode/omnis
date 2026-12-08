@@ -1,4 +1,5 @@
-// A row of six cells of traps (universal hooks, step 5.4). From the east: a post with a needle,
+// A row of six cells of traps (universal hooks, step 5.4; trap objects since traps as objects,
+// A3). From the east: a post with a needle nested in it,
 // darts for whoever leads, gas nobody withstands, a flash and a puff anyone ducks, and a fall
 // onto a den of rats that nobody survives. The dice have one face, so each trap's damage is fixed.
 (
@@ -8,26 +9,17 @@
     terrains: [(glyph: 'g', name: "grass", floor: "grass", ceiling: None, passable: true, visibility_depth: 6, step_minutes: 2)],
     layout: ["+-+-+-+-+-+-+", "|g g g g g g|", "+-+-+-+-+-+-+"],
     objects: [
-        (id: "trapped", kind: "hooked:object:post", x: 5, y: 0, pos: (3, 3), hooks: [
-            (id: "needle", on: Use(Pull), phase: During, then: [
-                Message("hooked:text:needle"),
-                Harm(dice: (count: 2, sides: 1, modifier: 0), kind: Poison, whom: Front, on_save: Half),
-            ]),
+        (id: "trapped", kind: "hooked:object:post", x: 5, y: 0, pos: (3, 3)),
+        (id: "sting", kind: "hooked:object:needle", x: 5, y: 0, inside: Some("trapped"), hooks: [
+            (id: "twang", on: Use(Pull), phase: After, then: [Message("hooked:text:twang")]),
         ]),
+        (id: "darts", kind: "hooked:object:darts", x: 4, y: 0),
+        (id: "gas", kind: "hooked:object:gas", x: 3, y: 0),
+        (id: "flash", kind: "hooked:object:flash", x: 2, y: 0),
+        (id: "puff", kind: "hooked:object:puff", x: 1, y: 0),
+        (id: "fall", kind: "hooked:object:fall", x: 0, y: 0),
     ],
     encounters: [
         (id: "den", level: 0, x: 0, y: 0, stacks: [("test:monster:giant_rat", 2)], disposition: Hostile, once: true),
-    ],
-    hooks: [
-        (x: 4, y: 0, hook: (id: "darts", on: Enter, phase: After, then: [
-            Message("hooked:text:darts"), Harm(dice: (count: 4, sides: 1, modifier: 0), kind: Piercing, whom: Front, on_save: Half)])),
-        (x: 3, y: 0, hook: (id: "gas", on: Enter, phase: After, then: [
-            Message("hooked:text:gas"), Harm(dice: (count: 6, sides: 1, modifier: 0), kind: Poison, save: Some((Constitution, 30)), whom: Everyone, on_save: Half)])),
-        (x: 2, y: 0, hook: (id: "flash", on: Enter, phase: After, then: [
-            Message("hooked:text:flash"), Harm(dice: (count: 6, sides: 1, modifier: 0), kind: Fire, save: Some((Dexterity, 1)), whom: Everyone, on_save: Half)])),
-        (x: 1, y: 0, hook: (id: "puff", on: Enter, phase: After, then: [
-            Message("hooked:text:puff"), Harm(dice: (count: 6, sides: 1, modifier: 0), kind: Cold, save: Some((Dexterity, 1)), whom: Everyone, on_save: Nothing)])),
-        (x: 0, y: 0, hook: (id: "fall", on: Enter, phase: After, then: [
-            Message("hooked:text:fall"), Harm(dice: (count: 200, sides: 1, modifier: 0), kind: Bludgeoning, whom: Everyone, on_save: Half)])),
     ],
 )

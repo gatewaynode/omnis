@@ -24,7 +24,7 @@ use core::fmt;
 use omnis_core::{Facing, ItemId, Level, MapId};
 use omnis_data::footprint::Footprint;
 use omnis_data::placement::{ResolvedPlacement, in_state};
-use omnis_data::{Data, Look, ObjectKind, School, Verb};
+use omnis_data::{Data, Look, MapData, ObjectKind, School, Verb};
 use serde::{Deserialize, Serialize};
 
 #[allow(clippy::trivially_copy_pass_by_ref)]
@@ -222,6 +222,24 @@ pub fn standing<'a>(
 #[must_use]
 pub fn removed(world: &World, map: MapId, p: &ResolvedPlacement) -> bool {
     saved(world, map, &p.id).is_some_and(|s| s.removed)
+}
+
+/// Whether the thing `p` is nested in has been taken away or lies broken: what was in it went
+/// with it.
+#[must_use]
+pub fn orphaned(world: &World, map: MapId, p: &ResolvedPlacement) -> bool {
+    let parent = p.inside.as_deref().and_then(|id| saved(world, map, id));
+    parent.is_some_and(|s| s.removed || s.broken)
+}
+
+/// Whether a thing can be got at where it is nested: the thing it is in stands whole and is
+/// in the party's sight. A thing nested in nothing always can.
+pub(crate) fn at_hand(world: &World, def: &MapData, map: MapId, p: &ResolvedPlacement) -> bool {
+    let Some(parent) = p.inside.as_deref() else {
+        return true;
+    };
+    let found = def.objects.iter().find(|q| q.id == parent);
+    !orphaned(world, map, p) && found.is_some_and(|q| found_in(&world.known, map, q))
 }
 
 /// Whether an object's footprint, in its state now, stands in the path of a step from `(x, y)`

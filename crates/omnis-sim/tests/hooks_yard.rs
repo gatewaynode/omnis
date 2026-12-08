@@ -1,6 +1,6 @@
 //! The yard's hooked things (universal hooks, step 5.7): a hidden dart plate at (1, 4), a hook of
-//! its kind, on the only way to a second chest at (0, 4) whose lock holds a needle, a hook of
-//! its placement. What the owner tries with `just qa`.
+//! its kind, on the only way to a second chest at (0, 4) whose lock holds a needle, a trap
+//! nested in it. What the owner tries with `just qa`.
 
 use crate::hooks::FORWARD;
 use crate::hooks_harm::{damage, saves};
@@ -140,7 +140,7 @@ fn opened(told: &Told, chest: &str) -> bool {
 }
 
 /// The second chest's needle springs as the lid comes up, not when the lid holds, and once
-/// only; the first chest, of the same kind, has none: the hook is the placement's.
+/// only; the first chest, of the same kind, has none: the needle is nested in the second.
 #[test]
 fn the_second_chest_s_needle_springs_once_as_the_lid_comes_up() {
     let data = objects();
@@ -157,7 +157,7 @@ fn the_second_chest_s_needle_springs_once_as_the_lid_comes_up() {
         }
         up += 1;
         assert_eq!(fired(&told), ["needle"], "seed {seed}");
-        assert!(says(&told, "chest_2", "objects:text:chest.needle"));
+        assert!(says(&told, "needle_1", "objects:text:chest.needle"));
         let throws = saves(&told);
         assert_eq!(throws.len(), 1);
         let (who, ability, dc, pass) = throws[0];

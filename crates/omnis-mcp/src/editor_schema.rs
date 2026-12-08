@@ -235,27 +235,8 @@ fn hook_effect() -> Value {
         json!({"count": {"type": "integer", "minimum": 1, "maximum": u16::MAX}, "sides": {"type": "integer", "minimum": 1, "maximum": u16::MAX}, "modifier": {"type": "integer"}}),
         &["count", "sides", "modifier"],
     );
-    let kinds = one_of(&[
-        "Acid",
-        "Bludgeoning",
-        "Cold",
-        "Fire",
-        "Force",
-        "Lightning",
-        "Necrotic",
-        "Piercing",
-        "Poison",
-        "Psychic",
-        "Radiant",
-        "Slashing",
-        "Thunder",
-    ]);
-    let harm = obj(
-        json!({"dice": dice.clone(), "kind": kinds,
-            "save": {"type": ["array", "null"], "minItems": 2, "maxItems": 2, "description": "[ability, dc]: the saving throw each member hit makes, an ability by name and a difficulty 1 to 30; null, and none is made"},
-            "whom": one_of(&["Everyone", "Front"]), "on_save": one_of(&["Half", "Nothing"])}),
-        &["dice", "kind", "whom", "on_save"],
-    );
+    // No `Harm`: only a trap kind's own hook may harm (traps as objects), and a kind is
+    // written in its file. A map places the trap.
     // A map's hook reaches everyone or whoever leads; `Bearer` is for a hook a member bears,
     // which is written in an item's, a condition's or a feature's file, not placed here.
     let heal = obj(
@@ -276,7 +257,6 @@ fn hook_effect() -> Value {
         variant("Refuse", id()),
         variant("Rewrite", variant("Enter", cell)),
         variant("Raise", raise),
-        variant("Harm", harm),
         variant("Heal", heal),
         variant("Condition", condition),
     ]})
@@ -440,7 +420,7 @@ mod tests {
             json!({"Site": {"x": 1, "y": 1, "service": "base:service:inn"}}),
             json!({"RestEvent": {"terrain": "street", "rest": "Any", "chance": 0, "text": "test:text:rest.town.street"}}),
             json!({"Object": {"id": "chest.1", "kind": "objects:object:chest", "x": 4, "y": 2, "pos": [0, -3], "facing": "South", "contents": [["base:item:mace", 1]],
-                "hooks": [{"id": "spring", "on": {"Use": "Open"}, "phase": "During", "when_state": "closed", "then": [{"Message": "test:text:trap"}, {"Harm": {"dice": {"count": 2, "sides": 6, "modifier": 0}, "kind": "Piercing", "save": ["Dexterity", 13], "whom": "Everyone", "on_save": "Half"}}], "once": true}]}}),
+                "hooks": [{"id": "spring", "on": {"Use": "Open"}, "phase": "During", "when_state": "closed", "then": [{"Message": "test:text:trap"}, {"Condition": {"id": "test:condition:snared", "set": true, "whom": "Front"}}], "once": true}]}}),
             json!({"Ground": {"x": 4, "y": 2, "items": [["base:item:mace", 1]]}}),
             json!({"Lore": {"id": "scratch", "x": 4, "y": 2, "text": "test:text:lore.scratch", "dc": 10}}),
             json!({"Hook": {"x": 4, "y": 2, "hook": {"id": "ward", "on": "Enter", "phase": "Before", "requires": [{"Flag": {"name": "test:flag:armed", "min": 1}}], "then": [{"Refuse": "test:text:warded"}]}}}),

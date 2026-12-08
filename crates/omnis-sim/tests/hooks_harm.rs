@@ -101,7 +101,7 @@ fn darts_hit_whoever_leads_and_the_loss_is_a_deed() {
     let fired = told
         .events
         .iter()
-        .position(|e| matches!(e, Event::HookFired { object: None, hook, .. } if hook == "darts"));
+        .position(|e| matches!(e, Event::HookFired { object: Some(object), hook, .. } if object == "darts" && hook == "darts"));
     let hit = told
         .events
         .iter()
@@ -264,7 +264,7 @@ fn a_thing_s_hook_harms_as_the_thing_is_worked() {
     let none = DamageAdjust::None;
     assert_eq!(damage(&told), [(first, DamageType::Poison, 2, 2, none)]);
     assert_eq!(hurt(&told), [(first, 2, 18)]);
-    let said = |e: &Event| matches!(e, Event::ObjectMessage { object, key } if object == "trapped" && key == "hooked:text:needle");
+    let said = |e: &Event| matches!(e, Event::ObjectMessage { object, key } if object == "sting" && key == "hooked:text:needle");
     assert!(told.events.iter().any(said));
 }
 

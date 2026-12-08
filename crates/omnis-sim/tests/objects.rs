@@ -27,6 +27,7 @@ fn the_fixture_s_kinds_load_with_their_states_and_flags() {
             "objects:object:fountain",
             "objects:object:gate",
             "objects:object:lever",
+            "objects:object:needle",
             "objects:object:plaque",
             "objects:object:plate",
             "objects:object:rune",
@@ -88,7 +89,7 @@ fn ids_at(data: &Data, level: i8, x: u16, y: u16) -> Vec<String> {
 fn the_yard_places_every_object_in_the_cells_its_footprint_reaches() {
     let data = objects();
     let yard = &data.maps[&data.registry.maps.get("objects:map:yard").unwrap()];
-    assert_eq!(yard.objects.len(), 13);
+    assert_eq!(yard.objects.len(), 14);
     assert_eq!(ids_at(&data, 0, 1, 1), ["crate_1"]);
     assert_eq!(ids_at(&data, 0, 3, 2), ["gate_1"]);
     assert_eq!(
@@ -519,8 +520,12 @@ fn a_map_s_objects_and_groups_read_as_placed_with_no_world() {
     let (objects, piles) = placed_on_level(&data, map, Level::GROUND);
     assert_eq!(
         objects.len(),
-        12,
-        "twelve on the ground, the loft's crate apart"
+        13,
+        "thirteen on the ground, the loft's crate apart"
+    );
+    assert!(
+        objects.iter().any(|o| o.object == "needle_1"),
+        "nested, shown to an author"
     );
     assert!(
         objects.iter().any(|o| o.object == "lever_1"),
@@ -538,11 +543,15 @@ fn a_map_s_objects_and_groups_read_as_placed_with_no_world() {
     assert_eq!((piles[0].x, piles[0].y), (2, 2));
     let world = in_yard(&data, 0, 1, 2, Facing::East);
     let (seen, seen_piles) = objects_on_level(&world, &data, yard, Level::GROUND);
-    assert_eq!(seen.len(), 9, "the three hidden ones unfound");
+    assert_eq!(
+        seen.len(),
+        9,
+        "the three hidden ones unfound, the nested one never drawn"
+    );
     assert!(
         objects
             .iter()
-            .filter(|o| !["lever_1", "rune_1", "plate_1"].contains(&o.object.as_str()))
+            .filter(|o| !["lever_1", "rune_1", "plate_1", "needle_1"].contains(&o.object.as_str()))
             .eq(seen.iter())
     );
     assert_eq!(piles, seen_piles);

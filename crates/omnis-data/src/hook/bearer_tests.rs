@@ -177,6 +177,7 @@ fn healing_and_conditions_are_every_owner_s_but_only_a_bearer_s_hook_aims_at_its
         "hook 'p' heals with no dice",
         "hook 'p' aims at its bearer, and only an item's, a condition's or a feature's has one",
         "hook 'p' aims at its bearer, and only an item's, a condition's or a feature's has one",
+        "hook 'p' harms, which only a trap's own hook may: make it a trap object",
         "hook 'p' aims at its bearer, and only an item's, a condition's or a feature's has one",
     ];
     assert_eq!(plate.problems(Owner::Cell), expected);

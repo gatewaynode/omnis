@@ -222,12 +222,14 @@ pub(crate) fn forget(world: &mut World, data: &Data, events: &mut Told) {
     }
 }
 
-/// Whether a placement is hidden and not yet found nor taken away.
+/// Whether a placement is hidden and not yet found nor taken away, itself or with the thing it
+/// is nested in.
 fn unfound(world: &World, p: &ResolvedPlacement) -> bool {
     let map = world.position.map;
     p.hidden.is_some()
         && !world.known.has_noticed(map, &p.id)
         && !saved(world, map, &p.id).is_some_and(|s| s.removed)
+        && !super::orphaned(world, map, p)
 }
 
 /// Cells from the party to a placement's own cell, as a king moves.

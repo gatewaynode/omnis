@@ -3,6 +3,7 @@
     schema: 1, id: "badh:object:trap", name: "badh:text:thing",
     look: (shape: Slab, width: 4, depth: 4, height: 1),
     initial_state: "armed", states: {"armed": (), "safe": ()},
+    trap: Some((safe: "safe")),
     hooks: [
         (id: "Bad-Id", on: Enter, phase: After, then: [Message("badh:text:no")]),
         (id: "twice", on: Enter, phase: After, then: [Message("badh:text:no")]),

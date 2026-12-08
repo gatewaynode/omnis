@@ -257,8 +257,8 @@ pub fn field(kind: &FormKind, list: Option<&str>, label: &str) -> Option<&'stati
         }
         (FormKind::Hook, None, "then") => {
             "What it does, in order, as a list in the pack's text form, like \
-             [Message(\"pack:text:key\")]. One to eight things; a trap says what it is \
-             before its Harm."
+             [Message(\"pack:text:key\")]. One to eight things. It may not Harm: only a trap \
+             object does, so place a trap."
         }
         // A level.
         (FormKind::LevelAdd, None, "level") => {

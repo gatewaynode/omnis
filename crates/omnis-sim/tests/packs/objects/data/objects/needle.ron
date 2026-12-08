@@ -1,0 +1,21 @@
+// A poisoned needle made to sit in a lock (traps as objects, A3). Nested in a chest, it springs
+// once as the lid comes up; found, it is eased out by a sleight of hand with thieves' tools.
+(
+    schema: 1,
+    id: "objects:object:needle",
+    name: "objects:text:needle.name",
+    look: (shape: Slab, width: 1, depth: 1, height: 1),
+    initial_state: "armed",
+    states: { "armed": (), "safe": () },
+    trap: Some((
+        find: Some(14),
+        safe: "safe",
+        disarm: Some((skill: SleightOfHand, dc: 13, tool: Some("base:item:thieves_tools"), minutes: Some(5),
+            done: Some("objects:text:needle.out"), failure: Some("objects:text:needle.slipped"))),
+    )),
+    hooks: [
+        ( id: "needle", on: Use(Open), phase: During, once: true,
+          then: [ Message("objects:text:chest.needle"),
+                  Harm(dice: (count: 1, sides: 4, modifier: 0), kind: Poison, save: Some((Constitution, 11)), whom: Front, on_save: Half) ] ),
+    ],
+)

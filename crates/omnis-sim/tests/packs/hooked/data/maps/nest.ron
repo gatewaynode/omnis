@@ -1,0 +1,14 @@
+// Three cells for what is nested (traps as objects, A3). In the middle a cache that must be
+// found, with a needle in plain sight nested in it: the needle is out of reach until the cache
+// is found, and gone with it.
+(
+    schema: 1, id: "hooked:map:nest", name: "hooked:text:nest", kind: Outdoor, tileset: "test:tileset:outdoor",
+    width: 3, height: 1, start: (2, 0, West),
+    wall: (front: "hedge", left: "hedge.left", right: "hedge.right"), door: "gate", door_open: Some("gate.open"),
+    terrains: [(glyph: 'g', name: "grass", floor: "grass", ceiling: None, passable: true, visibility_depth: 6, step_minutes: 2)],
+    layout: ["+-+-+-+", "|g g g|", "+-+-+-+"],
+    objects: [
+        (id: "cache", kind: "hooked:object:chest", x: 1, y: 0, hidden: Some(1)),
+        (id: "thorn", kind: "hooked:object:needle", x: 1, y: 0, inside: Some("cache")),
+    ],
+)

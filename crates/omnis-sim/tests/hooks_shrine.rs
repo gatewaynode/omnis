@@ -320,7 +320,7 @@ fn the_shrine_s_row_is_walked_from_the_chest_to_the_rats() {
     let events = apply(&mut world, &data, FORWARD).expect("onto the darts");
     assert_eq!(
         (fired(&events), hp(&world)),
-        (vec!["darts".to_string()], vec![7, 10])
+        (vec!["darts/darts".to_string()], vec![7, 10])
     );
     let events = apply(&mut world, &data, act("fountain", Verb::Drink)).expect("in reach ahead");
     assert_eq!(fired(&events), ["fountain/mends", "0:ward"]);

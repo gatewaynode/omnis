@@ -3,8 +3,8 @@
 (
     schema: 1,
     id: "hooked",
-    version: "0.1.17",
-    hash: 2729765211112829874,
+    version: "0.1.19",
+    hash: 8967331068755551201,
     name: "Omnis hook fixtures",
     license: "MIT OR Apache-2.0",
     attribution: [],

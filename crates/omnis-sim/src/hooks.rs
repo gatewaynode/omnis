@@ -152,8 +152,9 @@ fn across(edge: &Edge) -> Option<(u16, u16)> {
     Some((x, y))
 }
 
-/// The hooks that listen on exactly `topic`, in call order: a thing's own on the thing, its
-/// kind's on the kind (as the thing the hearing began at bears it), on a cell the cell's own
+/// The hooks that listen on exactly `topic`, in call order: a thing's own on the thing, then
+/// those of what is nested in it, their own and their kinds' (a use of a thing is heard by
+/// what is in it); its kind's on the kind (as the thing the hearing began at bears it), on a cell the cell's own
 /// and then those of each thing standing in it, and on a member what they bear (`member.rs`).
 /// A door is heard in the cells on both its sides.
 #[must_use]
@@ -169,13 +170,9 @@ pub fn listening(world: &World, data: &Data, topic: &Topic, source: &Source) -> 
     match topic {
         Topic::Thing(thing) => {
             if let Some((row, placement)) = placed(thing) {
-                list(
-                    &mut heard,
-                    thing.map,
-                    HookOwner::Thing(row),
-                    &placement.hooks,
-                    used,
-                );
+                let own = HookOwner::Thing(row);
+                list(&mut heard, thing.map, own, &placement.hooks, used);
+                nested(&mut heard, data, thing, placement, used);
             }
         }
         Topic::Kind(kind) => {
@@ -197,6 +194,29 @@ pub fn listening(world: &World, data: &Data, topic: &Topic, source: &Source) -> 
         Topic::Region(_) | Topic::Battle | Topic::Map(_) => {}
     }
     heard
+}
+
+/// Add the hooks, their own and their kinds', of the things nested in `parent` that `keep`
+/// accepts.
+fn nested(
+    heard: &mut Vec<Subscriber>,
+    data: &Data,
+    thing: &Thing,
+    parent: &ResolvedPlacement,
+    keep: impl Fn(&Hook) -> bool + Copy,
+) {
+    let Some(map) = data.maps.get(&thing.map) else {
+        return;
+    };
+    let within = map
+        .objects_at(parent.level, parent.x, parent.y)
+        .filter(|(_, p)| p.inside.as_deref() == Some(parent.id.as_str()));
+    for (row, child) in within {
+        list(heard, thing.map, HookOwner::Thing(row), &child.hooks, keep);
+        if let Some(kind) = data.objects.get(&child.kind) {
+            list(heard, thing.map, HookOwner::Kind(row), &kind.hooks, keep);
+        }
+    }
 }
 
 /// Add the hooks of `owner` that `keep` accepts.
@@ -325,7 +345,13 @@ fn placed(
             Act::Use {
                 thing, verb: tried, ..
             },
-        ) => verb == *tried && bearer.is_some_and(|p| thing.map == at.map && thing.id == p.id),
+        ) => {
+            // A use of its own thing, or of the thing it is nested in.
+            let its = |p: &ResolvedPlacement| {
+                thing.id == p.id || p.inside.as_deref() == Some(thing.id.as_str())
+            };
+            verb == *tried && thing.map == at.map && bearer.is_some_and(its)
+        }
         (HookOn::Enter, Act::Enter { map, level, x, y }) => *map == at.map && here(*level, *x, *y),
         (HookOn::Door, Act::Door { edge, .. }) => {
             edge.map == at.map

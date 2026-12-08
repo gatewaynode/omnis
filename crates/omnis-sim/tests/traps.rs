@@ -18,6 +18,11 @@ const TOOLS: &str = "base:item:thieves_tools";
 /// A party of three in the trapped row at `x`, facing west, each with 50 hit points; the
 /// second is the one deft hand, so whoever tries is not whoever leads.
 fn row(data: &Data, seed: u64, x: u16, tools: bool) -> World {
+    on(data, seed, "hooked:map:traps", (x, 0), tools)
+}
+
+/// The same party on `map` at `(x, y)`, facing west.
+fn on(data: &Data, seed: u64, map: &str, (x, y): (u16, u16), tools: bool) -> World {
     let mut world = World::new(data, seed, Settings::default()).expect("entry map");
     crate::common::party_of(&mut world, data, 3);
     for (slot, member) in world.party.members.iter_mut().enumerate() {
@@ -35,10 +40,10 @@ fn row(data: &Data, seed: u64, x: u16, tools: bool) -> World {
         world.party.inventory.push((id, 1));
     }
     world.position = Position {
-        map: data.registry.maps.get("hooked:map:traps").expect("the row"),
+        map: data.registry.maps.get(map).expect(map),
         level: Level(0),
         x,
-        y: 0,
+        y,
         facing: Facing::West,
     };
     world
@@ -319,4 +324,216 @@ fn a_trap_with_no_disarm_offers_none_and_hides_as_its_kind_or_its_placement_says
     // Three of poison from each vent to all three; the second member's kind resists poison.
     assert_eq!(damage(&told).len(), 6);
     assert_eq!(hp(&world), [44, 48, 44]);
+}
+
+// Nesting (A3): a trap nested in a thing of its cell.
+
+const YARD: &str = "objects:map:yard";
+
+fn open(object: &str) -> Command {
+    Command::Act {
+        object: object.into(),
+        verb: Verb::Open,
+        option: 0,
+    }
+}
+
+fn no_such(object: &str) -> Option<Rejection> {
+    Some(Rejection::NoSuchObject {
+        object: object.into(),
+    })
+}
+
+/// What the view lists in reach: each thing with the thing it is nested in.
+fn listed(world: &World, data: &Data) -> Vec<(String, Option<String>)> {
+    let view = objects_view(world, data);
+    let pair = |o: &omnis_sim::objects_view::ObjectView| (o.object.clone(), o.inside.clone());
+    view.objects.iter().map(pair).collect()
+}
+
+/// Whether anything draws `id`: the viewport, or the whole level's listing.
+fn drawn(world: &World, data: &Data, id: &str) -> bool {
+    let seen = omnis_sim::query::viewport(world, data).expect("a view");
+    let (all, _) = omnis_sim::objects_view::on_level(world, data, world.position.map, Level(0));
+    seen.objects.iter().chain(&all).any(|o| o.object == id)
+}
+
+/// The yard's second chest holds a needle nested in its lock. Unfound, it is not there to a
+/// hand; found, it is listed as the chest's, drawn nowhere, and eased out with tools: the lid
+/// then comes up with nothing sprung.
+#[test]
+fn a_needle_nested_in_a_chest_is_found_and_eased_out_from_the_chest() {
+    let data = crate::objects::objects();
+    let mut clean = 0;
+    for seed in 1..=30 {
+        let mut world = on(&data, seed, YARD, (1, 4), true);
+        let here = world.position.map;
+        let chest = ("chest_2".to_owned(), None);
+        let needle = ("needle_1".to_owned(), Some("chest_2".to_owned()));
+        assert!(listed(&world, &data).contains(&chest));
+        assert!(!listed(&world, &data).contains(&needle));
+        let unfound = enacted(&mut world.clone(), &data, disarm("needle_1"));
+        assert_eq!(unfound.err(), no_such("needle_1"));
+        world.known.notice(here, "needle_1");
+        assert!(listed(&world, &data).contains(&needle), "seed {seed}");
+        assert!(!drawn(&world, &data, "needle_1"), "nothing nested is drawn");
+        assert!(drawn(&world, &data, "chest_2"));
+        assert_eq!(
+            offered(&world, &data, "needle_1"),
+            [(Verb::Disarm, vec![13], 5, None)]
+        );
+        let mut sprung = false;
+        for _ in 0..80 {
+            let told = enacted(&mut world, &data, disarm("needle_1")).expect("a try");
+            sprung |= !fired(&told).is_empty();
+            if says(&told, "needle_1", "objects:text:needle.out") {
+                break;
+            }
+        }
+        assert_eq!(state(&world, &data, "needle_1"), "safe", "seed {seed}");
+        assert_eq!(offered(&world, &data, "needle_1"), []);
+        clean += u32::from(!sprung);
+        let before = hp(&world);
+        let mut up = false;
+        for _ in 0..80 {
+            let told = enacted(&mut world, &data, open("chest_2")).expect("a try");
+            assert_eq!(fired(&told), [] as [&str; 0], "seed {seed}");
+            if says(&told, "chest_2", "objects:text:chest.opened") {
+                up = true;
+                break;
+            }
+        }
+        assert!(up, "seed {seed}: the lid never came up");
+        assert_eq!(hp(&world), before, "a needle eased out pricks nobody");
+    }
+    assert!(clean > 0, "no seed eased the needle out before it sprang");
+}
+
+/// The needle waits for the lid, and a disarm short by five springs it all the same: on the
+/// one who tried, once, so the lid then comes up with nothing left to spring.
+#[test]
+fn a_nested_needle_sprung_by_a_slip_pricks_the_one_who_tried() {
+    let data = crate::objects::objects();
+    let mut pricked = 0;
+    for seed in 1..=60 {
+        let mut world = on(&data, seed, YARD, (1, 4), true);
+        let here = world.position.map;
+        let deft = world.party.members[1].id;
+        world.known.notice(here, "needle_1");
+        let told = enacted(&mut world, &data, disarm("needle_1")).expect("a try");
+        let (who, total, dc, _) = tried(&told).expect("a roll");
+        assert_eq!((who, dc), (deft, 13));
+        if total > 13 - 5 {
+            assert_eq!(fired(&told), [] as [&str; 0], "seed {seed}");
+            continue;
+        }
+        pricked += 1;
+        assert_eq!(fired(&told), ["needle"], "seed {seed}");
+        assert!(says(&told, "needle_1", "objects:text:chest.needle"));
+        let hits = damage(&told);
+        assert_eq!(hits.len(), 1);
+        assert_eq!((hits[0].0, hits[0].1), (deft, DamageType::Poison));
+        let mut up = false;
+        for _ in 0..80 {
+            let told = enacted(&mut world, &data, open("chest_2")).expect("a try");
+            assert_eq!(fired(&told), [] as [&str; 0], "the needle is spent");
+            if says(&told, "chest_2", "objects:text:chest.opened") {
+                up = true;
+                break;
+            }
+        }
+        assert!(up, "seed {seed}: the lid never came up");
+    }
+    assert!(pricked > 0, "no seed slipped by five");
+}
+
+/// A chest smashed or taken away takes its needle with it: a found one is no longer in reach,
+/// and one not yet found is never turned up by a search.
+#[test]
+fn a_chest_broken_or_taken_takes_its_needle_with_it() {
+    let data = crate::objects::objects();
+    for broken in [true, false] {
+        let mut world = on(&data, 4, YARD, (1, 4), true);
+        let here = world.position.map;
+        let state = world.maps.entry(here).or_default();
+        let chest = state.objects.entry("chest_2".into()).or_default();
+        (chest.broken, chest.removed) = (broken, !broken);
+        for _ in 0..30 {
+            enacted(&mut world, &data, Command::Search).expect("a search");
+        }
+        assert!(
+            !world.known.has_noticed(here, "needle_1"),
+            "found a needle in no chest"
+        );
+        world.known.notice(here, "needle_1");
+        assert!(listed(&world, &data).iter().all(|(id, _)| id != "needle_1"));
+        let tried = enacted(&mut world, &data, disarm("needle_1"));
+        assert_eq!(tried.err(), no_such("needle_1"));
+    }
+    // The chest whole, the same searches turn the needle up.
+    let mut world = on(&data, 4, YARD, (1, 4), true);
+    let here = world.position.map;
+    for _ in 0..30 {
+        enacted(&mut world, &data, Command::Search).expect("a search");
+    }
+    assert!(world.known.has_noticed(here, "needle_1"));
+}
+
+/// What is nested in a thing not yet found is out of reach with it, though it is in plain
+/// sight itself; the thing found, both are listed.
+#[test]
+fn what_is_nested_in_a_hidden_thing_waits_for_it_to_be_found() {
+    let data = hooked();
+    let mut world = on(&data, 2, "hooked:map:nest", (2, 0), false);
+    let here = world.position.map;
+    assert_eq!(listed(&world, &data), []);
+    let tried = enacted(&mut world.clone(), &data, disarm("thorn"));
+    assert_eq!(tried.err(), no_such("thorn"));
+    world.known.notice(here, "cache");
+    assert_eq!(
+        listed(&world, &data),
+        [
+            ("cache".to_owned(), None),
+            ("thorn".to_owned(), Some("cache".to_owned()))
+        ]
+    );
+    assert_eq!(
+        offered(&world, &data, "thorn"),
+        [(Verb::Disarm, vec![12], 1, None)]
+    );
+}
+
+/// The pit's post holds a needle in plain sight: a pull pricks whoever leads each time, and
+/// eased out from the post it pricks nobody.
+#[test]
+fn a_needle_in_a_post_pricks_at_each_pull_until_it_is_eased_out() {
+    let data = hooked();
+    let pull = |object: &str| Command::Act {
+        object: object.into(),
+        verb: Verb::Pull,
+        option: 0,
+    };
+    let mut world = on(&data, 3, "hooked:map:pit", (5, 0), false);
+    let first = world.party.members[0].id;
+    let told = enacted(&mut world.clone(), &data, pull("trapped")).expect("a pull");
+    // Its kind's hook as the post comes down, then its own once it is down.
+    assert_eq!(fired(&told), ["needle", "twang"]);
+    assert!(says(&told, "sting", "hooked:text:needle"));
+    assert!(says(&told, "sting", "hooked:text:twang"));
+    assert_eq!(damage(&told)[0].0, first);
+    // The needle itself is not pulled: it offers its disarm and nothing else.
+    assert_eq!(
+        offered(&world, &data, "sting"),
+        [(Verb::Disarm, vec![12], 1, None)]
+    );
+    for _ in 0..80 {
+        let told = enacted(&mut world, &data, disarm("sting")).expect("a try");
+        if says(&told, "sting", "hooked:text:needle.out") {
+            break;
+        }
+    }
+    assert_eq!(state(&world, &data, "sting"), "safe");
+    let before = hp(&world);
+    let told = enacted(&mut world, &data, pull("trapped")).expect("a pull");
+    assert_eq!((fired(&told), hp(&world)), (vec![], before));
 }

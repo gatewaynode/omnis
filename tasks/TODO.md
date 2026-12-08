@@ -1622,7 +1622,17 @@ the documentation alone.
                 Fixture `hooked:map:traps` (snare, gun, vents; pack 0.1.17), the yard's plate a
                 trap (objects 0.1.18). `tests/traps.rs` (7), 18 mutants killed. A use takes 1
                 minute unless the trap says.
-          - [ ] A3 Nesting: the parent's uses heard, the view, removal.
+          - [x] A3 Nesting and the harm rule. A thing placed `inside` another hears its
+                parent's uses (`hooks.rs::nested`, `placed`), is listed with `ObjectView.inside`,
+                is never drawn, waits for its parent to be found and goes with a parent broken or
+                taken (`objects::at_hand`, `orphaned`). The loader refuses `Harm` outside a trap
+                kind's hook and a bearer's, and a nested thing whose hook hears its cell (added:
+                it would fail silently). Fixtures: the yard's and the pit's needles are nested
+                trap kinds, the pit's five cell traps and the shrine's darts trap objects, map
+                `hooked:map:nest` (hooked 0.1.19, objects 0.1.19, bad-traps 0.1.3, 24 messages).
+                A map's hook schema no longer offers `Harm`. `tests/traps.rs` (12). 23 mutants
+                killed; one survivor is equivalent (the listing's filter, which `placed` judges
+                again). Gate 1814. The editor's preview still lists a nested thing (B1 decides).
           - [ ] A4 Spells that disarm, and Mage Hand.
           - [ ] A5 Base prefabs, client, MCP schema, documents, `tasks/acceptance/traps.md`.
           - [ ] Try 1 (the owner).

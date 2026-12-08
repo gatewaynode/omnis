@@ -169,8 +169,8 @@ pub(crate) fn in_reach<'d>(
 }
 
 /// The placements the party can reach: on its level, their footprints in the party's cell or in
-/// the one it faces across an open edge, not hidden and not taken away. One spanning both cells
-/// is reached once.
+/// the one it faces across an open edge, not hidden and not taken away, and what is nested in
+/// one of them when that one is (`at_hand`). One spanning both cells is reached once.
 pub(crate) fn reachable<'w, 'd>(
     world: &'w World,
     data: &'d Data,
@@ -188,6 +188,7 @@ pub(crate) fn reachable<'w, 'd>(
         })
         .map(|(_, p)| p)
         .filter(move |p| !removed_in(state, p) && found_in(&world.known, pos.map, p))
+        .filter(move |p| map.is_some_and(|m| super::at_hand(world, m, pos.map, p)))
         .filter(move |p| seen.insert(p.id.as_str()))
 }
 

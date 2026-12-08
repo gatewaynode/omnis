@@ -1,0 +1,9 @@
+// Darts in plain sight that nobody can disarm (traps as objects, A3): four at whoever leads.
+(
+    schema: 1, id: "hooked:object:darts", name: "hooked:text:darts.name",
+    look: (shape: Slab, width: 2, depth: 2, height: 1),
+    initial_state: "armed", states: {"armed": (), "safe": ()},
+    trap: Some((safe: "safe")),
+    hooks: [(id: "darts", on: Enter, phase: After, then: [
+        Message("hooked:text:darts"), Harm(dice: (count: 4, sides: 1, modifier: 0), kind: Piercing, whom: Front, on_save: Half)])],
+)

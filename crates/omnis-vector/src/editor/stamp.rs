@@ -72,7 +72,7 @@ pub const fn limit(kind: Placing) -> usize {
 }
 
 /// What a held hook is chosen and listed by: the first text it says; one that says nothing, by
-/// the first thing it does, in the pack's word (`Rewrite`, `Harm`).
+/// the first thing it does, in the pack's word (`Rewrite`, `Heal`).
 fn hook_detail(hook: &CellHook) -> String {
     if let Some(key) = forms::hook::said(&hook.hook) {
         return key.to_owned();

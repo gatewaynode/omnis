@@ -14,8 +14,8 @@ use omnis_cli::omnis_sim::omnis_core::{Facing, Level, Rotation};
 use omnis_cli::omnis_sim::omnis_data::edit::Place;
 use omnis_cli::omnis_sim::omnis_data::object::Requirement;
 use omnis_cli::omnis_sim::omnis_data::{
-    Ability, Alignment, CellHook, DamageType, Hook, HookEffect, HookOn, Phase, Raise, Rewrite,
-    Saved, School, Verb, Whom,
+    Alignment, CellHook, DamageType, Hook, HookEffect, HookOn, Phase, Raise, Rewrite, Saved,
+    School, Verb, Whom,
 };
 use omnis_cli::omnis_sim::omnis_rules::Draft;
 use omnis_cli::omnis_sim::{CombatCommand, Command};
@@ -438,20 +438,6 @@ fn hooks() -> Vec<Hook> {
         let then = vec![HookEffect::Message("p:text:m".into())];
         all.push(hook(HookOn::Enter, Phase::After, vec![requirement], then));
     }
-    for (i, kind) in damage_types().into_iter().enumerate() {
-        let even = i % 2 == 0;
-        all.push(after(HookEffect::Harm {
-            dice: Dice {
-                count: 2,
-                sides: 6,
-                modifier: -1,
-            },
-            kind,
-            save: even.then_some((Ability::ALL[i % 6], 13)),
-            whom: if even { Whom::Everyone } else { Whom::Front },
-            on_save: if even { Saved::Half } else { Saved::Nothing },
-        }));
-    }
     for (whom, set) in [(Whom::Everyone, true), (Whom::Front, false)] {
         let dice = Dice {
             count: 1,
@@ -484,6 +470,24 @@ fn every_part_of_a_hook_validates_reads_back_and_uses_the_whole_schema() {
     offered(&schema, "", &mut every);
     let unused: Vec<&String> = every.difference(&used).collect();
     assert!(unused.is_empty(), "no instance uses {unused:?}");
+    // A map's hook may not harm (only a trap kind's own may), so the schema offers none.
+    for kind in damage_types() {
+        let harm = Hook {
+            then: vec![HookEffect::Harm {
+                dice: Dice::new(2, 6),
+                kind,
+                save: None,
+                whom: Whom::Front,
+                on_save: Saved::Half,
+            }],
+            ..all[0].clone()
+        };
+        let wire = serde_json::to_value(&harm).unwrap();
+        assert!(
+            check(&schema, &wire, "", &mut Used::new()).is_err(),
+            "{wire}"
+        );
+    }
     // A cell's hook is one with its cell.
     let cell = CellHook {
         level: Level(-1),

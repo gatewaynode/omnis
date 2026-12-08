@@ -3,8 +3,8 @@
 (
     schema: 1,
     id: "objects",
-    version: "0.1.18",
-    hash: 14706673313347828334,
+    version: "0.1.19",
+    hash: 15283609718462090394,
     name: "Omnis object fixtures",
     license: "MIT OR Apache-2.0",
     attribution: [],

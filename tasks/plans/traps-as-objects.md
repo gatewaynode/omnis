@@ -105,6 +105,9 @@ The owner's answers (2026-12-07), not to be re-asked:
   are converted in A2, the needles and the loader's refusal in A3 (a needle needs nesting).
 - A2 Disarm: offer, admit, the three outcomes, safe is silent; `tests/traps.rs`.
 - A3 Nesting: the parent's uses heard, the view, removal; the yard's needle.
+  As built (A3): the loader's harm rule landed here with the fixture conversions. Added: a
+  nested thing's hooks must all be `Use` (the loader says so), since one that hears its cell
+  would never fire. A nested thing is out of reach until its parent is found.
 - A4 Spells and Mage Hand.
 - A5 Base prefabs; client lines and the parent's action list (`omnis-vector/tests/traps.rs`);
   MCP schema; `docs/hooks.md`, `docs/api.md`, ARCHITECTURE 4.8; sheet

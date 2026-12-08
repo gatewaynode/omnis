@@ -612,6 +612,11 @@ fn every_trap_error_is_reported() {
             "object 'g' tunes a disarm its kind does not have",
             "object 'g' disarm dc must be 1..=30",
             "object 'g' is tuned to harm with no dice",
+            "hook 'spikes' harms, which only a trap's own hook may: make it a trap object",
+            "hook 'sting' harms, which only a trap's own hook may: make it a trap object",
+            "object 'box1' hook 'jab' harms, which only a trap's own hook may: make it a trap object",
+            "object 'c' is nested and its hook 'step' hears its cell: a nested thing hears only what is done to the thing it is in",
+            "object 'j' is nested and its hook 'sting' hears its cell: a nested thing hears only what is done to the thing it is in",
         ],
     );
 }

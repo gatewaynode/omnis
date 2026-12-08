@@ -350,18 +350,21 @@
             name: None,
             contents: [],
             lore: None,
-            hooks: [
-                (
-                    id: "needle",
-                    on: Use(Open),
-                    phase: During,
-                    then: [
-                        Message("objects:text:chest.needle"),
-                        Harm(dice: (count: 1, sides: 4, modifier: 0), kind: Poison, save: Some((Constitution, 11)), whom: Front, on_save: Half),
-                    ],
-                    once: true,
-                ),
-            ],
+        ),
+        (
+            id: "needle_1",
+            kind: "objects:object:needle",
+            level: 0,
+            x: 0,
+            y: 4,
+            pos: (0, 2),
+            facing: North,
+            state: None,
+            hidden: None,
+            name: None,
+            contents: [],
+            lore: None,
+            inside: Some("chest_2"),
         ),
         (
             id: "plate_1",

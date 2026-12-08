@@ -620,6 +620,14 @@ fn resolve_one(
             p.id
         ));
     }
+    let hears_cell = |h: &&Hook| p.inside.is_some() && !matches!(h.on, HookOn::Use(_));
+    for hook in kind.hooks.iter().chain(&p.hooks).filter(hears_cell) {
+        error(format!(
+            "object '{}' is nested and its hook '{}' hears its cell: a nested thing hears only \
+             what is done to the thing it is in",
+            p.id, hook.id
+        ));
+    }
     for problem in p.tune.iter().flat_map(|t| t.problems(kind)) {
         error(format!("object '{}' {problem}", p.id));
     }

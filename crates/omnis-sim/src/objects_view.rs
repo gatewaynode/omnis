@@ -66,6 +66,10 @@ pub struct ObjectView {
     pub object: String,
     /// Its kind's id.
     pub object_kind: String,
+    /// The thing it is nested in, when it is (a needle in a chest's lock): it is drawn nowhere,
+    /// and a client lists what it offers among that thing's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inside: Option<String>,
     /// Text key of its name: the placement's own, else the kind's.
     pub name: String,
     /// The state it is in; empty when its kind has none.
@@ -203,6 +207,7 @@ fn object(world: &World, data: &Data, p: &ResolvedPlacement, kind: &ObjectKind) 
     ObjectView {
         object: p.id.clone(),
         object_kind: id_of(&data.registry.objects, p.kind),
+        inside: p.inside.clone(),
         name: p
             .name
             .map_or_else(|| kind.name.clone(), |key| id_of(&data.registry.text, key)),
@@ -327,10 +332,11 @@ pub fn placed_on_level(
     (objects, piles)
 }
 
-/// A placement as drawn, unless removed or still hidden.
+/// A placement as drawn, unless removed, still hidden, or nested in another: what is nested
+/// draws nothing.
 fn drawn(world: &World, map: MapId, data: &Data, p: &ResolvedPlacement) -> Option<SeenObject> {
     let state = world.maps.get(&map);
-    if removed_in(state, p) || !found_in(&world.known, map, p) {
+    if removed_in(state, p) || !found_in(&world.known, map, p) || p.inside.is_some() {
         return None;
     }
     let kind = data.objects.get(&p.kind)?;

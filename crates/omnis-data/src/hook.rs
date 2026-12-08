@@ -459,6 +459,12 @@ impl Hook {
                 error("gives an item count of 0".to_owned());
             }
             HookEffect::Harm { dice, save, .. } => {
+                // Every harm in the world can be found and made safe (owner, 2026-12-07).
+                if !matches!(owner, Owner::Trap(_) | Owner::Bearer) {
+                    error(
+                        "harms, which only a trap's own hook may: make it a trap object".to_owned(),
+                    );
+                }
                 if dice.count == 0 || dice.sides == 0 {
                     error("harms with no dice".to_owned());
                 }
@@ -592,10 +598,10 @@ mod tests {
             min: 1,
         };
         hook.requires = vec![flag; MAX_REQUIREMENTS];
-        assert_eq!(hook.problems(Owner::Kind(&states)), Vec::<String>::new());
+        assert_eq!(hook.problems(Owner::Trap(&states)), Vec::<String>::new());
         hook.requires.push(hook.requires[0].clone());
         assert_eq!(
-            hook.problems(Owner::Kind(&states)),
+            hook.problems(Owner::Trap(&states)),
             ["hook 'spring' has more than 8 requirements"]
         );
     }
@@ -604,11 +610,15 @@ mod tests {
     fn a_sound_hook_has_no_problems_and_only_an_object_s_effect_is_one() {
         let hook: Hook = parse(SPRING).expect("reads");
         let states = BTreeMap::from([("closed".to_owned(), StateDef::default())]);
-        assert_eq!(hook.problems(Owner::Kind(&states)), Vec::<String>::new());
-        assert_eq!(
-            hook.problems(Owner::Placement(&states)),
-            Vec::<String>::new()
-        );
+        assert_eq!(hook.problems(Owner::Trap(&states)), Vec::<String>::new());
+        // Its harm is a trap's alone: no other kind's hook, no placement's and no cell's.
+        let harms =
+            ["hook 'spring' harms, which only a trap's own hook may: make it a trap object"];
+        assert_eq!(hook.problems(Owner::Kind(&states)), harms);
+        assert_eq!(hook.problems(Owner::Placement(&states)), harms);
+        let mut bare = hook.clone();
+        (bare.on, bare.when_state) = (HookOn::Enter, None);
+        assert_eq!(bare.problems(Owner::Cell), harms);
         assert_eq!(hook.then[0].as_object(), None);
         assert_eq!(
             hook.then[1].as_object(),
