@@ -106,6 +106,69 @@ chest's lock is a trap kind placed with `inside: Some("<the chest's id>")`: nest
 nothing, hears the uses of the thing it is in (a nested thing's hooks are all `Use`), and is gone
 when that thing is broken or taken away.
 
+## Traps
+
+A trap is an object kind with a `trap` block (owner, 2026-12-07). It is placed, found, used and
+saved as any object is; the block adds how it is found and how it is made safe.
+
+```ron
+// data/objects/needle_lock.ron (the base pack's)
+(
+    schema: 1, id: "base:object:needle_lock", name: "base:text:object.needle_lock.name",
+    look: (shape: Slab, width: 1, depth: 1, height: 1),
+    initial_state: "armed", states: {"armed": (), "safe": ()},
+    trap: Some((
+        find: Some(20),          // hidden wherever placed, at this difficulty; None: in plain sight
+        safe: "safe",            // a state of the kind, not the one it starts in
+        disarm: Some((           // None: it cannot be made safe (a lava floor)
+            skill: SleightOfHand, dc: 15,            // rolled by the party's best member, 1..=30
+            tool: Some("base:item:thieves_tools"),   // carried by the party to try; None: no tool
+            spells: [],                              // up to 8 spell ids that make it safe
+            minutes: Some(5),                        // a try's time; the interact cost when None
+            done: Some("base:text:object.needle_lock.safe"),     // shown when made safe
+            failure: Some("base:text:object.needle_lock.slip"),  // shown when a try fails
+        )),
+    )),
+    hooks: [ /* the harm, as in "The shape" above */ ],
+)
+```
+
+- **Found.** `find` hides every placement of the kind; a placement's own `hidden: Some(dc)`
+  replaces the number. It is noticed and searched for as any hidden thing is.
+- **Disarmed.** A found trap not in its safe state offers the verb `Disarm`, refused with the
+  reason when the tool is not carried. The roll meets the difficulty: the trap goes to its safe
+  state. It misses by less than 5: the time is spent and nothing else. It misses by 5 or more:
+  the trap's harming hooks fire at once, and `whom: Front` means the member who tried.
+- **Safe is silent.** None of a trap's hooks answer while it is in its safe state, so a trap
+  needs no `when_state` to stop harming once disarmed.
+- **Spells.** A spell in `spells` cast at the found trap makes it safe with no roll and no tool;
+  the slot is spent and the spell does nothing else. This is on the road only. A spell with no
+  effect of its own (a pure "knock") can be cast only at a trap that lists it. Mage Hand, not
+  listed, works the ordinary `Disarm` from a distance, tool and roll as by hand: a miss by 5 or
+  more springs the trap with nobody in front of it, so `Front` hits nobody and `Everyone` still
+  hits everyone. Listed, it makes the trap safe with no roll as any listed spell does.
+
+**On a placement** two more fields apply:
+
+```ron
+(id: "needle_1", kind: "base:object:needle_lock", level: 0, x: 4, y: 2,
+ inside: Some("chest_2"),                                   // nested in that thing
+ tune: Some((disarm_dc: Some(18), dice: Some((count: 3, sides: 6, modifier: 0)))))
+```
+
+- `inside` nests the thing in another of the same map, one level deep, standing in the same
+  cell. A nested thing may not block, holds nothing, and all its hooks are `Use`: it hears the
+  uses of the thing it is in. It is never drawn; it can be found only once its parent is, and
+  its `Disarm` is then offered beside its parent's actions. It is gone when its parent is broken
+  or removed. Any object kind may be nested, not only a trap.
+- `tune` is for a trap only: `disarm_dc` replaces the kind's difficulty, and `dice` replaces the
+  dice of every `Harm` its hooks roll.
+
+**Prefabs.** The base pack ships five trap kinds to place as they are: `base:object:dart_plate`,
+`base:object:needle_lock` (made to be nested), `base:object:pit`, `base:object:gas_vent` and
+`base:object:blade`. The dart plate, the needle and the pit follow SRD 5.1, re-expressed; the
+gas vent and the blade are Omnis's own. None lists a spell: the base pack has no spell that fits.
+
 ## What a member bears
 
 A worn item, a condition and a feature (a race's, a background's, a class's from its level) carry
@@ -160,7 +223,11 @@ outside the map; a `Door` hook in a cell with no door; more hooks than the owner
 member's `on` (`Equip`, `Healed`, ...) on a thing or a cell, and `Use`, `Enter` or `Door` on a
 bearer; `whom: Bearer` anywhere but a bearer's hook; a during-hook, a state or a thing's effect on
 a bearer; a before-hook on anything but `Equip`, `Unequip` or `Cast`; hooks on an item with no
-slot; a condition that is not defined.
+slot; a condition that is not defined; `Harm` outside a trap kind's hook or a bearer's; a trap
+whose safe state is missing or is the one it starts in, whose tool or spell does not exist or
+whose difficulty is out of range; a nested thing whose parent is missing, nested itself or in
+another cell, that blocks or holds things, or whose hook hears its cell; a `tune` on a thing that
+is no trap.
 
 ## Worked examples (the test fixtures)
 

@@ -1,19 +1,21 @@
 # Continuity notes
 
-**2026-12-08. Traps as objects (step 8, first piece): part A is built but for its documents
-and the try. Plan `tasks/plans/traps-as-objects.md` (approved, with "As built" notes), steps
-in `tasks/TODO.md` under 8.T. Commits: A1 `d3c618ee`, A2 `deba29d7`, A3 `7bd7ebe9`, A4
-`1e9e17a3`, A5's prefabs and client `de7d09ee`. Gate green at 1819, Sentrux rules pass.**
-- **Left of A5, in order**: (1) `docs/hooks.md`: a trap reference (the `trap` block, `find`,
-  `safe`, `disarm` with skill, dc, tool, spells, minutes, texts; the placement's `inside` and
-  `tune`; a short note on the harm rule and nesting is already there); `docs/api.md` changelog
-  (`Verb::Disarm` the 14th verb, `ObjectView.inside`, the placement's `inside` and `tune`, a
-  map's hook schema without `Harm`, counts unchanged: 94 events, 84 rejections, 19 commands,
-  SAVE_SCHEMA 9, protocol 2); ARCHITECTURE 4.8 (ask the owner before changing a vision
-  document only if it drifts; this is a record of what is built); the code map if it lists
-  files. (2) Sheet `tasks/acceptance/traps.md`; `just qa` captures (`--screenshot`) and a walk
-  by MCP commands of the yard (plate, chest and needle) and `hooked:map:traps`; if the dev
-  socket fails as on 2026-12-04, find out why first. (3) Hand Try 1 to the owner.
+**2026-12-08. Traps as objects (step 8, first piece): part A is built and handed to the owner
+as Try 1 (`tasks/acceptance/traps.md`). Plan `tasks/plans/traps-as-objects.md` (approved, with
+"As built" notes), steps in `tasks/TODO.md` under 8.T. Commits: A1 `d3c618ee`, A2 `deba29d7`,
+A3 `7bd7ebe9`, A4 `1e9e17a3`, A5 `de7d09ee` and the documents and sheet after it. Gate green at
+1819, Sentrux rules pass.**
+- **Next**: wait for the owner's Try 1. Then part B: B0 the splits (`editor/mod.rs`,
+  `editor/forms.rs`, `shell/editor.rs`, `screen/mod.rs`, `tests/editor_forms.rs`), B1 the object
+  form's fields (`inside`, `hidden`, the disarm DC, the dice; how the editor shows a nested
+  thing), B2 the trap palette and "make my own copy" (ask where it stands, when it goes and
+  what draws the eye before building, LESSONS 2026-12-01).
+- **Open with the owner**: nobody in the qa party knows the fixture's Unbind (a new member
+  learns the first cantrips of the class's own list), so a spell that only disarms cannot be
+  tried by hand; the sheet uses Mage Hand on the pit's needle. A fix would be a qa-pack class
+  or a dev command that teaches a spell: ask if wanted.
+- No live MCP walk was made: no game was running, and a window from the agent's shell never
+  ticks (LESSONS 2026-10-22). Offscreen captures need a relative path (`.omnis/shots/`).
 - **To tell the owner at the try** (all in the tracker): the disarming spell is road only; a
   spell with no effect of its own is castable on the road when a trap lists it; a trap that
   lists Mage Hand needs no roll from it; the loader refuses a nested thing whose hook hears

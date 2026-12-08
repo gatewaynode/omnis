@@ -75,6 +75,9 @@ old saves only).
   the kinds, `visibility::Kinds`). `objects/act.rs` (`act`, `admit`: the refusals before any die, shared
   with the view; `offered`, `choices` for Use's `ChooseVerb`, `reachable`, `reach`), `objects/outcome.rs`
   (`resolve`: checks on the `object` stream, items used up, effects; `gate`, `check_of`),
+  `objects/outcome.rs` also has a trap's sprung disarm and `unbinds`/`unbind` (a listed spell makes
+  it safe); `objects/mod.rs` `orphaned`, `at_hand` (a nested thing and its parent); the trap's data is
+  `omnis-data/src/object/trap.rs` (`Trap`, `Disarm`, `Tune`, `disarming`), tests `tests/traps.rs`.
   `objects/container.rs` (`contents`, `TakeOut`, `PutIn`), `objects/notice.rs` (`look` after each look,
   `search`, `tell` for lore); `ground.rs` (`pile_at`, `Drop`, `PickUp`, `lay` for loot, `found` and `found_at` for what an object gives, 2026-11-13); `combat/loot.rs` (`of`, `draw`);
   `items.rs` (`from_kit`, `from_list`, `out_of_kit`, `actor`); `objects_view.rs` (`objects_view` for

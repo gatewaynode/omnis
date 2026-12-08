@@ -1643,7 +1643,7 @@ the documentation alone.
                 such a trap; a trap that lists Mage Hand itself needs no roll from it. Fixture
                 spell `hooked:spell:unbind` (hooked 0.1.22). `tests/traps.rs` (15). 18 mutants
                 killed. Gate 1817.
-          - [ ] A5 Prefabs, client, documents, the sheet.
+          - [x] A5 Prefabs, client, documents, the sheet.
             - [x] Base prefabs `packs/base/data/objects/`: `dart_plate`, `needle_lock` (made to
                   nest), `pit` (no disarm), `gas_vent`, `blade`; texts `text/en/objects.ron`;
                   base 0.1.14. The golden replays were re-baselined: they record the base
@@ -1653,10 +1653,15 @@ the documentation alone.
             - [x] Client: a nested thing's buttons stand under its parent's heading, named for
                   it ("Disarm: Lock needle") (`screen/verbs.rs`); `omnis-vector/tests/traps.rs`
                   (2). Gate 1819.
-            - [ ] `docs/hooks.md` (the trap reference), `docs/api.md` changelog (`Verb::Disarm`,
-                  `ObjectView.inside`, the placement's `inside` and `tune`), ARCHITECTURE 4.8.
-            - [ ] Sheet `tasks/acceptance/traps.md`; `just qa` captures and the MCP walk of the
-                  yard and the trapped row; then the owner's Try 1.
+            - [x] `docs/hooks.md` (section "Traps", the loader's refusals), `docs/api.md`
+                  (changelog of 2026-12-08, `ObjectView.inside`), ARCHITECTURE 4.8 (a record of
+                  what is built), the code map.
+            - [x] Sheet `tasks/acceptance/traps.md` (the row, the pit's post, the yard);
+                  captures `.omnis/shots/traps.png`, `yard.png` (first frames, offscreen). No
+                  live walk by MCP: no game was running, and a window started from the agent's
+                  shell never ticks (LESSONS 2026-10-22); the walk is the tests'. Found while
+                  writing it: nobody in the qa party knows the fixture's Unbind, so the owner
+                  tries the listed-spell rule through Mage Hand on the pit's needle.
           - [ ] Try 1 (the owner).
           - [ ] B0 Splits: `editor/mod.rs`, `editor/forms.rs`, `shell/editor.rs`,
                 `screen/mod.rs`, `tests/editor_forms.rs`.

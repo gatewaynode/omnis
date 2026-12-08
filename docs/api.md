@@ -677,7 +677,8 @@ meets; left out when none, M8.5 step 2c).
 `capacity` (kinds of item it holds; 0 when not a container), `contents` (`[ItemCount]` when an
 open container, else null), `verbs` (`[VerbView]`; none when broken), `durability` (`[armor class, hit points]`
 when its kind can be damaged, else left out), `damage` (hit points lost; left out at 0), `scars` (as `SeenObject` has them), `broken` (left out
-when false: a broken object offers nothing and its contents read null).
+when false: a broken object offers nothing and its contents read null). `inside` (the `object` of the thing it
+is nested in, left out when it stands alone: a client shows its verbs with that thing's).
 
 `VerbView`, one per interaction the kind offers in that state, in the kind's order: `verb` and
 `option` (which of the verb's offered interactions, from 0: `Act`'s `verb` and `option`), `label`
@@ -1343,6 +1344,17 @@ As of protocol 2:
 ### Additions within protocol 2
 
 Additive (§13), so `PROTOCOL` stays 2:
+
+- 2026-12-08 (traps as objects, step 8; `docs/hooks.md`, "Traps"): `Verb` gains `Disarm`, the
+  14th verb, offered by a found trap that is not in its safe state; `Act`, `VerbView` and
+  `ObjectUsed` carry it as any verb. `ObjectView` gains `inside` (the id of the thing it is
+  nested in; left out when it stands alone). A nested thing is listed by `objects.get` once it
+  and its parent are found, is never among the viewport's drawn objects, and is acted on by its
+  own id. `Cast` takes a trap that lists the spell as its target on the road and makes it safe;
+  `targets` lists such traps for the spell. An object kind's data gains `trap`, a placement's
+  `inside` and `tune`. `editor.place`'s schema for a map's hook no longer offers `Harm`: the
+  loader refuses it outside a trap kind's hook and a bearer's. No event, rejection or command is
+  added (94 events, 84 rejections, 19 commands); `SAVE_SCHEMA` stays 9.
 
 - 2026-12-04 (universal hooks, step 7): what a member bears has hooks (a worn item, a condition,
   a race's, background's or class's feature; `docs/hooks.md`). `Rejection::Hook`, `HookFired`,
