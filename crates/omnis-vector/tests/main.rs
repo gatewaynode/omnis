@@ -21,6 +21,7 @@ mod cracks;
 mod create_party;
 mod cursor;
 mod debug;
+mod detect;
 mod editor;
 mod editor_column;
 mod editor_files;

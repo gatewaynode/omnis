@@ -621,6 +621,14 @@ pub enum Event {
         /// The Investigation roll.
         roll: Roll,
     },
+    /// A member looked for traps in the party's cell and the one it faces (`DetectTraps`); each
+    /// trap found follows as `Noticed`.
+    TrapsSought {
+        /// Who looked: the member best at Perception who can act.
+        member: CharacterId,
+        /// The Perception roll.
+        roll: Roll,
+    },
     /// Lore a search turned up (owner, 2026-10-16): written on a cell in reach, or carried by an
     /// object in reach, after the search's finds.
     Lore {

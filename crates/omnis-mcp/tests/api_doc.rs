@@ -30,7 +30,7 @@ macro_rules! variants {
 
 variants!(Command, COMMANDS, command_name:
     Step Turn Interact Door Search Climb Party Encounter Combat Cast Item Service Rest Dev Act
-    Approach Attack Clear Repair);
+    Approach Attack Clear Repair DetectTraps);
 
 variants!(DevCommand, DEV_COMMANDS, dev_name:
     GiveItem SetHp SetSpellPoints SetGold SetFood SetXp SetScore SetCondition SetFlag Teleport
@@ -46,7 +46,7 @@ variants!(Event, EVENTS, event_name:
     Banked LevelUp SpellLearned Rested HitDiceSpent RestInterrupted RestEvent Dev ObjectUsed
     ObjectState ObjectRemoved ObjectMessage GoldFound ItemFound ItemSpent Noticed Searched Lore
     Folded ObjectDamaged ObjectBroken DoorDamaged DoorBroken DoorFrame DoorCleared
-    ObjectRepaired DoorRepaired RepairBought FlagChanged HookFired HookMessage HookRefused PartyFell Forgotten);
+    ObjectRepaired DoorRepaired RepairBought FlagChanged HookFired HookMessage HookRefused PartyFell Forgotten TrapsSought);
 
 variants!(Rejection, REJECTIONS, rejection_name:
     WrongMode PartyFull Character BadOrder NotYourTurn NoSuchStack StackDead OutOfReach
@@ -336,9 +336,9 @@ fn the_api_document_names_every_op_reply_error_command_event_and_rejection() {
     );
     // The counts the document states are the types' counts.
     for (count, what) in [
-        (COMMANDS.len(), "`Command` (19 variants)"),
+        (COMMANDS.len(), "`Command` (20 variants)"),
         (DEV_COMMANDS.len(), "`DevCommand` (16 variants"),
-        (EVENTS.len(), "`Event` has 94 variants"),
+        (EVENTS.len(), "`Event` has 95 variants"),
         (REJECTIONS.len(), "`Rejection` (84 variants)"),
         (ERROR_KINDS.len(), "`OpError` (12 kinds)"),
         (OPS.len(), "49 ops."),
@@ -384,7 +384,7 @@ fn the_architecture_the_readme_and_the_code_map_state_the_code_s_counts() {
             &architecture,
             "ARCHITECTURE.md",
             COMMANDS.len(),
-            "pub enum Command {                  // 19 variants",
+            "pub enum Command {                  // 20 variants",
         ),
         (
             &architecture,
@@ -396,7 +396,7 @@ fn the_architecture_the_readme_and_the_code_map_state_the_code_s_counts() {
             &architecture,
             "ARCHITECTURE.md",
             EVENTS.len(),
-            "pub enum Event {                    // 94 variants",
+            "pub enum Event {                    // 95 variants",
         ),
         (
             &architecture,
@@ -417,7 +417,7 @@ fn the_architecture_the_readme_and_the_code_map_state_the_code_s_counts() {
             DEV_COMMANDS.len(),
             "`DevCommand`, 16 variants",
         ),
-        (&map, "code-map.md", COMMANDS.len(), "19 variants"),
+        (&map, "code-map.md", COMMANDS.len(), "20 variants"),
     ] {
         assert_eq!(
             count,

@@ -1672,10 +1672,29 @@ the documentation alone.
                   `a_disarm_is_never_the_default_and_is_offered_by_name`. `docs/api.md`
                   (`Interact`, changelog), the sheet, LESSONS 2026-12-08.
             - [ ] "No 'detect traps' option ... when passive tests fail so the rogue
-                  characters can use talents". The owner's answers (2026-12-08): a separate
-                  action beside "Search here"; the best member rolls, chosen by the engine;
-                  always offered (never only after a passive miss, which would give the trap
-                  away); build the SRD's Expertise (a label only today). Needs its own plan.
+                  characters can use talents". Plan `tasks/plans/detect-traps-and-expertise.md`
+                  (approved 2026-12-08, the owner's answers and my six defaults at its head).
+              - [x] D0 The disarm fix committed (`955f8332`).
+              - [x] D1 Detect traps, engine: `Command::DetectTraps` (word `detect-traps`),
+                    `Event::TrapsSought`, `Notice::Detect`, `notice::sweep` shared with
+                    `search`, rule `detect_traps_minutes` (base 0.1.15, goldens re-baselined),
+                    `wander.rs` (the range widened to 21), MCP schema, api.md, ARCHITECTURE,
+                    code map: 20 commands, 95 events. Tests `omnis-sim/tests/detect.rs` (5).
+                    Not red first as a run: the tests could not compile before the variants
+                    existed; one was wrong on its own (a keen eye spotted the lever in
+                    passing) and was corrected.
+              - [x] D2 Detect traps, client: "Detect traps (10 min)" after "Search here",
+                    never the default; "X looks for traps: Perception N", "X finds a trap:
+                    Y", "No traps found here"; the box says "I found a trap: Y." Tests
+                    `omnis-vector/tests/detect.rs` (2), from the Actions screen. Gate 1828,
+                    Sentrux passes. One commit with D1 (the client's matches are exhaustive).
+              - [ ] D3 `Proficiency` and the single multiplier (`omnis-rules/proficiency.rs`).
+              - [ ] D4 Tool proficiency and the tool-form disarm; base traps move to it.
+              - [ ] D5 Expertise grants, owed picks, `PartyCommand::Pick`.
+              - [ ] D6 Create Party row "Expertise (pick 2)".
+              - [ ] D7 Sheet section and roster mark.
+              - [ ] D8 Try sheet and continuity. Reliable Talent (rogue 11) is the next
+                    rogue piece, not built here.
           - [x] B0 Splits, pure moves (a subagent's, reviewed): `editor/mod.rs` 992 to 628
                 (`paint.rs`, `here.rs`, `file_text.rs`), `editor/forms.rs` to 495
                 (`forms/placing.rs`, `forms/request.rs`), `shell/editor.rs` to 413

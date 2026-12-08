@@ -312,6 +312,7 @@ pub fn words(how: Notice, thing: &str) -> String {
     match how {
         Notice::Passive => format!("I see {a} {thing}."),
         Notice::Search => format!("I found {a} {thing}."),
+        Notice::Detect => format!("I found a trap: {thing}."),
         Notice::Spell => format!("Sensed by magic: {thing}."),
     }
 }
@@ -330,6 +331,10 @@ mod tests {
         assert_eq!(words(Notice::Search, "Lever"), "I found a Lever.");
         assert_eq!(words(Notice::Search, "Urn"), "I found an Urn.");
         assert_eq!(words(Notice::Spell, "Rune"), "Sensed by magic: Rune.");
+        assert_eq!(
+            words(Notice::Detect, "Floor plate"),
+            "I found a trap: Floor plate."
+        );
     }
 
     #[test]

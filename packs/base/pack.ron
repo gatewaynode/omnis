@@ -4,8 +4,8 @@
 (
     schema: 1,
     id: "base",
-    version: "0.1.14",
-    hash: 11569069247891216805,
+    version: "0.1.15",
+    hash: 11643735937487042199,
     name: "Omnis base content",
     license: "CC-BY-4.0",
     attribution: [

@@ -134,7 +134,9 @@ saved as any object is; the block adds how it is found and how it is made safe.
 ```
 
 - **Found.** `find` hides every placement of the kind; a placement's own `hidden: Some(dc)`
-  replaces the number. It is noticed and searched for as any hidden thing is.
+  replaces the number. It is noticed and searched for as any hidden thing is, and a look for
+  traps (`DetectTraps`, by Perception, in the party's cell and the one it faces) finds it and
+  nothing else.
 - **Disarmed.** A found trap not in its safe state offers the verb `Disarm`, refused with the
   reason when the tool is not carried. The roll meets the difficulty: the trap goes to its safe
   state. It misses by less than 5: the time is spent and nothing else. It misses by 5 or more:

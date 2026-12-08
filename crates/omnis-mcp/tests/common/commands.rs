@@ -490,7 +490,8 @@ fn next(command: &Command) -> Option<Command> {
         Command::Turn(rotation) => next_turn(*rotation),
         Command::Interact => Command::Door,
         Command::Door => Command::Search,
-        Command::Search => Command::Clear,
+        Command::Search => Command::DetectTraps,
+        Command::DetectTraps => Command::Clear,
         Command::Clear => Command::Act {
             object: "chest_1".into(),
             verb: Verb::ALL[0],

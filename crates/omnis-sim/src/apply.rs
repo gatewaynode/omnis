@@ -126,6 +126,7 @@ fn run(world: &mut World, data: &Data, command: Command) -> Result<Told, Rejecti
         (Mode::Explore, Command::Interact) => interact(world, data, &mut events)?,
         (Mode::Explore, Command::Door) => door(world, data, &mut events)?,
         (Mode::Explore, Command::Search) => objects::search(world, data, &mut events)?,
+        (Mode::Explore, Command::DetectTraps) => objects::detect(world, data, &mut events)?,
         (Mode::Explore, Command::Clear) => crate::breaking::clear(world, data, &mut events)?,
         (Mode::Explore, Command::Repair { member, target }) => {
             crate::repair::apply(world, data, *member, target, &mut events)?;

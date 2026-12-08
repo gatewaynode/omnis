@@ -99,7 +99,13 @@ fn a_right_click_opens_the_squares_actions_and_a_choice_runs_and_closes_it() {
     // A door can be struck as well as opened (combat in feet step 9).
     assert_eq!(
         labels(&app),
-        ["Open the door", "Attack...", "Search here", "Close"]
+        [
+            "Open the door",
+            "Attack...",
+            "Search here",
+            "Detect traps (10 min)",
+            "Close"
+        ]
     );
     tap(&mut app, KeyCode::Digit1);
     assert!(door_open(&app), "the door opened");
@@ -109,7 +115,13 @@ fn a_right_click_opens_the_squares_actions_and_a_choice_runs_and_closes_it() {
     // Through the open door the rats beyond are seen, and may be attacked from here.
     assert_eq!(
         labels(&app),
-        ["Close the door", "Attack...", "Search here", "Close"]
+        [
+            "Close the door",
+            "Attack...",
+            "Search here",
+            "Detect traps (10 min)",
+            "Close"
+        ]
     );
     // A right click again closes the menu without acting.
     right_click(&mut app);
@@ -134,13 +146,17 @@ fn shift_space_with_only_a_search_opens_the_menu() {
         let session = app.world().resource::<Session>();
         // Search is always there, and never the default: it spends ten minutes.
         let offers = available(&session.world, &session.data);
-        assert_eq!(offers.len(), 1);
+        assert_eq!(offers.len(), 2);
         assert_eq!(offers[0].label, "Search here");
+        assert_eq!(offers[1].label, "Detect traps (10 min)");
         assert_eq!(default_action(&session.world, &session.data), None);
     }
     interact(&mut app);
     assert!(open(&app));
-    assert_eq!(labels(&app), ["Search here", "Close"]);
+    assert_eq!(
+        labels(&app),
+        ["Search here", "Detect traps (10 min)", "Close"]
+    );
     // The Close button closes it.
     set(&mut app, &Pressable(ControlId::Close), Pointing::Press);
     app.update();
@@ -182,7 +198,13 @@ fn a_right_click_opens_and_closes_the_actions() {
     // A door can be struck as well as opened (combat in feet step 9).
     assert_eq!(
         labels(&app),
-        ["Open the door", "Attack...", "Search here", "Close"]
+        [
+            "Open the door",
+            "Attack...",
+            "Search here",
+            "Detect traps (10 min)",
+            "Close"
+        ]
     );
     right_click(&mut app);
     assert!(!open(&app), "and closes it");

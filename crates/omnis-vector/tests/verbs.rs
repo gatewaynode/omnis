@@ -228,13 +228,19 @@ fn use_opens_the_verbs_when_the_engine_would_ask_or_refuse_and_search_is_always_
     let data = objects_data();
     // The crate offers one thing: Use does it.
     let world = yard(&data, 1, 2, Facing::North);
-    assert_eq!(labels(&world, &data), ["Use", "Search here"]);
+    assert_eq!(
+        labels(&world, &data),
+        ["Use", "Search here", "Detect traps (10 min)"]
+    );
     // The rats stand in sight from here, so they may be attacked; that is never the default.
     let all: Vec<String> = available(&world, &data)
         .into_iter()
         .map(|o| o.label)
         .collect();
-    assert_eq!(all, ["Use", "Attack...", "Search here"]);
+    assert_eq!(
+        all,
+        ["Use", "Attack...", "Search here", "Detect traps (10 min)"]
+    );
     assert_eq!(
         default_action(&world, &data),
         Some(Does::Command(Command::Interact))
@@ -242,18 +248,30 @@ fn use_opens_the_verbs_when_the_engine_would_ask_or_refuse_and_search_is_always_
     // Door and torch: Use opens the verbs.
     let mut world = yard(&data, 6, 3, Facing::South);
     world.apply(&data, Command::Door).expect("the door opens");
-    assert_eq!(labels(&world, &data), ["Use...", "Search here"]);
+    assert_eq!(
+        labels(&world, &data),
+        ["Use...", "Search here", "Detect traps (10 min)"]
+    );
     assert_eq!(default_action(&world, &data), Some(Does::Choose));
     // The shut gate refuses the one thing there is: Use opens the verbs, which say why.
     let world = yard(&data, 3, 1, Facing::South);
-    assert_eq!(labels(&world, &data), ["Use...", "Search here"]);
+    assert_eq!(
+        labels(&world, &data),
+        ["Use...", "Search here", "Detect traps (10 min)"]
+    );
     // Nothing to use: Search alone, and it is never the default.
     let world = yard(&data, 2, 1, Facing::North);
-    assert_eq!(labels(&world, &data), ["Search here"]);
+    assert_eq!(
+        labels(&world, &data),
+        ["Search here", "Detect traps (10 min)"]
+    );
     assert_eq!(default_action(&world, &data), None);
     // On the arrow pile: the ground is offered, and is the default with nothing else to use.
     let world = yard(&data, 2, 2, Facing::North);
-    assert_eq!(labels(&world, &data), ["Pick up...", "Search here"]);
+    assert_eq!(
+        labels(&world, &data),
+        ["Pick up...", "Search here", "Detect traps (10 min)"]
+    );
     assert_eq!(
         default_action(&world, &data),
         Some(Does::Loot(omnis_sim::ItemPlace::Ground))

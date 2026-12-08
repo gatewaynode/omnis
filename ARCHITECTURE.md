@@ -174,12 +174,13 @@ A character's save and the world it plays in are kept apart, so a world outlives
 As built through M8.5 7f (`omnis-sim/src/command.rs`, `event.rs`); every field, with its wire form, is in `docs/api.md`. A command comes to two records: its **events**, the telling of what happened, and its **deeds**, the short list of who changed what (`deed.rs`; `docs/deeds.md` is the full account).
 
 ```rust
-pub enum Command {                  // 19 variants
+pub enum Command {                  // 20 variants
     Step(Direction),                // forward, back, left, right
     Turn(Rotation),                 // left, right, around
     Interact,                       // the service on the tile, else the one door or object interaction in reach
     Door,                           // open or close the faced door (M8.5 2)
     Search,                         // the party's cell and the faced one, for hidden objects (M8.5 2)
+    DetectTraps,                    // the same two cells, hidden traps only, by Perception (2026-12-08)
     Climb(Vertical),                // up, down: a ladder or shaft, one level (M8.5 1b, §7.1)
     Party(PartyCommand),            // create, reorder; tactics (M7c: SetReactions, PutReaction, RemoveReaction, §4.7)
     Encounter(EncounterChoice),     // attack, bribe, hide, run (M4)
@@ -197,7 +198,7 @@ pub enum Command {                  // 19 variants
     Repair { member, target },      // a damaged or broken object or door in touch, by tools (combat in feet, step 10)
 }
 
-pub enum Event {                    // 94 variants, integers, ids and roll traces only
+pub enum Event {                    // 95 variants, integers, ids and roll traces only
     // Exploration and time: Moved, Blocked, Visible, Door, Message { key: MessageKey }, PartyChanged,
     //   TimeAdvanced { holder, minutes, day_rolled }, Reconciled { a, b, delta_a, delta_b, era_b } (M8),
     //   SignalsDropped { count } (M8, §4.8)
@@ -210,7 +211,7 @@ pub enum Event {                    // 94 variants, integers, ids and roll trace
     // Town, rest and progression (M7a, M7b): ServiceEntered, ServiceLeft, RoomTaken, FoodBought, Rumor { .., ago } (M8),
     //   Treated, Raised, Bought, Sold, Banked, Rested, HitDiceSpent, RestInterrupted, RestEvent, LevelUp, SpellLearned
     // Objects (M8.5 2): ObjectUsed, ObjectState, ObjectRemoved, ObjectMessage, GoldFound, ItemFound, ItemSpent, Noticed,
-    //   Searched, Lore, Forgotten { object, map } (2026-12-01: a find left untouched is hidden again `forget_tiles`
+    //   Searched, TrapsSought { member, roll } (2026-12-08: `DetectTraps`), Lore, Forgotten { object, map } (2026-12-01: a find left untouched is hidden again `forget_tiles`
     //   squares off, default 10, or when the party leaves its map; a used thing never; rule 0 forgets nothing)
     // Flags (2026-11-28): FlagChanged { flag, from, to }
     // Saves (M8.5 7e): Folded { interactions }

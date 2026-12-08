@@ -1,7 +1,9 @@
 // Finding hidden objects (M8.5 step 2). A sharp eye: after each look while exploring, the party's
 // best passive Perception finds a hidden object whose cell is in sight within `notice_tiles`
 // cells (as a king moves). A search: one Investigation roll against hidden objects in the party's
-// cell and the one it faces, taking `search_minutes` whether or not anything is there.
+// cell and the one it faces, taking `search_minutes` whether or not anything is there. A look for
+// traps: one Perception roll against the hidden traps in the same two cells, nested ones too,
+// taking `detect_traps_minutes`.
 // A doorway that fell in when its door was broken (a map's `door_make.collapse_percent`) is cleared
 // in `rubble_clear_minutes`.
 // A repair by tools tries the repairer's Dexterity against `repair_dc`.
@@ -11,6 +13,7 @@
     values: {
         "notice_tiles": (priority: 0, value: 2),
         "search_minutes": (priority: 0, value: 10),
+        "detect_traps_minutes": (priority: 0, value: 10),
         "rubble_clear_minutes": (priority: 0, value: 60),
         "repair_dc": (priority: 0, value: 10),
     },

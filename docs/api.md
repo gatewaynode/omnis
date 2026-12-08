@@ -848,7 +848,7 @@ origin says which file defined the slot, not that the formula is still that file
 
 ## 8. Commands
 
-`Command` (19 variants). Commands name members by `CharacterId` (`MemberView.member`) and
+`Command` (20 variants). Commands name members by `CharacterId` (`MemberView.member`) and
 definitions by string id (a feature by its name key); a stack is named by its position in the
 encounter (`stack`). No command addresses a marching-order slot or a list row, so a command
 means the same thing after a reorder or a change to a list.
@@ -860,6 +860,7 @@ means the same thing after a reorder or a change to a list.
 | `Interact` | | Use what is in reach: a site on the party's tile enters its service; else the choices are the door on the faced edge, every group standing in reach (as `Approach`) and every interaction the objects in reach (as `Act`) offer now, less a `once` already spent. One is done at once (as `Door`, `Approach` or `Act`), none is the message `NothingHere`, several are refused (`ChooseVerb`, listing them). A trap's `Disarm` is never done unasked: when it is the one choice it is refused the same way, listing it, and is tried by `Act`. |
 | `Door` | | Open or close the door on the faced edge (else `NoDoor`), for when `Interact` has more than one choice. A broken door is refused (`Broken`) and is not among `Interact`'s choices. Costs 1 minute. Exploring only. |
 | `Search` | | One Investigation roll on the `object` stream by the member best at it who can act (else `VerbRefused` with `NoneCanAct`) against each hidden object in the party's cell and the one it faces, as `Act` reaches them; each whose difficulty the roll meets is found. Takes `search_minutes` (10) whether or not anything is there. Exploring only. |
+| `DetectTraps` | | A look for traps (owner, 2026-12-08): one Wisdom (Perception) roll on the `object` stream by the member best at it who can act (else `VerbRefused` with `NoneCanAct`) against each hidden trap (an object kind with `trap`) in the party's cell and the one it faces, nested ones too; each whose difficulty to find the roll meets is found (`Noticed` with `how` `Detect`). Nothing else hidden is found and no lore is told. Takes `detect_traps_minutes` (a rules value, 10 when unset) whether or not a trap is there. Exploring only. |
 | `Clear` | | Clear the rubble of the doorway on the faced edge that fell in when its door was broken (`DoorFrame` with `collapsed`): `DoorCleared`, then the rules value `rubble_clear_minutes` passes (60 in base, and when unwritten) and the doorway stands open for good. Refused `NothingToClear`. `Interact` never does it: an hour is asked for by name. Exploring only. |
 | `Repair` | `member`, `target` (`{"Object": {object}}` or `{"Door": {x, y, facing}}`) | Repair a damaged or broken thing in touch by tools. The party carries, in any member's pack or the stores, an item whose `craft` is `Tool` for the thing's material (else `NeedsTool`) and, when the thing is broken, supplies (`craft: Supply` for the material) by its size: Tiny 0, Small 1, Medium 2, Large 4, Huge 8, Gargantuan 16 (else `NeedsSupplies`); a thing only damaged takes none. The supplies are used (`ItemSpent`, packs in marching order, then the stores), the member's Dexterity is tried against the rules value `repair_dc` (10 in base, and when unwritten; `Check` with `Ability(Dexterity)`, on the `repair` stream), and on a pass the thing is whole (`ObjectRepaired` or `DoorRepaired`). The minutes by size pass either way: 10, 30, 60, 120, 240, 480. A failed check loses the supplies. Refused `NothingToRepair`, `Buried`, `CannotBeDamaged`, `BeyondRange`, `NoSuchObject`, `NoDoor`, `MemberDown`, `MemberDead`, and `WrongTarget` for a target that is no thing of the map or a thing with no material written. Exploring only. `query::repair_quote` (Tier 1) says the minutes, supplies and material before anything is spent. |
 | `Climb` | `Vertical` (`Up`, `Down`) | Climb a ladder or shaft to the same tile of the next level that way; a ladder on either tile joins them, and the far one must be ground the party can enter (else `NoLadder`). Costs the far terrain's minutes. Exploring only. |
@@ -985,14 +986,14 @@ slot `W`) `feature-F-hide` `end`; any time `react-M-on` `react-M-off`; in a serv
 `room` `rumor` `food-N` `heal-M` `cure-M` `raise-M` `buy-R[-N]` (stock item `R`) `sell-R[-N]`
 (stores item `R`) `deposit-N` `withdraw-N` (copper) `train-M` `choose-M-R` (class-list spell
 `R`) `learn-M-R` (the service's spell `R`); outside one `rest` `short-rest`
-`short-rest-A-B-…` (hit dice per member in marching order); exploring `door`, `search`, `act-O-V` and `act-O-V-N`
+`short-rest-A-B-…` (hit dice per member in marching order); exploring `door`, `search`, `detect-traps`, `act-O-V` and `act-O-V-N`
 (verb `V`, lower case, on object `O`, its `N`th interaction). Party creation, items, `Cast`
 outside a fight and `Dev` have no words. `Command::word` (`command.rs`) gives a command's bare
 verb for logs (`party`, `item`, `cast`, `dev` for those without a word of their own).
 
 ## 9. Events
 
-`Event` has 94 variants. Events carry ids, numbers and roll traces, never text: a member is its
+`Event` has 95 variants. Events carry ids, numbers and roll traces, never text: a member is its
 `CharacterId`, a definition its string id, a place a `Place`. Most commands end with a
 `Visible` event. Groups as in ARCHITECTURE.md §4.2.
 
@@ -1103,9 +1104,10 @@ Tier 2 does not carry them yet (§14).
 
 | Event | Fields | Meaning |
 |---|---|---|
-| `Noticed` | `object` (placement id in the party's map), `how` (`Passive`, `Search`, `Spell`), `by` (the member whose eye or search found it; left out when a spell showed it and in logs written before 2026-12-01) | A hidden object was found and is in reach from now on. `Passive`: after a look while exploring, the party's best passive Perception (members who can act) met its difficulty, its cell in sight within `notice_tiles` (2) cells; `Spell`: a reveal in force (`Utility::Reveal`, a lasting effect like light) reached it within its range on the party's level, seen or not, and it has an aura; `Search`: after `Searched`. Comes before `Visible`. |
+| `Noticed` | `object` (placement id in the party's map), `how` (`Passive`, `Search`, `Detect`, `Spell`), `by` (the member whose eye or search found it; left out when a spell showed it and in logs written before 2026-12-01) | A hidden object was found and is in reach from now on. `Passive`: after a look while exploring, the party's best passive Perception (members who can act) met its difficulty, its cell in sight within `notice_tiles` (2) cells; `Spell`: a reveal in force (`Utility::Reveal`, a lasting effect like light) reached it within its range on the party's level, seen or not, and it has an aura; `Search`: after `Searched`. Comes before `Visible`. |
 | `Forgotten` | `object` (placement id), `map` (the id of the map it is on: the party's, or the one it left) | A find the party left untouched is hidden again: not drawn, not in reach, not a target, until found afresh (a sharp eye spots it again when near and in sight; a search must be made again). After every accepted command: when the party is `forget_tiles` squares from it (a rules value, 10 when no pack sets it, 0 forgets nothing; never less than `notice_tiles` + 1, so the eye does not find and lose a thing in turn; as a king moves, levels not counted) or on another map. Never a thing the party has used (it has a saved state), nor one a reveal in force shows. Comes before the `Noticed` of the same command. |
 | `Searched` | `member` (`CharacterId`), `roll` (`Roll`) | `Search`: who searched and the Investigation roll; each object found follows as `Noticed`, then the lore it turned up as `Lore`. |
+| `TrapsSought` | `member` (`CharacterId`), `roll` (`Roll`) | `DetectTraps`: who looked and the Perception roll; each trap found follows as `Noticed`. |
 | `Lore` | `key` (a text key), `object` (placement id; left out for a cell's) | Lore a search turned up in reach (owner, 2026-10-16): each cell's (`MapDef.lore`), then each object's (a placement's own, else its kind's), when it asks no `dc` or the search's roll meets it; a `once` lore is told the first time only, which the save keeps (`MapState.lore_told`, `ObjectState.told`). |
 | `ObjectUsed` | `object` (placement id in the party's map), `verb`, `success` | `Act` went through; its checks (`Check`) come before it, its effects after it on success, the kind's failure text on a failed check. |
 | `ObjectState` | `object`, `state` | The object moved to a state. |
@@ -1344,6 +1346,13 @@ As of protocol 2:
 ### Additions within protocol 2
 
 Additive (§13), so `PROTOCOL` stays 2:
+
+- 2026-12-08 (detect traps, step 8 D1; `tasks/plans/detect-traps-and-expertise.md`):
+  `Command::DetectTraps` (word `detect-traps`), a look for hidden traps in the party's cell and
+  the one it faces by Perception, beside `Search`, which still finds them by Investigation.
+  `Event::TrapsSought { member, roll }`; `Noticed.how` gains `Detect`. A rules value
+  `detect_traps_minutes` (base pack: 10). 20 commands, 95 events, 84 rejections; `SAVE_SCHEMA`
+  stays 9.
 
 - 2026-12-08 (traps as objects, step 8; `docs/hooks.md`, "Traps"): `Verb` gains `Disarm`, the
   14th verb, offered by a found trap that is not in its safe state; `Act`, `VerbView` and

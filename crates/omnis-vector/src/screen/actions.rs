@@ -117,7 +117,7 @@ const fn facing_name(facing: Facing) -> &'static str {
 
 /// The actions the simulation would accept here, in menu order: the faced door, site or object
 /// (or the verbs, to choose among several), the ground within reach when something lies on it,
-/// a ladder up and down, then Search.
+/// a ladder up and down, then Search and Detect traps.
 #[must_use]
 pub fn available(world: &SimWorld, data: &Data) -> Vec<Offer> {
     let mut offers = Vec::new();
@@ -189,16 +189,19 @@ pub fn available(world: &SimWorld, data: &Data) -> Vec<Offer> {
             does: Does::Command(Command::Clear),
         });
     }
-    let search = Command::Search;
-    let mut commands: Vec<(Command, &str)> =
+    let mut commands: Vec<(Command, String)> =
         [(Vertical::Up, "Climb up"), (Vertical::Down, "Climb down")]
-            .map(|(way, label)| (Command::Climb(way), label))
+            .map(|(way, label)| (Command::Climb(way), label.to_owned()))
             .into();
-    commands.push((search, "Search here"));
+    commands.push((Command::Search, "Search here".to_owned()));
+    // A look for traps beside the search (owner, 2026-12-08): always offered, with its time.
+    let minutes = data.rules.value("detect_traps_minutes").unwrap_or(10);
+    let detect = format!("Detect traps ({minutes} min)");
+    commands.push((Command::DetectTraps, detect));
     for (command, label) in commands {
         if does_something(world, data, &command) {
             offers.push(Offer {
-                label: label.to_owned(),
+                label,
                 does: Does::Command(command),
             });
         }
@@ -206,14 +209,17 @@ pub fn available(world: &SimWorld, data: &Data) -> Vec<Offer> {
     offers
 }
 
-/// Whether Interact may run an action without its being chosen: never a search, a repair,
+/// Whether Interact may run an action without its being chosen: never a search, a look for
+/// traps, a repair,
 /// an attack or the clearing of rubble (they spend ten minutes to hours, or start a fight, so
 /// they are asked for by name).
 #[must_use]
 pub const fn runs_by_default(does: &Does) -> bool {
     !matches!(
         does,
-        Does::Command(Command::Search | Command::Clear) | Does::Attack | Does::Repair
+        Does::Command(Command::Search | Command::DetectTraps | Command::Clear)
+            | Does::Attack
+            | Does::Repair
     )
 }
 

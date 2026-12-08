@@ -93,7 +93,15 @@ fn the_actions_menu_climbs_a_ladder_and_offers_no_climb_off_one() {
         .into_iter()
         .map(|o| o.label)
         .collect();
-    assert_eq!(labels, ["Climb up", "Climb down", "Search here"]);
+    assert_eq!(
+        labels,
+        [
+            "Climb up",
+            "Climb down",
+            "Search here",
+            "Detect traps (10 min)"
+        ]
+    );
     let mut forms = Forms::default();
     let up = screen::apply(
         ScreenId::Actions,
@@ -113,7 +121,7 @@ fn the_actions_menu_climbs_a_ladder_and_offers_no_climb_off_one() {
         .into_iter()
         .map(|o| o.label)
         .collect();
-    assert_eq!(left, ["Search here"]);
+    assert_eq!(left, ["Search here", "Detect traps (10 min)"]);
 }
 
 #[test]

@@ -12,7 +12,7 @@ pub(crate) use act::{act, admit, choices, offered, perform, pick, reach, reachab
 pub use container::contents;
 pub(crate) use container::{put_in, take as take_from_container, take_out};
 pub use knowledge::Knowledge;
-pub(crate) use notice::search;
+pub(crate) use notice::{detect, search};
 pub(crate) use outcome::checks_of;
 pub(crate) use outcome::{effect_of, free_effect, gate, unbind, unbinds};
 

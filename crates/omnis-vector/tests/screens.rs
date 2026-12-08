@@ -543,7 +543,8 @@ fn the_screen_text_lists_the_open_screens_controls_with_their_keys() {
         "[button] \"1  Open the door\"",
         "[button] \"2  Attack...\"",
         "[button] \"3  Search here\"",
-        "[button] \"4  Close\"",
+        "[button] \"4  Detect traps (10 min)\"",
+        "[button] \"5  Close\"",
     ] {
         assert!(text.contains(line), "{line} in:\n{text}");
     }

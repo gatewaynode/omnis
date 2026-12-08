@@ -175,6 +175,8 @@ pub enum Notice {
     Passive,
     /// `Command::Search`.
     Search,
+    /// `Command::DetectTraps`: a look for traps.
+    Detect,
     /// A reveal in force, sensing the object's aura.
     Spell,
 }

@@ -32,6 +32,9 @@ pub enum Command {
     Door,
     /// Search the party's cell and the one it faces for hidden objects (M8.5 step 2).
     Search,
+    /// Look for traps in the party's cell and the one it faces (owner, 2026-12-08): hidden
+    /// trap kinds only, nested ones too, by Perception.
+    DetectTraps,
     /// Climb a ladder or shaft one level up or down, to the same tile (M8.5 step 1b).
     Climb(Vertical),
     /// Build or reorder the party.
@@ -115,6 +118,7 @@ impl Command {
             Command::Interact => "use",
             Command::Door => "door",
             Command::Search => "search",
+            Command::DetectTraps => "detect-traps",
             Command::Clear => "clear",
             Command::Climb(Vertical::Up) => "climb-up",
             Command::Climb(Vertical::Down) => "climb-down",

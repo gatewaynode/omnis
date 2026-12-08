@@ -17,6 +17,7 @@ mod creation_view;
 mod data_ops;
 mod deeds;
 mod deeds_items;
+mod detect;
 mod dev;
 mod disk;
 mod effects;

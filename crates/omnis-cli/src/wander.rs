@@ -185,14 +185,15 @@ impl Walk<'_> {
         if n > 0 && n.is_multiple_of(TELEPORT_EVERY) && self.teleport()? {
             return Ok(true);
         }
-        let command = match self.rng.below(20) {
+        let command = match self.rng.below(21) {
             0..=13 => Command::Step(Direction::Forward),
             14 => Command::Turn(Rotation::Left),
             15 => Command::Turn(Rotation::Right),
             16 => Command::Interact,
             17 => Command::Search,
             18 => Command::Door,
-            _ => Command::Step(Direction::Left),
+            19 => Command::Step(Direction::Left),
+            _ => Command::DetectTraps,
         };
         if self.try_apply(command)? {
             return Ok(true);

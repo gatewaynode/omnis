@@ -146,6 +146,10 @@ fn a_disarm_is_never_the_default_and_is_offered_by_name() {
         [
             ("Disarm...".to_owned(), Does::Choose),
             ("Search here".to_owned(), Does::Command(Command::Search)),
+            (
+                "Detect traps (10 min)".to_owned(),
+                Does::Command(Command::DetectTraps)
+            ),
         ]
     );
     assert_eq!(default_action(&world, &data), Some(Does::Choose));

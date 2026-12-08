@@ -59,7 +59,7 @@ M7c: `feature.rs` (`combat_features`, `uses_left`, `spend_use`, `recover_uses`;
 old saves only).
 
 ## omnis-sim
-- Entry: `command.rs` (19 variants, `Command::{Step, Turn, Interact, Door, Search, Climb, Party, Encounter, Combat, Cast, Item, Service, Rest, Dev, Act, Approach, Attack, Clear, Repair}`,
+- Entry: `command.rs` (20 variants, `Command::{Step, Turn, Interact, Door, Search, Climb, Party, Encounter, Combat, Cast, Item, Service, Rest, Dev, Act, Approach, Attack, Clear, Repair, DetectTraps}`,
   `Rejection` with `fmt_play`/`fmt_items`/`fmt_magic`), `word.rs` (script words: `Word`, `parse_script`,
   `Word::command(world, data)` turns a slot or a list row into an identity when applied), `apply.rs`
   (`match (mode, command)`; `advance()` is the only clock writer; effects pruned there),
@@ -78,7 +78,7 @@ old saves only).
   `objects/outcome.rs` also has a trap's sprung disarm and `unbinds`/`unbind` (a listed spell makes
   it safe); `objects/mod.rs` `orphaned`, `at_hand` (a nested thing and its parent); the trap's data is
   `omnis-data/src/object/trap.rs` (`Trap`, `Disarm`, `Tune`, `disarming`), tests `tests/traps.rs`.
-  `objects/container.rs` (`contents`, `TakeOut`, `PutIn`), `objects/notice.rs` (`look` after each look,
+  `objects/container.rs` (`contents`, `TakeOut`, `PutIn`), `objects/notice.rs` (2026-12-08: `sweep` is the one roll against what is hidden in reach, `search` keeps all and tells lore, `detect` keeps trap kinds, `Command::DetectTraps`, `Event::TrapsSought`, `Notice::Detect`, rule `detect_traps_minutes`; client `screen/actions.rs` "Detect traps (N min)", `shell/text.rs`; tests `omnis-sim/tests/detect.rs`, `omnis-vector/tests/detect.rs`; `look` after each look,
   `search`, `tell` for lore); `ground.rs` (`pile_at`, `Drop`, `PickUp`, `lay` for loot, `found` and `found_at` for what an object gives, 2026-11-13); `combat/loot.rs` (`of`, `draw`);
   `items.rs` (`from_kit`, `from_list`, `out_of_kit`, `actor`); `objects_view.rs` (`objects_view` for
   `objects.get`, `in_sight` for `ViewportModel.objects`/`.piles`); `beings.rs` (M8.5 2c: `BeingView`,

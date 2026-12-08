@@ -254,9 +254,22 @@ fn kit_and_spells(event: &Event, names: &Names, data: &Data) -> Option<String> {
 /// faced door, `door` open or not, each standing group by its front monster's name and count,
 /// then each object by name and state), the items on the ground
 /// within reach (the party's cell and the one it faces), and "Nothing hidden here" when nothing hidden was noticed and no lore was told. Empty for
-/// events with no search; `views` are read after the events.
+/// events with no search; `views` are read after the events. A look for traps (`TrapsSought`)
+/// that found none says only "No traps found here".
 #[must_use]
 pub fn searched(events: &[Event], views: &Views, data: &Data, door: Option<bool>) -> Vec<String> {
+    // A look for traps that found none says so, and nothing of what is within reach.
+    if events
+        .iter()
+        .any(|e| matches!(e, Event::TrapsSought { .. }))
+    {
+        let found = |e: &Event| matches!(e, Event::Noticed { how, .. } if *how == Notice::Detect);
+        return if events.iter().any(found) {
+            Vec::new()
+        } else {
+            vec!["No traps found here".to_owned()]
+        };
+    }
     if !events.iter().any(|e| matches!(e, Event::Searched { .. })) {
         return Vec::new();
     }
@@ -413,6 +426,13 @@ fn objects(event: &Event, names: &Names, data: &Data) -> Option<String> {
                 roll.total
             )
         }
+        Event::TrapsSought { member, roll } => {
+            format!(
+                "{} looks for traps: Perception {}",
+                names.member(*member),
+                roll.total
+            )
+        }
         // Whose find it was, when the engine says (an older save's log names nobody).
         Event::Noticed {
             object: id,
@@ -425,6 +445,8 @@ fn objects(event: &Event, names: &Names, data: &Data) -> Option<String> {
                 (Notice::Search, Some(who)) => format!("{who} finds: {}", object(id)),
                 (Notice::Passive, None) => format!("Spotted: {}", object(id)),
                 (Notice::Search, None) => format!("Found: {}", object(id)),
+                (Notice::Detect, Some(who)) => format!("{who} finds a trap: {}", object(id)),
+                (Notice::Detect, None) => format!("Trap found: {}", object(id)),
                 (Notice::Spell, _) => format!("Sensed by magic: {}", object(id)),
             }
         }

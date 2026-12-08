@@ -336,6 +336,8 @@ fn everything() -> Seen {
         Command::Interact,
         yard(2, 2, Facing::North),
         Command::Search,
+        yard(1, 4, Facing::West),
+        Command::DetectTraps,
     ];
     for (n, command) in walk.into_iter().enumerate() {
         play(&mut game, &format!("yard {}", n + 1), command, &mut seen);

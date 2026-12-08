@@ -1,7 +1,8 @@
-//! Finding hidden objects (M8.5 step 2), three ways. A sharp eye: after each look while
+//! Finding hidden objects (M8.5 step 2), four ways. A sharp eye: after each look while
 //! exploring, the party's best passive Perception against each hidden object whose cell is in
 //! sight within `notice_tiles`. A reveal in force: every hidden object with a magical aura within
-//! its range, seen or not. A search: one Investigation roll by the member best at it against
+//! its range, seen or not. A look for traps (`detect`): one Perception roll against the hidden
+//! traps in the party's cell and the one it faces. A search: one Investigation roll by the member best at it against
 //! each hidden object in the party's cell and the one it faces, which takes `search_minutes`
 //! whether or not anything is there. The same roll turns up lore in reach (owner, 2026-10-16):
 //! each cell's, then each object's (a placement's own, else its kind's), when it asks no
@@ -22,7 +23,7 @@ use alloc::vec::Vec;
 use omnis_core::CharacterId;
 use omnis_data::placement::ResolvedPlacement;
 use omnis_data::{Data, Skill};
-use omnis_rules::{RollMode, passive, reveal_range};
+use omnis_rules::{Roll, RollMode, passive, reveal_range};
 
 /// Cells a sharp eye reaches when the rules do not say.
 const NOTICE_TILES: u16 = 2;
@@ -30,6 +31,8 @@ const NOTICE_TILES: u16 = 2;
 const FORGET_TILES: u16 = 10;
 /// Minutes a search takes when the rules do not say.
 const SEARCH_MINUTES: u32 = 10;
+/// Minutes a look for traps takes when the rules do not say.
+const DETECT_MINUTES: u32 = 10;
 
 /// What the party finds by looking, after a look while exploring: by a reveal in force or by
 /// its best passive Perception.
@@ -80,11 +83,26 @@ pub(crate) fn look(world: &mut World, data: &Data, tiles: &[SeenTile], events: &
     }
 }
 
-/// Search the party's cell and the one it faces.
-pub(crate) fn search(world: &mut World, data: &Data, events: &mut Told) -> Result<(), Rejection> {
+/// Who rolled a sweep, what they rolled, and what it found.
+struct Swept {
+    member: CharacterId,
+    roll: Roll,
+    found: Vec<String>,
+}
+
+/// One roll of `skill` by the member best at it against each hidden placement in the party's
+/// cell and the one it faces that `keep` lets through: the unfound ones it meets, in the order
+/// the cells are reached.
+fn sweep(
+    world: &mut World,
+    data: &Data,
+    skill: Skill,
+    keep: impl Fn(&ResolvedPlacement) -> bool,
+    events: &mut Told,
+) -> Result<Swept, Rejection> {
     let spec = CheckSpec {
-        skill: Some(Skill::Investigation),
-        ability: Skill::Investigation.ability(),
+        skill: Some(skill),
+        ability: skill.ability(),
         mode: RollMode::Normal,
     };
     let member = checks::best(world, data, spec).ok_or(Rejection::VerbRefused {
@@ -103,23 +121,50 @@ pub(crate) fn search(world: &mut World, data: &Data, events: &mut Told) -> Resul
             .map(|(_, p)| p);
         for p in placements {
             let beaten = p.hidden.is_some_and(|dc| roll.total >= i64::from(dc));
-            if beaten && unfound(world, p) && !found.contains(&p.id) {
+            if beaten && keep(p) && unfound(world, p) && !found.contains(&p.id) {
                 found.push(p.id.clone());
             }
         }
     }
-    let total = roll.total;
-    let searcher = world.party.members[member].id;
-    events.push(Event::Searched {
-        member: searcher,
+    Ok(Swept {
+        member: world.party.members[member].id,
         roll,
+        found,
+    })
+}
+
+/// Search the party's cell and the one it faces.
+pub(crate) fn search(world: &mut World, data: &Data, events: &mut Told) -> Result<(), Rejection> {
+    let swept = sweep(world, data, Skill::Investigation, |_| true, events)?;
+    let total = swept.roll.total;
+    events.push(Event::Searched {
+        member: swept.member,
+        roll: swept.roll,
     });
-    for object in found {
-        mark(world, object, Notice::Search, Some(searcher), events);
+    for object in swept.found {
+        mark(world, object, Notice::Search, Some(swept.member), events);
     }
     tell(world, data, total, events);
     let minutes =
         rule(data, "search_minutes").map_or(SEARCH_MINUTES, |v| u32::try_from(v).unwrap_or(0));
+    advance(world, data, minutes, events);
+    Ok(())
+}
+
+/// Look for traps in the party's cell and the one it faces (owner, 2026-12-08): the hidden
+/// trap kinds only, nested ones too, by Perception; no lore is told.
+pub(crate) fn detect(world: &mut World, data: &Data, events: &mut Told) -> Result<(), Rejection> {
+    let trap = |p: &ResolvedPlacement| data.objects.get(&p.kind).is_some_and(|k| k.trap.is_some());
+    let swept = sweep(world, data, Skill::Perception, trap, events)?;
+    events.push(Event::TrapsSought {
+        member: swept.member,
+        roll: swept.roll,
+    });
+    for object in swept.found {
+        mark(world, object, Notice::Detect, Some(swept.member), events);
+    }
+    let minutes = rule(data, "detect_traps_minutes")
+        .map_or(DETECT_MINUTES, |v| u32::try_from(v).unwrap_or(0));
     advance(world, data, minutes, events);
     Ok(())
 }
