@@ -1,28 +1,40 @@
 # Continuity notes
 
-**2026-12-07, later. Traps as objects (step 8, first piece) is under way: plan
-`tasks/plans/traps-as-objects.md` (approved), steps in `tasks/TODO.md` under 8.T. A1 (`d3c618ee`)
-and A2 (`deba29d7`) are committed, gate green at 1809, Sentrux rules pass. Next is A3.**
-- **A3, as designed and not yet started**: (1) `hooks::listening` on `Topic::Thing(parent)` also
-  lists the `Use` hooks (own and kind's) of every placement with `inside == parent`; `placed()`
-  in `hooks.rs` accepts a use of the parent for a nested thing's hook, and is silent when the
-  parent is removed or broken; (2) `ObjectView` gains `inside`, nested things are left out of
-  what is drawn (`objects_view::in_sight`) and unreachable once the parent is gone; (3) the
-  loader's rule in `hook.rs::effect_problems`: `Harm` only for `Owner::Trap` and
-  `Owner::Bearer` ("harms, which only a trap's own hook may: make it a trap object"); add the
-  three cases to bad pack `bad-traps`; give `bad-hooks`' `trap.ron` a `trap`; fix the data
-  unit tests in `hook.rs` and `hook/bearer_tests.rs` that harm from a kind, placement or cell;
-  (4) fixtures: yard `chest_2`'s needle and `pit`'s post needle become nested trap kinds,
-  `pit`'s five cell traps and `shrine`'s darts become trap objects in plain sight with no
-  disarm (one kind each; the shrine's darts are the pit's with `tune.dice`), tests in
-  `hooks_harm.rs`, `hooks_yard.rs`, `hooks_shrine.rs`, the client's `hooks*.rs` follow;
-  (5) the MCP schema's `hook_effect()` stops offering `Harm` for a map's hooks
-  (`schema_proof.rs` pins); `editor/tips.rs` and `stamp.rs` mention Harm.
-- **A4**: a listed spell cast at a trap disarms it (`targets.rs`, `casting.rs`,
-  `combat/cast.rs`); `utility.rs::HAND` gains `Disarm`, and a try by the hand has no tripper
-  (`objects::perform` needs to know it is the hand's). **A5**: base prefabs, client, documents,
-  the sheet. Then parts B and C (the editor), each with its own try.
-- Mutation runners in the scratchpad: `mut_data.py` (data crate), `mut_traps.py` (sim).
+**2026-12-08. Traps as objects (step 8, first piece): part A is built but for its documents
+and the try. Plan `tasks/plans/traps-as-objects.md` (approved, with "As built" notes), steps
+in `tasks/TODO.md` under 8.T. Commits: A1 `d3c618ee`, A2 `deba29d7`, A3 `7bd7ebe9`, A4
+`1e9e17a3`, A5's prefabs and client `de7d09ee`. Gate green at 1819, Sentrux rules pass.**
+- **Left of A5, in order**: (1) `docs/hooks.md`: a trap reference (the `trap` block, `find`,
+  `safe`, `disarm` with skill, dc, tool, spells, minutes, texts; the placement's `inside` and
+  `tune`; a short note on the harm rule and nesting is already there); `docs/api.md` changelog
+  (`Verb::Disarm` the 14th verb, `ObjectView.inside`, the placement's `inside` and `tune`, a
+  map's hook schema without `Harm`, counts unchanged: 94 events, 84 rejections, 19 commands,
+  SAVE_SCHEMA 9, protocol 2); ARCHITECTURE 4.8 (ask the owner before changing a vision
+  document only if it drifts; this is a record of what is built); the code map if it lists
+  files. (2) Sheet `tasks/acceptance/traps.md`; `just qa` captures (`--screenshot`) and a walk
+  by MCP commands of the yard (plate, chest and needle) and `hooked:map:traps`; if the dev
+  socket fails as on 2026-12-04, find out why first. (3) Hand Try 1 to the owner.
+- **To tell the owner at the try** (all in the tracker): the disarming spell is road only; a
+  spell with no effect of its own is castable on the road when a trap lists it; a trap that
+  lists Mage Hand needs no roll from it; the loader refuses a nested thing whose hook hears
+  its cell; the golden replays were re-baselined for the base pack's new hash (I had said
+  they would not move: the behaviour did not, the file records the pack's hash); the
+  editor's object stamp now offers the five base kinds in every pack; the base prefabs'
+  numbers (dart plate and needle from the SRD, re-expressed; gas vent and blade are Omnis's
+  own; a tuned dice replaces every harm roll of the trap); the editor's preview still draws a
+  nested thing.
+- **Then** parts B (B0 splits, B1 form fields, B2 palette and "make my own copy") and C (the
+  hook builder), each with its own try. Before B2 and C2, ask where each new screen piece
+  stands, when it goes, what draws the eye (LESSONS 2026-12-01).
+- Engine shape, for whoever resumes: a trap's disarm is an ordinary interaction the loader
+  appends (`ObjectKind::arm`); `objects::perform(.., afar, ..)` and `hooks::Tripper`
+  (`Deed`, `Member`, `Afar`) say who stands in front of a sprung trap; `objects::at_hand` and
+  `orphaned` hold a nested thing to its parent; `casting::unbound` and `objects::unbind` are
+  the spell's path. Fixtures: `hooked` 0.1.22 (maps `traps`, `nest`, `pit`, `shrine`; spell
+  `hooked:spell:unbind`), `objects` 0.1.19 (`needle_1` in `chest_2`), `bad-traps` 0.1.3 (24
+  messages), base 0.1.14.
+- Mutation runners in the scratchpad: `mut_a3_data.py`, `mut_a3_sim.py`, `mut_a4.py` (the
+  pattern: a list of `(file, old, new)`, each asserted unique, restored in `finally`).
 - The owner works in the tree meanwhile (`scripts/vectorcraft-outline.py`, its test and
   `scripts/resdie-buildings.md` are untracked and not mine).
 
