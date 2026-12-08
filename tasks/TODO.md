@@ -1614,7 +1614,14 @@ the documentation alone.
                 A3's, since the chest's needle needs nesting first; the fixtures' step traps are
                 converted in A2, the needles in A3. The editor's object form holds `inside` and
                 `tune` as text until B1.
-          - [ ] A2 Disarm: offer, admit, pass, near miss, sprung; safe is silent.
+          - [x] A2 Disarm. The loader adds a trap's disarm to its kind's interactions
+                (`Trap::disarming`, `ObjectKind::arm`), so the tool, the dim reason, the time, the
+                view and Mage Hand's reach go through the existing use path. A miss by 5 springs
+                the kind's harming hooks on the one who tried (`hooks/fire.rs::sprung`,
+                `harm::Aim`); a safe trap's hooks are silent; `tune` changes the DC and the dice.
+                Fixture `hooked:map:traps` (snare, gun, vents; pack 0.1.17), the yard's plate a
+                trap (objects 0.1.18). `tests/traps.rs` (7), 18 mutants killed. A use takes 1
+                minute unless the trap says.
           - [ ] A3 Nesting: the parent's uses heard, the view, removal.
           - [ ] A4 Spells that disarm, and Mage Hand.
           - [ ] A5 Base prefabs, client, MCP schema, documents, `tasks/acceptance/traps.md`.

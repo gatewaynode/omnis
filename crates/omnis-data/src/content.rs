@@ -89,7 +89,7 @@ pub(crate) struct RawContent {
 }
 
 /// Check references and text keys, compile the rules, intern everything.
-pub(crate) fn resolve_content(raw: RawContent, data: &mut Data, errors: &mut Vec<DataError>) {
+pub(crate) fn resolve_content(mut raw: RawContent, data: &mut Data, errors: &mut Vec<DataError>) {
     check_references(&raw, errors);
     check_monster_spells(&raw, errors);
     check_text_keys(&raw, data, errors);
@@ -115,6 +115,7 @@ pub(crate) fn resolve_content(raw: RawContent, data: &mut Data, errors: &mut Vec
     data.spells = intern(raw.spells, &mut data.registry.spells);
     data.monsters = intern(raw.monsters, &mut data.registry.monsters);
     data.services = intern(raw.services, &mut data.registry.services);
+    raw.objects.values_mut().for_each(|(_, kind)| kind.arm());
     data.objects = intern(raw.objects, &mut data.registry.objects);
     data.loot = intern(raw.loot, &mut data.registry.loot);
     // After `check_objects` interned the flags object kinds name, so a declaration never moves

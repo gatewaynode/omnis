@@ -78,10 +78,7 @@ pub(crate) fn pick<'d>(
     };
     let state = String::from(state_of(world, world.position.map, placement));
     let mut refusal = None;
-    let here = |it: &Interaction| it.when_state.as_deref().is_none_or(|s| s == state);
-    let offered = kind.interactions.iter().enumerate();
-    let offered = offered.filter_map(|(i, it)| u8::try_from(i).ok().map(|i| (i, it)));
-    for (index, interaction) in offered.filter(|(_, it)| here(it) && verbs.contains(&it.verb)) {
+    for (index, interaction) in offered(kind, &state).filter(|(_, it)| verbs.contains(&it.verb)) {
         let mut roller = Roller::take_stream(world, "object");
         match admit(world, data, placement, index, interaction, &mut roller) {
             Ok(()) => return Ok((index, interaction)),
@@ -119,14 +116,14 @@ pub(crate) fn admit(
 }
 
 /// The interactions a kind offers in `state`, with their indices in the kind.
-pub(crate) fn offered<'k>(
+pub(crate) fn offered<'k, 's>(
     kind: &'k ObjectKind,
-    state: &'k str,
-) -> impl Iterator<Item = (u8, &'k Interaction)> + use<'k> {
+    state: &'s str,
+) -> impl Iterator<Item = (u8, &'k Interaction)> + use<'k, 's> {
     kind.interactions
         .iter()
         .enumerate()
-        .filter(move |(_, it)| it.when_state.as_deref().is_none_or(|s| s == state))
+        .filter(move |(_, it)| kind.offers(it, state))
         .filter_map(|(i, it)| u8::try_from(i).ok().map(|i| (i, it)))
 }
 

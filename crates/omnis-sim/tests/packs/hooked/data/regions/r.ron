@@ -1,1 +1,1 @@
-(schema: 1, id: "hooked:region:r", name: "hooked:text:region", kind: Wild, company: 100, stability: 800, rule: "time.wild", couplings: [], maps: ["hooked:map:row", "hooked:map:pit", "hooked:map:shrine"])
+(schema: 1, id: "hooked:region:r", name: "hooked:text:region", kind: Wild, company: 100, stability: 800, rule: "time.wild", couplings: [], maps: ["hooked:map:row", "hooked:map:pit", "hooked:map:shrine", "hooked:map:traps"])

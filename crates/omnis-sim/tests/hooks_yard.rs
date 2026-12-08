@@ -60,7 +60,7 @@ fn the_hidden_plate_throws_darts_at_whoever_leads() {
         let first = world.party.members[0].id;
         assert!(!world.known.has_noticed(yard(&data), "plate_1"));
         let mut unfound = world.clone();
-        assert!(enacted(&mut unfound, &data, act("plate_1", Verb::Use)).is_err());
+        assert!(enacted(&mut unfound, &data, act("plate_1", Verb::Disarm)).is_err());
         let told = enacted(&mut world, &data, FORWARD).expect("the step");
         assert_eq!((world.position.x, world.position.y), (1, 4));
         assert_eq!(fired(&told), ["darts"]);
@@ -89,21 +89,49 @@ fn the_hidden_plate_throws_darts_at_whoever_leads() {
     assert!(passed > 0 && failed > 0, "{passed} passed, {failed} failed");
 }
 
-/// Found, the plate can be wedged; wedged, it lets the party over, and it cannot be wedged twice.
+/// The party carries thieves' tools.
+fn with_tools(world: &mut World, data: &Data) {
+    let tools = data.registry.items.get("base:item:thieves_tools");
+    world.party.inventory.push((tools.expect("tools"), 1));
+}
+
+/// Found, the plate can be wedged with thieves' tools and a sleight of hand; wedged, it lets
+/// the party over, and it cannot be wedged twice. Unfound it is not there to work, and with no
+/// tools it is refused.
 #[test]
 fn a_found_plate_is_wedged_and_throws_nothing() {
     let data = objects();
-    let mut world = stood(&data, 3, 2, 4, Facing::West);
-    world.known.notice(yard(&data), "plate_1");
-    let told = enacted(&mut world, &data, act("plate_1", Verb::Use)).expect("wedged");
-    assert!(says(&told, "plate_1", "objects:text:plate.disarmed"));
-    assert_eq!(fired(&told), [] as [&str; 0]);
-    assert!(enacted(&mut world.clone(), &data, act("plate_1", Verb::Use)).is_err());
-    let told = enacted(&mut world, &data, FORWARD).expect("the step");
-    assert_eq!((world.position.x, world.position.y), (1, 4));
-    assert_eq!(fired(&told), [] as [&str; 0]);
-    assert_eq!(damage(&told), []);
-    assert_eq!(world.party.members[0].hp, 20);
+    let disarm = || act("plate_1", Verb::Disarm);
+    let mut wedged = 0;
+    for seed in 1..=30 {
+        let mut world = stood(&data, seed, 2, 4, Facing::West);
+        with_tools(&mut world, &data);
+        assert!(
+            enacted(&mut world.clone(), &data, disarm()).is_err(),
+            "unfound"
+        );
+        world.known.notice(yard(&data), "plate_1");
+        let mut bare = world.clone();
+        bare.party.inventory.clear();
+        assert!(enacted(&mut bare, &data, disarm()).is_err(), "no tools");
+        let told = enacted(&mut world, &data, disarm()).expect("a try");
+        if !says(&told, "plate_1", "objects:text:plate.disarmed") {
+            assert!(
+                says(&told, "plate_1", "objects:text:plate.slipped"),
+                "seed {seed}"
+            );
+            continue;
+        }
+        wedged += 1;
+        assert_eq!(fired(&told), [] as [&str; 0]);
+        assert!(enacted(&mut world.clone(), &data, disarm()).is_err());
+        let told = enacted(&mut world, &data, FORWARD).expect("the step");
+        assert_eq!((world.position.x, world.position.y), (1, 4));
+        assert_eq!(fired(&told), [] as [&str; 0]);
+        assert_eq!(damage(&told), []);
+        assert_eq!(world.party.members[0].hp, 20);
+    }
+    assert!(wedged > 0);
 }
 
 /// Whether `told` is a lid that came up.
@@ -233,12 +261,18 @@ fn the_way_from_the_start_to_the_needle_can_be_walked() {
     assert_eq!((world.position.x, world.position.y), (2, 4));
     assert_eq!(world.mode.kind(), omnis_sim::world::ModeKind::Explore);
     search_for(&mut world, "plate_1");
-    go(&mut world, &[act("plate_1", Verb::Use), step.clone()]);
+    with_tools(&mut world, &data);
+    for _ in 0..60 {
+        let told = enacted(&mut world, &data, act("plate_1", Verb::Disarm)).expect("a try");
+        if says(&told, "plate_1", "objects:text:plate.disarmed") {
+            break;
+        }
+    }
+    let hp: Vec<i32> = world.party.members.iter().map(|m| m.hp).collect();
+    go(&mut world, std::slice::from_ref(&step));
     assert_eq!((world.position.x, world.position.y), (1, 4));
-    assert_eq!(
-        world.party.members[0].hp, 20,
-        "the wedged plate threw nothing"
-    );
+    let after: Vec<i32> = world.party.members.iter().map(|m| m.hp).collect();
+    assert_eq!(after, hp, "the wedged plate threw nothing");
     for _ in 0..60 {
         let told = enacted(&mut world, &data, act("chest_2", Verb::Open)).expect("a try");
         if opened(&told, "chest_2") {

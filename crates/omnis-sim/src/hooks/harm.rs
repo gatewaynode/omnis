@@ -32,18 +32,27 @@ fn stands(world: &World, data: &Data) -> bool {
     world.party.members.iter().any(|m| can_fight(m, data))
 }
 
-/// The marching-order slots of those `whom` names, the dead left out: `bearer` is the member
-/// who bears the hook, when a member does.
-pub(super) fn aimed(
-    world: &World,
-    data: &Data,
-    whom: Whom,
-    bearer: Option<CharacterId>,
-) -> Vec<usize> {
+/// Whom a hook's effect is aimed from: the member who bears the hook, when a member does, and
+/// the member whose failed disarm sprang it, when one did.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct Aim {
+    /// The hook's bearer: whom `Whom::Bearer` names.
+    pub bearer: Option<CharacterId>,
+    /// The one who sprang a trap by hand: whom `Whom::Front` names then, wherever they march.
+    pub tripper: Option<CharacterId>,
+}
+
+/// The marching-order slots of those `whom` names from `aim`, the dead left out.
+pub(super) fn aimed(world: &World, data: &Data, whom: Whom, aim: Aim) -> Vec<usize> {
     let members = world.party.members.iter().enumerate();
+    let bearer = aim.bearer;
     match whom {
         Whom::Everyone => members
             .filter(|(_, m)| !is_dead(m, data))
+            .map(|(i, _)| i)
+            .collect(),
+        Whom::Front if aim.tripper.is_some() => members
+            .filter(|(_, m)| Some(m.id) == aim.tripper && !is_dead(m, data))
             .map(|(i, _)| i)
             .collect(),
         Whom::Front => members
@@ -59,12 +68,12 @@ pub(super) fn aimed(
     }
 }
 
-/// Do the harm `effect` is, when it is one, to those it hits; `bearer` as for [`aimed`].
+/// Do the harm `effect` is, when it is one, to those it hits from `aim`.
 pub(super) fn spring(
     world: &mut World,
     data: &Data,
     effect: &HookEffect,
-    bearer: Option<CharacterId>,
+    aim: Aim,
     told: &mut Told,
 ) -> Result<(), RuleError> {
     let HookEffect::Harm {
@@ -78,7 +87,7 @@ pub(super) fn spring(
         return Ok(());
     };
     let stood = stands(world, data);
-    let hit = aimed(world, data, *whom, bearer);
+    let hit = aimed(world, data, *whom, aim);
     if hit.is_empty() {
         return Ok(());
     }

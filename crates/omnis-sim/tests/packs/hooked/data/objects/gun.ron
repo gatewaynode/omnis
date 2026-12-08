@@ -1,0 +1,18 @@
+// A spring gun: one shot at whoever leads, once, then its kick at the same one and smoke over
+// everyone each time. No tool
+// disarms it, and its difficulty is past anyone the fixture knows.
+(
+    schema: 1, id: "hooked:object:gun", name: "hooked:text:gun",
+    look: (shape: Slab, width: 2, depth: 2, height: 1),
+    initial_state: "armed", states: {"armed": (), "safe": ()},
+    trap: Some((safe: "safe", disarm: Some((skill: SleightOfHand, dc: 30)))),
+    hooks: [
+        (id: "shot", on: Enter, phase: After, then: [
+            Harm(dice: (count: 5, sides: 1, modifier: 0), kind: Piercing, whom: Front, on_save: Half)], once: true),
+        (id: "kick", on: Enter, phase: After, then: [
+            Harm(dice: (count: 2, sides: 1, modifier: 0), kind: Bludgeoning, whom: Front, on_save: Half)]),
+        (id: "smoke", on: Enter, phase: After, then: [
+            Harm(dice: (count: 1, sides: 1, modifier: 0), kind: Fire, whom: Everyone, on_save: Half)]),
+        (id: "click", on: Enter, phase: After, then: [Message("hooked:text:gun.click")]),
+    ],
+)

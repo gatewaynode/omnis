@@ -250,6 +250,16 @@ impl HookEffect {
         }
     }
 
+    /// This effect with a harm's dice changed to `dice`; any other effect as it is.
+    #[must_use]
+    pub fn with_dice(&self, dice: Dice) -> HookEffect {
+        let mut tuned = self.clone();
+        if let HookEffect::Harm { dice: own, .. } = &mut tuned {
+            *own = dice;
+        }
+        tuned
+    }
+
     /// The text key it shows, when it shows one.
     #[must_use]
     pub fn text_key(&self) -> Option<&str> {

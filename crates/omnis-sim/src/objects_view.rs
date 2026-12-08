@@ -13,7 +13,7 @@ use crate::event::CheckKind;
 use crate::ground::{cells, in_reach, pile_at};
 use crate::names::id_of;
 use crate::objects::{
-    admit, check_of, contents, found_in, offered, reachable, removed_in, state_in, state_of,
+    admit, checks_of, contents, found_in, offered, reachable, removed_in, state_in, state_of,
 };
 use crate::world::{Mode, World};
 use alloc::collections::BTreeSet;
@@ -193,10 +193,7 @@ fn object(world: &World, data: &Data, p: &ResolvedPlacement, kind: &ObjectKind) 
             verb: interaction.verb,
             option: u8::try_from(earlier).unwrap_or(u8::MAX),
             label: interaction.label.clone(),
-            checks: interaction
-                .requires
-                .iter()
-                .filter_map(check_of)
+            checks: checks_of(p, interaction)
                 .map(|(_, kind, dc)| CheckView { kind, dc })
                 .collect(),
             minutes: interaction.minutes.unwrap_or(INTERACT_MINUTES),

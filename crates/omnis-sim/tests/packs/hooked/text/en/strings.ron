@@ -55,5 +55,13 @@
         "hooked:text:spring": "Warm water wells up underfoot.",
         "hooked:text:brimming.name": "Brimming",
         "hooked:text:doomed.name": "Doomed",
+        "hooked:text:traps": "The Trapped Row",
+        "hooked:text:snare": "Snare",
+        "hooked:text:snare.safe": "The snare's jaws are pinned.",
+        "hooked:text:snare.slip": "The pick slips.",
+        "hooked:text:snare.bite": "The snare snaps shut.",
+        "hooked:text:vent": "Vent",
+        "hooked:text:gun": "Spring gun",
+        "hooked:text:gun.click": "Something clicks.",
     },
 )

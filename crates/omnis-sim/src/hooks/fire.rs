@@ -13,7 +13,8 @@
 //! told (`HookRefused`) and leaves nothing of that reach behind. A reach for what is already
 //! so (a door open, a thing in the state) does nothing and tells nothing.
 
-use super::{Carrier, HookOwner, HookRef, answers, before_door, find, member};
+use super::harm::Aim;
+use super::{Carrier, HookOwner, HookRef, answers, before_door, find, holds, member};
 use crate::apply::{door_broken, toggle_door};
 use crate::command::Rejection;
 use crate::deed::{Act, Bearer, Deed, Thing, Told};
@@ -21,7 +22,8 @@ use crate::event::Event;
 use crate::objects;
 use crate::world::World;
 use alloc::boxed::Box;
-use omnis_core::Position;
+use omnis_core::{CharacterId, Position};
+use omnis_data::placement::ResolvedPlacement;
 use omnis_data::{Data, Hook, HookEffect, ObjectEffect, Phase, Raise};
 use omnis_rules::RuleError;
 
@@ -52,7 +54,6 @@ pub(crate) fn fire(
     let Some((hook, carrier)) = find(data, at) else {
         return Ok(());
     };
-    let (bearer, member) = (carrier.thing(), carrier.member());
     let failed = matches!(deed.act, Act::Use { success: false, .. });
     if hook.phase != phase || failed || at.map != world.position.map {
         return Ok(());
@@ -60,6 +61,64 @@ pub(crate) fn fire(
     if spent(world, data, at, hook, carrier) || !answers(world, data, at, &deed.act) {
         return Ok(());
     }
+    run(world, data, at, (hook, carrier), None, told)
+}
+
+/// A disarm that fell short by `SPRUNG_BY` springs the trap `placement` on `tripper`, the
+/// member who tried: each of its kind's hooks that harms, not spent and with its requirements
+/// holding, does all it does now, whatever it waits for, and what it aims at whoever leads
+/// lands on the one who tried.
+pub(crate) fn sprung(
+    world: &mut World,
+    data: &Data,
+    placement: &ResolvedPlacement,
+    tripper: CharacterId,
+    told: &mut Told,
+) -> Result<(), RuleError> {
+    let map = world.position.map;
+    let row = data.maps.get(&map).and_then(|m| {
+        let at = m.objects.iter().position(|p| p.id == placement.id)?;
+        u16::try_from(at).ok()
+    });
+    let (Some(row), Some(kind)) = (row, data.objects.get(&placement.kind)) else {
+        return Ok(());
+    };
+    let harms = |hook: &Hook| {
+        hook.then
+            .iter()
+            .any(|e| matches!(e, HookEffect::Harm { .. }))
+    };
+    for index in 0..kind.hooks.len() {
+        let at = HookRef {
+            map,
+            owner: HookOwner::Kind(row),
+            index: u8::try_from(index).unwrap_or(u8::MAX),
+        };
+        let Some((hook, carrier)) = find(data, at).filter(|(hook, _)| harms(hook)) else {
+            continue;
+        };
+        if !spent(world, data, at, hook, carrier) && holds(world, data, hook) {
+            run(world, data, at, (hook, carrier), Some(tripper), told)?;
+        }
+    }
+    Ok(())
+}
+
+/// Let the hook `at` do what it does: mark it when it answers once, tell that it fired, then
+/// each effect in order. `tripper` is the member whose failed disarm sprang it, when one did.
+fn run(
+    world: &mut World,
+    data: &Data,
+    at: HookRef,
+    (hook, carrier): (&Hook, Carrier),
+    tripper: Option<CharacterId>,
+    told: &mut Told,
+) -> Result<(), RuleError> {
+    let (bearer, member) = (carrier.thing(), carrier.member());
+    let aim = Aim {
+        bearer: member,
+        tripper,
+    };
     let id = hook.id.clone();
     if hook.once {
         match carrier {
@@ -107,12 +166,16 @@ pub(crate) fn fire(
                     });
                 }
             }
-            HookEffect::Harm { .. } => super::harm::spring(world, data, effect, member, told)?,
+            HookEffect::Harm { .. } => {
+                let tuned = bearer.and_then(|p| p.tune).and_then(|t| t.dice);
+                let effect = tuned.map_or_else(|| effect.clone(), |dice| effect.with_dice(dice));
+                super::harm::spring(world, data, &effect, aim, told)?;
+            }
             HookEffect::Heal { dice, whom } => {
-                super::boon::heal(world, data, *dice, *whom, member, told)?;
+                super::boon::heal(world, data, *dice, *whom, aim, told)?;
             }
             HookEffect::Condition { id, set, whom } => {
-                super::boon::condition(world, data, (id, *set), *whom, member, told);
+                super::boon::condition(world, data, (id, *set), *whom, aim, told);
             }
             // A before-hook's answers are `judge`'s.
             HookEffect::Refuse(_) | HookEffect::Rewrite(_) => {}

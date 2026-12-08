@@ -1,36 +1,23 @@
-// A dart plate in the floor (universal hooks, step 5.7): armed, it answers the cell being
-// entered with darts at whoever walks in front; found, it can be made safe. Kept small: step 8
-// remakes traps as things with a builder and a faction.
+// A dart plate in the floor: a trap (traps as objects, A2). Hidden wherever it lies; armed, it
+// answers the cell being entered with darts at whoever walks in front; found, it is wedged
+// safe by a sleight of hand with thieves' tools.
 (
     schema: 1,
     id: "objects:object:plate",
     name: "objects:text:plate.name",
     look: (shape: Slab, width: 4, depth: 4, height: 1),
     initial_state: "armed",
-    states: {
-        "armed": (),
-        "safe": (),
-    },
+    states: { "armed": (), "safe": () },
     attributes: (material: Some(Stone)),
-    interactions: [
-        (
-            verb: Use,
-            label: Some("objects:text:plate.disarm"),
-            when_state: Some("armed"),
-            effects: [SetState("safe"), Message("objects:text:plate.disarmed")],
-            minutes: Some(5),
-        ),
-    ],
+    trap: Some((
+        find: Some(16),
+        safe: "safe",
+        disarm: Some((skill: SleightOfHand, dc: 12, tool: Some("base:item:thieves_tools"), minutes: Some(5),
+            done: Some("objects:text:plate.disarmed"), failure: Some("objects:text:plate.slipped"))),
+    )),
     hooks: [
-        (
-            id: "darts",
-            on: Enter,
-            phase: After,
-            when_state: Some("armed"),
-            then: [
-                Message("objects:text:plate.darts"),
-                Harm(dice: (count: 2, sides: 4, modifier: 0), kind: Piercing, save: Some((Dexterity, 12)), whom: Front, on_save: Half),
-            ],
-        ),
+        ( id: "darts", on: Enter, phase: After,
+          then: [ Message("objects:text:plate.darts"),
+                  Harm(dice: (count: 2, sides: 4, modifier: 0), kind: Piercing, save: Some((Dexterity, 12)), whom: Front, on_save: Half) ] ),
     ],
 )

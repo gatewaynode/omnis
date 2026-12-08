@@ -21,7 +21,7 @@
         "objects:text:chest.gold": "Coins glint at the bottom.",
         "objects:text:chest.needle": "A needle springs from the lock.",
         "objects:text:plate.name": "Floor plate",
-        "objects:text:plate.disarm": "Wedge it",
+        "objects:text:plate.slipped": "The wedge slips; the plate is still live.",
         "objects:text:plate.disarmed": "The plate is wedged and will not sink.",
         "objects:text:plate.darts": "The plate sinks. Darts fly from the hedge.",
         "objects:text:lever.name": "Lever",

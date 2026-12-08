@@ -293,6 +293,27 @@ pub struct ObjectKind {
 }
 
 impl ObjectKind {
+    /// Add a trap's disarm to what the party can do with the kind (`Trap::disarming`). Called
+    /// once by the loader, after the checks, so a file never writes it.
+    pub(crate) fn arm(&mut self) {
+        let disarming = self.trap.as_ref().and_then(Trap::disarming);
+        self.interactions.extend(disarming);
+    }
+
+    /// Whether `interaction` is offered in `state`: in its own state when it names one, and a
+    /// disarm in any state but the trap's safe one.
+    #[must_use]
+    pub fn offers(&self, interaction: &Interaction, state: &str) -> bool {
+        interaction.when_state.as_deref().is_none_or(|s| s == state)
+            && !(interaction.verb == Verb::Disarm && self.is_safe(state))
+    }
+
+    /// Whether the kind is a trap standing in its safe state, where its hooks are silent.
+    #[must_use]
+    pub fn is_safe(&self, state: &str) -> bool {
+        self.trap.as_ref().is_some_and(|t| t.safe == state)
+    }
+
     /// Shape checks that need no other file.
     pub fn validate(&self, file: &Path, errors: &mut Vec<DataError>) {
         let mut error = |message: String| errors.push(DataError::new(file, message));

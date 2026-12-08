@@ -2,7 +2,7 @@
 //! a trap's hooks may harm (`hook.rs`), so every harm in the world can be found and made safe:
 //! a trap says how hard it is to find, the state it is safe in, and how it is disarmed.
 
-use super::ObjectKind;
+use super::{Effect, Interaction, ObjectKind, Requirement, Verb};
 use crate::limits::{MAX_CHECK_DC, MAX_DISARM_SPELLS};
 use crate::terms::Skill;
 use omnis_core::Dice;
@@ -85,6 +85,36 @@ impl Tune {
 }
 
 impl Trap {
+    /// The disarm as the interaction the engine works: the tool carried, the skill rolled,
+    /// the safe state set. The loader adds it to the kind's own once the kind is checked
+    /// ([`ObjectKind::arm`]), so a disarm is offered, refused, timed and shown as any use is.
+    #[must_use]
+    pub fn disarming(&self) -> Option<Interaction> {
+        let disarm = self.disarm.as_ref()?;
+        let tool = disarm.tool.iter().map(|id| Requirement::Item {
+            id: id.clone(),
+            consume: false,
+        });
+        let roll = Requirement::Skill {
+            skill: disarm.skill,
+            dc: disarm.dc,
+        };
+        let said = disarm.done.iter().cloned().map(Effect::Message);
+        Some(Interaction {
+            verb: Verb::Disarm,
+            label: None,
+            when_state: None,
+            requires: tool.chain([roll]).collect(),
+            effects: [Effect::SetState(self.safe.clone())]
+                .into_iter()
+                .chain(said)
+                .collect(),
+            failure: disarm.failure.clone(),
+            once: false,
+            minutes: disarm.minutes,
+        })
+    }
+
     /// What is wrong with it by itself, on `kind`.
     pub(super) fn problems(&self, kind: &ObjectKind) -> Vec<String> {
         let mut problems = Vec::new();

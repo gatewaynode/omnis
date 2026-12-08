@@ -19,7 +19,7 @@ use alloc::vec::Vec;
 use omnis_core::{ItemId, MapId};
 use omnis_data::omnis_expr::Value;
 use omnis_data::placement::ResolvedPlacement;
-use omnis_data::{Data, Interaction, ObjectEffect, Requirement};
+use omnis_data::{Data, Interaction, ObjectEffect, Requirement, SPRUNG_BY, Verb};
 use omnis_rules::{Character, RollMode, RuleError};
 
 /// Resolve interaction `index` of the placement's kind, already found to be offered and
@@ -34,16 +34,15 @@ pub(super) fn resolve(
     events: &mut Told,
 ) -> Result<(), Rejection> {
     let mut success = true;
-    for requirement in &interaction.requires {
-        let Some((spec, kind, dc)) = check_of(requirement) else {
-            continue;
-        };
+    let mut sprung = None;
+    for (spec, kind, dc) in checks_of(placement, interaction) {
         let member = checks::best(world, data, spec).ok_or(Rejection::VerbRefused {
             reason: Refusal::NoneCanAct,
         })?;
         let roll = checks::roll(world, data, member, spec, &mut roller, events)
             .map_err(Rejection::Rule)?;
-        let passed = roll.total >= dc;
+        let roll_total = roll.total;
+        let passed = roll_total >= dc;
         events.push(Event::Check {
             actor: ActorRef::Member(world.party.members[member].id),
             kind,
@@ -53,6 +52,10 @@ pub(super) fn resolve(
         });
         if !passed {
             success = false;
+            let short = dc.saturating_sub(roll_total);
+            if interaction.verb == Verb::Disarm && short >= i64::from(SPRUNG_BY) {
+                sprung = Some(world.party.members[member].id);
+            }
             break;
         }
     }
@@ -85,6 +88,9 @@ pub(super) fn resolve(
         });
     }
     roller.store(world);
+    if let Some(member) = sprung {
+        crate::hooks::sprung(world, data, placement, member, events).map_err(Rejection::Rule)?;
+    }
     advance(
         world,
         data,
@@ -92,6 +98,20 @@ pub(super) fn resolve(
         events,
     );
     Ok(())
+}
+
+/// The checks an interaction rolls on a placement, in order: a trap's disarm at the
+/// difficulty its placement tunes it to, when it does.
+pub(crate) fn checks_of<'a>(
+    placement: &'a ResolvedPlacement,
+    interaction: &'a Interaction,
+) -> impl Iterator<Item = (CheckSpec, CheckKind, i64)> + use<'a> {
+    let tuned = placement
+        .tune
+        .and_then(|t| t.disarm_dc)
+        .filter(|_| interaction.verb == Verb::Disarm);
+    let checks = interaction.requires.iter().filter_map(check_of);
+    checks.map(move |(spec, kind, dc)| (spec, kind, tuned.map_or(dc, i64::from)))
 }
 
 /// A requirement that needs no die: refuse when it does not hold.
@@ -168,7 +188,7 @@ pub(crate) fn gate(
 }
 
 /// The check a requirement rolls, its kind in the event, and its difficulty.
-pub(crate) fn check_of(requirement: &Requirement) -> Option<(CheckSpec, CheckKind, i64)> {
+fn check_of(requirement: &Requirement) -> Option<(CheckSpec, CheckKind, i64)> {
     let mode = RollMode::Normal;
     match *requirement {
         Requirement::Skill { skill, dc } => Some((

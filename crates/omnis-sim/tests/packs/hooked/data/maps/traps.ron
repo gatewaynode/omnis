@@ -1,0 +1,18 @@
+// A row of six cells of trap objects (traps as objects, A2). From the east: the start, a snare
+// as its kind makes it, one tuned easy with heavier teeth, one tuned past anyone, a spring gun,
+// and two vents: one hidden as its kind says, one as its placement says.
+(
+    schema: 1, id: "hooked:map:traps", name: "hooked:text:traps", kind: Outdoor, tileset: "test:tileset:outdoor",
+    width: 6, height: 1, start: (5, 0, West),
+    wall: (front: "hedge", left: "hedge.left", right: "hedge.right"), door: "gate", door_open: Some("gate.open"),
+    terrains: [(glyph: 'g', name: "grass", floor: "grass", ceiling: None, passable: true, visibility_depth: 6, step_minutes: 2)],
+    layout: ["+-+-+-+-+-+-+", "|g g g g g g|", "+-+-+-+-+-+-+"],
+    objects: [
+        (id: "snare_1", kind: "hooked:object:snare", x: 4, y: 0),
+        (id: "snare_easy", kind: "hooked:object:snare", x: 3, y: 0, tune: Some((disarm_dc: Some(1), dice: Some((count: 7, sides: 1, modifier: 0))))),
+        (id: "snare_hard", kind: "hooked:object:snare", x: 2, y: 0, tune: Some((disarm_dc: Some(30)))),
+        (id: "gun_1", kind: "hooked:object:gun", x: 1, y: 0),
+        (id: "vent_1", kind: "hooked:object:vent", x: 0, y: 0, pos: (-3, 0)),
+        (id: "vent_2", kind: "hooked:object:vent", x: 0, y: 0, pos: (3, 0), hidden: Some(5)),
+    ],
+)

@@ -73,5 +73,6 @@ mod targets;
 mod time;
 mod town;
 mod training;
+mod traps;
 mod turn_budget;
 mod views;

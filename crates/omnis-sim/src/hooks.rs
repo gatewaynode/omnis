@@ -22,7 +22,7 @@ mod fire;
 mod harm;
 mod member;
 
-pub(crate) use fire::fire;
+pub(crate) use fire::{fire, sprung};
 pub use member::FeatureAt;
 pub(crate) use member::{before_cast, before_equip, before_leaving, before_unequip};
 
@@ -276,9 +276,19 @@ fn answers(world: &World, data: &Data, at: HookRef, act: &Act) -> bool {
             placed(world, at, hook, map, carrier.thing(), act)
         }
     };
-    if !about {
-        return false;
-    }
+    about && !disarmed(world, data, at, carrier) && holds(world, data, hook)
+}
+
+/// Whether the hook's thing is a trap standing in its safe state: a safe trap is silent.
+fn disarmed(world: &World, data: &Data, at: HookRef, carrier: Carrier) -> bool {
+    carrier.thing().is_some_and(|placement| {
+        let kind = data.objects.get(&placement.kind);
+        kind.is_some_and(|k| k.is_safe(objects::state_of(world, at.map, placement)))
+    })
+}
+
+/// Whether every requirement of `hook` holds now.
+fn holds(world: &World, data: &Data, hook: &Hook) -> bool {
     let mut roller = Roller::take_stream(world, "object");
     hook.requires
         .iter()
