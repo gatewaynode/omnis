@@ -1,5 +1,34 @@
 # Continuity notes
 
+**2026-12-08, later. The owner's Try 1 of traps gave two reports; both are answered in part.
+Plan `tasks/plans/detect-traps-and-expertise.md` (approved; the owner's answers and my six
+defaults at its head), steps D0 to D8 in `tasks/TODO.md` under 8.T, "Try 1".**
+- **Done and committed**: D0 a disarm is never tried unasked (`955f8332`: `apply::interact`
+  refuses a lone `Disarm` with `ChooseVerb`; Actions offers "Disarm..."); D1 and D2 Detect
+  traps, engine and client (`5482cb2f`: `Command::DetectTraps`, `Event::TrapsSought`,
+  `Notice::Detect`, `notice::sweep`; "Detect traps (10 min)" after "Search here"). Base pack
+  0.1.15, goldens re-baselined. Gate green at 1828, Sentrux rules pass (scan `crates/`).
+  20 commands, 95 events, 84 rejections.
+- **Next**: D3 (`Proficiency` and the one multiplier, `omnis-rules/src/proficiency.rs`), then
+  D4 tool proficiency and the tool-form disarm (fixture `hooked` gains a kind and a map; base
+  traps move to `ability: Some(Dexterity)` with the tool), D5 Expertise grants, owed picks
+  derived, `PartyCommand::Pick`, D6 the Create Party row, D7 the sheet section and roster
+  mark, D8 the try sheet. The Plan agent's detailed design (signatures, site lists, the serde
+  adapter for `Disarm.skill`, `CheckKind::Tool`, the 31 `Draft` literals) is summarised in the
+  plan file; the site list for a new command is what D1 touched (see its commit).
+- **The owner can try now**: `tasks/acceptance/traps.md`, corrected, with part 4 (Detect
+  traps). Still unseen in a live window.
+- **Open with the owner**: whether `Interact`'s refusal of a lone disarm should bump
+  `PROTOCOL` (recorded as an addition within protocol 2). Unbind still cannot be tried by hand.
+- **Learned** (LESSONS 2026-12-08): a button is tested from the screen the player starts on;
+  a "may surprise you" line is a question. Adding a rule to the base pack moves five counts:
+  `omnis-data/tests/rule_priority.rs`, `omnis-vector/tests/editor_rules.rs` (72 rules),
+  `omnis-mcp/tests/schema_proof.rs` (161 instances, 225 offered), and the seal (`omnis-cli
+  pack seal` raises the version itself: do not raise it by hand first).
+- This file is about 1,000 lines of dated entries; CLAUDE.md says to rewrite it each use. Ask
+  the owner before cutting the older entries.
+- Untracked and not mine: `scripts/vectorcraft-outline.py`, its test, `resdie-buildings.md`.
+
 **2026-12-08. Traps as objects (step 8, first piece): part A is built and handed to the owner
 as Try 1 (`tasks/acceptance/traps.md`). Plan `tasks/plans/traps-as-objects.md` (approved, with
 "As built" notes), steps in `tasks/TODO.md` under 8.T. Commits: A1 `d3c618ee`, A2 `deba29d7`,
