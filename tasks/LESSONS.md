@@ -1125,3 +1125,8 @@ traps" under "Things that may surprise you" instead of asking (the 2026-11-26 le
 - Before a try sheet goes out, each line under "may surprise you" is turned into a question
   to the owner or deleted. The section is not a place to park a missing feature.
 
+
+## 2026-12-08 — An action's answer covers what the player already sees, not only what it changes
+- **What happened**: Detect traps reported only the hidden traps its roll newly found. At a snare in plain sight it said "No traps found here" while "Search here" listed the snare. The owner: "if regular search or perception reveals a trap it should always show up in detect traps specifically."
+- **Rule**: When an action asks a question of the world ("are there traps here?"), its answer is the whole truth the party knows, then what the roll added. Never word a "nothing" line from the delta alone.
+- **Rule**: Before calling such an action built, try it on the plainest case (the thing in full view, already found, already used), not only on the hidden case the roll was written for; the try sheet's first step is that plain case.

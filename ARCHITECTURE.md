@@ -211,7 +211,7 @@ pub enum Event {                    // 95 variants, integers, ids and roll trace
     // Town, rest and progression (M7a, M7b): ServiceEntered, ServiceLeft, RoomTaken, FoodBought, Rumor { .., ago } (M8),
     //   Treated, Raised, Bought, Sold, Banked, Rested, HitDiceSpent, RestInterrupted, RestEvent, LevelUp, SpellLearned
     // Objects (M8.5 2): ObjectUsed, ObjectState, ObjectRemoved, ObjectMessage, GoldFound, ItemFound, ItemSpent, Noticed,
-    //   Searched, TrapsSought { member, roll } (2026-12-08: `DetectTraps`), Lore, Forgotten { object, map } (2026-12-01: a find left untouched is hidden again `forget_tiles`
+    //   Searched, TrapsSought { member, roll, known } (2026-12-08: `DetectTraps`; `known` the traps in reach known before the look), Lore, Forgotten { object, map } (2026-12-01: a find left untouched is hidden again `forget_tiles`
     //   squares off, default 10, or when the party leaves its map; a used thing never; rule 0 forgets nothing)
     // Flags (2026-11-28): FlagChanged { flag, from, to }
     // Saves (M8.5 7e): Folded { interactions }

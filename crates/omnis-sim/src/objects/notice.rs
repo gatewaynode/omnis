@@ -152,13 +152,20 @@ pub(crate) fn search(world: &mut World, data: &Data, events: &mut Told) -> Resul
 }
 
 /// Look for traps in the party's cell and the one it faces (owner, 2026-12-08): the hidden
-/// trap kinds only, nested ones too, by Perception; no lore is told.
+/// trap kinds only, nested ones too, by Perception; no lore is told. The traps in reach already
+/// known, in plain sight or found before, are named with the look, whatever it rolls.
 pub(crate) fn detect(world: &mut World, data: &Data, events: &mut Told) -> Result<(), Rejection> {
     let trap = |p: &ResolvedPlacement| data.objects.get(&p.kind).is_some_and(|k| k.trap.is_some());
+    // Known before the roll: a look never passes by a trap the party can already see.
+    let known: Vec<String> = reachable(world, data)
+        .filter(|p| trap(p))
+        .map(|p| p.id.clone())
+        .collect();
     let swept = sweep(world, data, Skill::Perception, trap, events)?;
     events.push(Event::TrapsSought {
         member: swept.member,
         roll: swept.roll,
+        known,
     });
     for object in swept.found {
         mark(world, object, Notice::Detect, Some(swept.member), events);

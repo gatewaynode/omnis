@@ -31,9 +31,18 @@ fn stood(data: &Data, seed: u64, members: usize, (x, y): (u16, u16), facing: Fac
 /// Who looked and what they rolled.
 fn sought(told: &Told) -> Option<(CharacterId, Roll)> {
     told.events.iter().find_map(|e| match e {
-        Event::TrapsSought { member, roll } => Some((*member, roll.clone())),
+        Event::TrapsSought { member, roll, .. } => Some((*member, roll.clone())),
         _ => None,
     })
+}
+
+/// The traps in reach the party knew of before the look.
+fn known(told: &Told) -> Vec<String> {
+    let of = |e: &Event| match e {
+        Event::TrapsSought { known, .. } => Some(known.clone()),
+        _ => None,
+    };
+    told.events.iter().find_map(of).expect("the look")
 }
 
 fn noticed(told: &Told) -> Vec<(String, Notice, Option<CharacterId>)> {
@@ -165,4 +174,42 @@ fn the_look_has_its_word() {
     let word = omnis_sim::Word::parse("detect-traps").expect("a word");
     assert_eq!(word.command(&world, &data), Some(Command::DetectTraps));
     assert_eq!(Command::DetectTraps.word(), "detect-traps");
+}
+
+/// A trap the party already knows of is named by every look (owner, 2026-12-08): one in plain
+/// sight, as the row's first snare, and one found before, whatever this look rolls; a hidden
+/// one not yet found is never named so.
+#[test]
+fn a_look_names_the_traps_in_reach_already_known() {
+    let hooked = crate::hooks::hooked();
+    let mut world = World::new(&hooked, 1, Settings::default()).expect("entry map");
+    party_of(&mut world, &hooked, 1);
+    let row = hooked.registry.maps.get("hooked:map:traps").expect("row");
+    world.position = Position {
+        map: row,
+        level: Level(0),
+        x: 5,
+        y: 0,
+        facing: Facing::West,
+    };
+    let told = enacted(&mut world, &hooked, Command::DetectTraps).expect("a look");
+    assert_eq!(known(&told), ["snare_1"]);
+    assert_eq!(noticed(&told), [], "it was never hidden");
+    // Facing away, the snare's cell is out of reach.
+    world.position.facing = Facing::East;
+    let told = enacted(&mut world, &hooked, Command::DetectTraps).expect("a look");
+    assert_eq!(known(&told), Vec::<String>::new());
+    // In the yard: unfound traps are not known; once found, each later look names them.
+    let data = objects();
+    let mut world = stood(&data, 7, 1, (1, 4), Facing::West);
+    let mut before: Vec<String> = Vec::new();
+    for _ in 0..80 {
+        let told = enacted(&mut world, &data, Command::DetectTraps).expect("a look");
+        let mut sorted = known(&told);
+        sorted.sort();
+        assert_eq!(sorted, before, "what earlier looks found, and no more");
+        before.extend(noticed(&told).into_iter().map(|(id, ..)| id));
+        before.sort();
+    }
+    assert_eq!(before, ["needle_1", "plate_1"]);
 }

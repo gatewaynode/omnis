@@ -255,20 +255,36 @@ fn kit_and_spells(event: &Event, names: &Names, data: &Data) -> Option<String> {
 /// then each object by name and state), the items on the ground
 /// within reach (the party's cell and the one it faces), and "Nothing hidden here" when nothing hidden was noticed and no lore was told. Empty for
 /// events with no search; `views` are read after the events. A look for traps (`TrapsSought`)
-/// that found none says only "No traps found here".
+/// says "Known traps here: ..." for those in reach known before it, and when it found none,
+/// "No traps found here" or, beside known ones, "No other traps found".
 #[must_use]
 pub fn searched(events: &[Event], views: &Views, data: &Data, door: Option<bool>) -> Vec<String> {
-    // A look for traps that found none says so, and nothing of what is within reach.
-    if events
-        .iter()
-        .any(|e| matches!(e, Event::TrapsSought { .. }))
-    {
+    // A look for traps names the traps already known in reach, then says when it found no
+    // more; nothing else of what is within reach.
+    let look = events.iter().find_map(|e| match e {
+        Event::TrapsSought { known, .. } => Some(known),
+        _ => None,
+    });
+    if let Some(known) = look {
+        let named: Vec<String> = known
+            .iter()
+            .filter_map(|id| views.objects.objects.iter().find(|o| o.object == *id))
+            .map(|o| thing(data, &o.name, &o.state))
+            .collect();
+        let mut lines = Vec::new();
+        if !named.is_empty() {
+            lines.push(format!("Known traps here: {}", named.join(", ")));
+        }
         let found = |e: &Event| matches!(e, Event::Noticed { how, .. } if *how == Notice::Detect);
-        return if events.iter().any(found) {
-            Vec::new()
-        } else {
-            vec!["No traps found here".to_owned()]
-        };
+        if !events.iter().any(found) {
+            let none = if named.is_empty() {
+                "No traps found here"
+            } else {
+                "No other traps found"
+            };
+            lines.push(none.to_owned());
+        }
+        return lines;
     }
     if !events.iter().any(|e| matches!(e, Event::Searched { .. })) {
         return Vec::new();
@@ -283,14 +299,7 @@ pub fn searched(events: &[Event], views: &Views, data: &Data, door: Option<bool>
     let reach: Vec<String> = door
         .into_iter()
         .chain(beings)
-        .chain(views.objects.objects.iter().map(|o| {
-            let name = labels::text(data, &o.name);
-            if o.state.is_empty() {
-                name.to_owned()
-            } else {
-                format!("{name} ({})", o.state)
-            }
-        }))
+        .chain((views.objects.objects.iter()).map(|o| thing(data, &o.name, &o.state)))
         .collect();
     if !reach.is_empty() {
         lines.push(format!("Within reach: {}", reach.join(", ")));
@@ -310,6 +319,16 @@ pub fn searched(events: &[Event], views: &Views, data: &Data, door: Option<bool>
         lines.push("Nothing hidden here".to_owned());
     }
     lines
+}
+
+/// A thing in reach by its name and, when it has one, its state: "Snare (armed)".
+fn thing(data: &Data, name: &str, state: &str) -> String {
+    let name = labels::text(data, name);
+    if state.is_empty() {
+        name.to_owned()
+    } else {
+        format!("{name} ({state})")
+    }
 }
 
 /// A blow at a thing from the road, landed or not: "Bryn hits the door (17 against AC 15): 6
@@ -426,7 +445,7 @@ fn objects(event: &Event, names: &Names, data: &Data) -> Option<String> {
                 roll.total
             )
         }
-        Event::TrapsSought { member, roll } => {
+        Event::TrapsSought { member, roll, .. } => {
             format!(
                 "{} looks for traps: Perception {}",
                 names.member(*member),

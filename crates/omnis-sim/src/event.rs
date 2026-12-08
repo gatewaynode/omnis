@@ -628,6 +628,11 @@ pub enum Event {
         member: CharacterId,
         /// The Perception roll.
         roll: Roll,
+        /// The traps in reach the party knew of before the look, by placement id, in the order
+        /// the cells are reached: those in plain sight and those found earlier, whatever the
+        /// roll (owner, 2026-12-08).
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        known: Vec<String>,
     },
     /// Lore a search turned up (owner, 2026-10-16): written on a cell in reach, or carried by an
     /// object in reach, after the search's finds.

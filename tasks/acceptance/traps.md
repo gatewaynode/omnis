@@ -105,6 +105,12 @@ Every line here is read by `omnis-vector/tests/detect.rs` from the Actions scree
    pass each time.
 3. On the plate's cell, (1, 4), facing the chest, choose it again: a roll of 14 or more finds
    the needle in the lock, "<name> finds a trap: Lock needle".
+3a. **Corrected after your second try (2026-12-08).** A look now names every trap in reach the
+   party already knows of, whatever it rolls: one in plain sight, and one found earlier by the
+   eye, a search or a look. `just qa hooked:map:traps`, at the start, choose Detect traps:
+   *you will see* "Known traps here: Snare (armed)" then "No other traps found". In the yard,
+   a look after the plate is found says "Known traps here: Floor plate (armed)". "No traps
+   found here" is said only when no trap is known in reach and the look found none.
 4. At the lever's corner before the lever is found, Detect traps never finds the lever (it is
    hidden and no trap); "Search here" does.
 

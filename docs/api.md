@@ -1107,7 +1107,7 @@ Tier 2 does not carry them yet (§14).
 | `Noticed` | `object` (placement id in the party's map), `how` (`Passive`, `Search`, `Detect`, `Spell`), `by` (the member whose eye or search found it; left out when a spell showed it and in logs written before 2026-12-01) | A hidden object was found and is in reach from now on. `Passive`: after a look while exploring, the party's best passive Perception (members who can act) met its difficulty, its cell in sight within `notice_tiles` (2) cells; `Spell`: a reveal in force (`Utility::Reveal`, a lasting effect like light) reached it within its range on the party's level, seen or not, and it has an aura; `Search`: after `Searched`. Comes before `Visible`. |
 | `Forgotten` | `object` (placement id), `map` (the id of the map it is on: the party's, or the one it left) | A find the party left untouched is hidden again: not drawn, not in reach, not a target, until found afresh (a sharp eye spots it again when near and in sight; a search must be made again). After every accepted command: when the party is `forget_tiles` squares from it (a rules value, 10 when no pack sets it, 0 forgets nothing; never less than `notice_tiles` + 1, so the eye does not find and lose a thing in turn; as a king moves, levels not counted) or on another map. Never a thing the party has used (it has a saved state), nor one a reveal in force shows. Comes before the `Noticed` of the same command. |
 | `Searched` | `member` (`CharacterId`), `roll` (`Roll`) | `Search`: who searched and the Investigation roll; each object found follows as `Noticed`, then the lore it turned up as `Lore`. |
-| `TrapsSought` | `member` (`CharacterId`), `roll` (`Roll`) | `DetectTraps`: who looked and the Perception roll; each trap found follows as `Noticed`. |
+| `TrapsSought` | `member` (`CharacterId`), `roll` (`Roll`), `known` (placement ids; left out when empty) | `DetectTraps`: who looked and the Perception roll; `known` names the traps in reach the party knew of before the look (in plain sight, or found earlier), whatever the roll; each trap newly found follows as `Noticed`. |
 | `Lore` | `key` (a text key), `object` (placement id; left out for a cell's) | Lore a search turned up in reach (owner, 2026-10-16): each cell's (`MapDef.lore`), then each object's (a placement's own, else its kind's), when it asks no `dc` or the search's roll meets it; a `once` lore is told the first time only, which the save keeps (`MapState.lore_told`, `ObjectState.told`). |
 | `ObjectUsed` | `object` (placement id in the party's map), `verb`, `success` | `Act` went through; its checks (`Check`) come before it, its effects after it on success, the kind's failure text on a failed check. |
 | `ObjectState` | `object`, `state` | The object moved to a state. |
@@ -1353,6 +1353,9 @@ Additive (§13), so `PROTOCOL` stays 2:
   `Event::TrapsSought { member, roll }`; `Noticed.how` gains `Detect`. A rules value
   `detect_traps_minutes` (base pack: 10). 20 commands, 95 events, 84 rejections; `SAVE_SCHEMA`
   stays 9.
+- 2026-12-08 (the owner's try of Detect traps): `Event::TrapsSought` gains `known`, the traps in
+  reach already known to the party (in plain sight, or found earlier), so a look never says
+  nothing of a trap the party can see. An addition: read as empty when absent.
 
 - 2026-12-08 (traps as objects, step 8; `docs/hooks.md`, "Traps"): `Verb` gains `Disarm`, the
   14th verb, offered by a found trap that is not in its safe state; `Act`, `VerbView` and

@@ -9,6 +9,10 @@ defaults at its head), steps D0 to D8 in `tasks/TODO.md` under 8.T, "Try 1".**
   `Notice::Detect`, `notice::sweep`; "Detect traps (10 min)" after "Search here"). Base pack
   0.1.15, goldens re-baselined. Gate green at 1828, Sentrux rules pass (scan `crates/`).
   20 commands, 95 events, 84 rejections.
+- **The owner's second try, fixed the same day**: a look said "No traps found here" at a snare
+  in plain sight. `Event::TrapsSought.known` (serde default, left out when empty) names the
+  traps in reach already known; `shell/text.rs::searched` says "Known traps here: ..." and
+  "No other traps found". Sheet `tasks/acceptance/traps.md` step 3a; awaiting the owner's try.
 - **Next**: D3 (`Proficiency` and the one multiplier, `omnis-rules/src/proficiency.rs`), then
   D4 tool proficiency and the tool-form disarm (fixture `hooked` gains a kind and a map; base
   traps move to `ability: Some(Dexterity)` with the tool), D5 Expertise grants, owed picks

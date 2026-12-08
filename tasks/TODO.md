@@ -1688,6 +1688,12 @@ the documentation alone.
                     Y", "No traps found here"; the box says "I found a trap: Y." Tests
                     `omnis-vector/tests/detect.rs` (2), from the Actions screen. Gate 1828,
                     Sentrux passes. One commit with D1 (the client's matches are exhaustive).
+              - [x] Owner's second try (2026-12-08): a look said "No traps found here" at a snare in
+                    plain sight. `TrapsSought.known` names the traps in reach already known;
+                    client "Known traps here: ..." and "No other traps found". Tests
+                    `detect::a_look_names_the_traps_in_reach_already_known` (sim),
+                    `detect::a_look_names_a_trap_in_plain_sight` (client, from Actions); both
+                    fail with `known` emptied. Lesson recorded.
               - [ ] D3 `Proficiency` and the single multiplier (`omnis-rules/proficiency.rs`).
               - [ ] D4 Tool proficiency and the tool-form disarm; base traps move to it.
               - [ ] D5 Expertise grants, owed picks, `PartyCommand::Pick`.
