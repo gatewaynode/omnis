@@ -1,5 +1,31 @@
 # Continuity notes
 
+**2026-12-07, later. Traps as objects (step 8, first piece) is under way: plan
+`tasks/plans/traps-as-objects.md` (approved), steps in `tasks/TODO.md` under 8.T. A1 (`d3c618ee`)
+and A2 (`deba29d7`) are committed, gate green at 1809, Sentrux rules pass. Next is A3.**
+- **A3, as designed and not yet started**: (1) `hooks::listening` on `Topic::Thing(parent)` also
+  lists the `Use` hooks (own and kind's) of every placement with `inside == parent`; `placed()`
+  in `hooks.rs` accepts a use of the parent for a nested thing's hook, and is silent when the
+  parent is removed or broken; (2) `ObjectView` gains `inside`, nested things are left out of
+  what is drawn (`objects_view::in_sight`) and unreachable once the parent is gone; (3) the
+  loader's rule in `hook.rs::effect_problems`: `Harm` only for `Owner::Trap` and
+  `Owner::Bearer` ("harms, which only a trap's own hook may: make it a trap object"); add the
+  three cases to bad pack `bad-traps`; give `bad-hooks`' `trap.ron` a `trap`; fix the data
+  unit tests in `hook.rs` and `hook/bearer_tests.rs` that harm from a kind, placement or cell;
+  (4) fixtures: yard `chest_2`'s needle and `pit`'s post needle become nested trap kinds,
+  `pit`'s five cell traps and `shrine`'s darts become trap objects in plain sight with no
+  disarm (one kind each; the shrine's darts are the pit's with `tune.dice`), tests in
+  `hooks_harm.rs`, `hooks_yard.rs`, `hooks_shrine.rs`, the client's `hooks*.rs` follow;
+  (5) the MCP schema's `hook_effect()` stops offering `Harm` for a map's hooks
+  (`schema_proof.rs` pins); `editor/tips.rs` and `stamp.rs` mention Harm.
+- **A4**: a listed spell cast at a trap disarms it (`targets.rs`, `casting.rs`,
+  `combat/cast.rs`); `utility.rs::HAND` gains `Disarm`, and a try by the hand has no tripper
+  (`objects::perform` needs to know it is the hand's). **A5**: base prefabs, client, documents,
+  the sheet. Then parts B and C (the editor), each with its own try.
+- Mutation runners in the scratchpad: `mut_data.py` (data crate), `mut_traps.py` (sim).
+- The owner works in the tree meanwhile (`scripts/vectorcraft-outline.py`, its test and
+  `scripts/resdie-buildings.md` are untracked and not mine).
+
 **2026-12-07. Step 7 is accepted by the owner ("Feature tested, lets continue"). The shrine
 and the yard are joined by the pack `qa` (`6d9dffd6`); fixture `hooked` is 0.1.15. Next is
 step 8, which needs its own plan in plan mode and the owner's answers to the questions under
