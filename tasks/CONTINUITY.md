@@ -16,6 +16,11 @@ defaults at its head), steps D0 to D8 in `tasks/TODO.md` under 8.T, "Try 1".**
 - **Also the same day, at the owner's word**: every check on "Within reach" says who would
   roll it and their bonus (`CheckView.best`, `labels::check_weighed`). D3 must keep
   `checks::best_bonus` on the one multiplier so the shown bonus is the rolled one.
+- **2026-12-10, the owner**: the qa party's Pip has Sleight of Hand in Deception's place "for
+  now" (`omnis-vector/src/party.rs`), so the screens read "(best: Pip +5)". Revisit at D4,
+  when the tools give him the bonus on base traps anyway. The owner then asked for a compact:
+  **after it, start D3**; nothing else is in flight and the tree is clean but for the owner's
+  untracked `scripts/` files. Not rerun since the two Try 2 fixes: Sentrux (scan `crates/`).
 - **Next**: D3 (`Proficiency` and the one multiplier, `omnis-rules/src/proficiency.rs`), then
   D4 tool proficiency and the tool-form disarm (fixture `hooked` gains a kind and a map; base
   traps move to `ability: Some(Dexterity)` with the tool), D5 Expertise grants, owed picks

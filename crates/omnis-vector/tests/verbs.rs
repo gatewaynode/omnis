@@ -110,7 +110,7 @@ fn the_chest_lists_both_ways_to_open_it_with_their_checks_and_minutes() {
             "Chest  closed",
             "[Force it open]  Athletics DC 15 (best: Brenna +5)  2 min",
             // The fixed party's rogue carries thieves' tools.
-            "[Pick the lock]  Sleight of Hand DC 10 (best: Ilvara +3)  5 min",
+            "[Pick the lock]  Sleight of Hand DC 10 (best: Pip +5)  5 min",
         ]
     );
     // Force is the first verb, so key 1; Close has none.

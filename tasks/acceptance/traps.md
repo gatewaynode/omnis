@@ -117,9 +117,8 @@ Every line here is read by `omnis-vector/tests/detect.rs` from the Actions scree
 5. **Weighing a try (added 2026-12-08, at your word).** Every check on the "Within reach"
    screen now names who would roll it and their bonus beside the difficulty. `just qa
    hooked:map:traps`, Actions, "Disarm...": *you will see* "[Disarm]  Sleight of Hand DC 12
-   (best: Ilvara +3)  7 min". It is Ilvara and not Pip because Pip has no Sleight of Hand and
-   their Dexterity bonuses are equal (+3); the tie goes to the marching order. Pip leads here
-   once thieves' tools count (D4). The bonus leaves out a buff such as Guidance.
+   (best: Pip +5)  7 min". Pip has Sleight of Hand in the qa party since 2026-12-10 (in
+   Deception's place, at your word, "for now"). The bonus leaves out a buff such as Guidance.
 
 Not built yet, and next (`tasks/plans/detect-traps-and-expertise.md`, D3 to D8): Expertise
 and proficiency with thieves' tools, so today the rogue is better at this only by Wisdom and

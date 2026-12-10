@@ -49,7 +49,7 @@ pub fn fixed() -> Vec<Draft> {
             &[
                 Skill::Stealth,
                 Skill::Acrobatics,
-                Skill::Deception,
+                Skill::SleightOfHand,
                 Skill::Perception,
             ],
         ),
