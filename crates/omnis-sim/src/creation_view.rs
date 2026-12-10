@@ -5,8 +5,8 @@
 use crate::party;
 use alloc::string::String;
 use alloc::vec::Vec;
-use omnis_data::Data;
 use omnis_data::terms::{Ability, Alignment, Skill};
+use omnis_data::{Data, Grant};
 use omnis_rules::{NAME_MAX_BYTES, point_budget, race_grants, score_cost, score_range};
 use serde::{Deserialize, Serialize};
 
@@ -34,6 +34,10 @@ pub struct ClassOption {
     pub choose: u8,
     /// The class's skill list.
     pub skill_list: Vec<Skill>,
+    /// Tools the class makes a member proficient with, by item id.
+    pub tools: Vec<String>,
+    /// How many expertise picks the class grants at level 1.
+    pub expertise_picks: usize,
 }
 
 /// A background a draft may take.
@@ -110,6 +114,14 @@ pub fn creation_view(data: &Data) -> CreationView {
                 name: class.name.clone(),
                 choose: class.skills.choose,
                 skill_list: class.skills.from.clone(),
+                tools: class.tools.clone(),
+                expertise_picks: class
+                    .features
+                    .iter()
+                    .filter(|f| f.level <= 1)
+                    .flat_map(|f| &f.grants)
+                    .map(|Grant::Expertise { picks }| usize::from(*picks))
+                    .sum(),
             })
             .collect(),
         backgrounds: data

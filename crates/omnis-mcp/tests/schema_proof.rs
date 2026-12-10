@@ -189,8 +189,8 @@ fn every_command_variant_validates_reads_back_and_uses_the_whole_schema() {
     let all = instances();
     assert_eq!(
         all.len(),
-        161,
-        "4 steps, 3 turns, interact, door, search, detect traps, clear, 14 acts (one per verb), approach, 8 attacks (the shapes of target a cast has), 8 repairs (the same shapes), 2 climbs, 20 party, 4 encounter, \
+        180,
+        "4 steps, 3 turns, interact, door, search, detect traps, clear, 14 acts (one per verb), approach, 8 attacks (the shapes of target a cast has), 8 repairs (the same shapes), 2 climbs, 39 party (a pick in each skill and in a tool), 4 encounter, \
          13 combat, 8 casts (a stack, a member, a door on each edge, an object, a group), 18 item (Stash and Destroy each from the ground and from a container), 19 service (a smith's repair of an object and of a door on each edge), 2 rest, 32 dev (a link to each shape of target)"
     );
     let mut used = Used::new();
@@ -206,7 +206,7 @@ fn every_command_variant_validates_reads_back_and_uses_the_whole_schema() {
     offered(&schema, "", &mut every);
     let unused: Vec<&String> = every.difference(&used).collect();
     assert!(unused.is_empty(), "no instance uses {unused:?}");
-    assert_eq!(every.len(), 225, "oneOf branches and enum values offered");
+    assert_eq!(every.len(), 246, "oneOf branches and enum values offered");
 }
 
 #[test]

@@ -15,7 +15,7 @@ use alloc::vec::Vec;
 use core::fmt;
 use omnis_core::{CharacterId, Coins, Direction, Rotation, Vertical};
 use omnis_data::{EquipSlot, Verb};
-use omnis_rules::{CreationError, RuleError, TacticsFault};
+use omnis_rules::{CreationError, PickFault, RuleError, TacticsFault};
 use serde::{Deserialize, Serialize};
 
 /// One player action.
@@ -452,6 +452,8 @@ pub enum Rejection {
     },
     /// The tactics' shape is refused (a name, a tree, a cap).
     Tactics(TacticsFault),
+    /// A member's choice is refused: none owed, not theirs to take, or taken already.
+    Pick(PickFault),
     /// The member has no such reaction, or it cannot answer that trigger.
     CannotReact,
     /// The default runbook has no entry there.
@@ -731,6 +733,11 @@ impl Rejection {
                 write!(f, "feature {feature} does not do that")
             }
             Rejection::Tactics(fault) => write!(f, "tactics refused: {fault:?}"),
+            Rejection::Pick(fault) => f.write_str(match fault {
+                PickFault::NoneOwed => "the member owes no pick",
+                PickFault::NotProficient => "the member is not proficient in that",
+                PickFault::AlreadyExpert => "the member is already expert in that",
+            }),
             Rejection::CannotReact => {
                 f.write_str("the member has no such reaction, or it cannot answer that")
             }

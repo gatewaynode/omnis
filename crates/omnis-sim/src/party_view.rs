@@ -11,7 +11,7 @@ use alloc::borrow::ToOwned;
 use alloc::string::String;
 use alloc::vec::Vec;
 use omnis_core::{CharacterId, ItemId};
-use omnis_data::{Ability, Alignment, Cost, Data, EquipSlot, Skill};
+use omnis_data::{Ability, Alignment, Cost, Data, EquipSlot, Proficiency, Skill};
 use omnis_rules::{
     ActionRef, ActiveEffect, Character, Criteria, DeathSaves, Equipped, Expiry, Ids, Named, Naming,
     Trigger, casting_ability, condition_id, modifier, proficiency_bonus, skill_bonus,
@@ -118,6 +118,18 @@ pub struct MemberView {
     /// The known spells with what each costs, in `spells` order (parity P6).
     #[serde(default)]
     pub known_spells: Vec<KnownSpellView>,
+    /// The tools the member is proficient with, by item id (their class's and background's).
+    #[serde(default)]
+    pub tools: Vec<String>,
+    /// What the member is expert in: proficiency counts twice there.
+    #[serde(default)]
+    pub expertise: Vec<Proficiency>,
+    /// How many expertise picks the member owes (`PartyCommand::Pick`).
+    #[serde(default)]
+    pub expertise_owed: usize,
+    /// What a pick may be made in; empty when nothing is owed.
+    #[serde(default)]
+    pub expertise_open: Vec<Proficiency>,
 }
 
 /// A known spell as the sheet shows it: its price in points and in the turn's budget.
@@ -345,6 +357,10 @@ fn member_view(
         casting: casting_ability(member, data),
         modifiers: member.scores.map(modifier),
         known_spells: known_spells(world, data, member),
+        tools: omnis_rules::tools(member, data).map(Into::into).collect(),
+        expertise: member.expertise.iter().cloned().collect(),
+        expertise_owed: omnis_rules::expertise_owed(member, data),
+        expertise_open: omnis_rules::expertise_open(member, data),
     }
 }
 

@@ -1716,7 +1716,19 @@ the documentation alone.
                     `omnis-sim/tests/tools.rs`, `omnis-data` `round_trip` and `bad_packs`,
                     client `traps::a_latch_s_disarm_names_the_tool_and_the_proficient_hand`;
                     a mutant dropping tool proficiency fails three. Gate green at 1844.
-              - [ ] D5 Expertise grants, owed picks, `PartyCommand::Pick`.
+              - [x] D5 (2026-12-10) Expertise grants, owed picks, `PartyCommand::Pick`.
+                    `ClassFeature.grants` (`Grant::Expertise { picks }`), rogue at 1 and 6
+                    (base 0.1.17, goldens re-baselined). `omnis-rules/proficiency.rs`:
+                    `proficiencies`, `expertise_owed` (derived), `expertise_open`,
+                    `pick_expertise`, `PickFault`. `PartyCommand::Pick { member, pick }`
+                    tells `PartyChanged`; `Rejection::Pick` (85). Views: `MemberView.tools`,
+                    `expertise`, `expertise_owed`, `expertise_open`; `ClassOption.tools`,
+                    `expertise_picks`. MCP schema and proof (180 instances, 246 offered).
+                    The v9 fixture's rogue owes two. **Moved to D6**: `Draft.expertise` and
+                    `CreationError::Expertise`, which only the Create Party row needs.
+                    Tests in `omnis-rules/tests/proficiency.rs`, `omnis-sim/tests/
+                    expertise.rs`, `disk.rs`; a mutant ignoring the level fails four. Gate
+                    green at 1851.
               - [ ] D6 Create Party row "Expertise (pick 2)".
               - [ ] D7 Sheet section and roster mark.
               - [ ] D8 Try sheet and continuity. Reliable Talent (rogue 11) is the next

@@ -458,6 +458,9 @@ as 16 hex digits; serializes the world, so not a per-frame read), `service`, `gr
 | `tactics` | `TacticsView`. |
 | `age_years` | Age at creation plus the years the party has lived since. |
 | `known_spells` | `[KnownSpellView]`, one per entry of `spells`, in the same order. |
+| `tools` | `[item id]`: the tools the member is proficient with, their class's and their background's. |
+| `expertise` | `[Proficiency]` the member is expert in: proficiency counts twice there. |
+| `expertise_owed`, `expertise_open` | How many expertise picks the member owes, and the `[Proficiency]` a pick may be made in (`PartyCommand::Pick`); nothing owed, none open. |
 
 `ItemView` (one item kind in a kit or the stores): `item` (the item id, the `item` the item and
 service commands take), `name` (text key), `count`, `slot` (`EquipSlot` or null), `usable` (Use
@@ -703,7 +706,7 @@ built from it is accepted. It depends on the loaded rules alone, not on the worl
 | `points` | What the six bought scores may cost together; spending less is allowed. |
 | `costs` | Each score's cost, from `score_min` to `score_max`. |
 | `races` | `[RaceOption]`: `id` (the draft's `race`), `name` (text key), `bonuses` (added to each bought score, SRD order), `grants` (`[Skill]` the race's traits give). |
-| `classes` | `[ClassOption]`: `id`, `name`, `choose` (how many skills a draft picks, exactly), `skill_list` (`[Skill]`, the list it picks from). |
+| `classes` | `[ClassOption]`: `id`, `name`, `choose` (how many skills a draft picks, exactly), `skill_list` (`[Skill]`, the list it picks from), `tools` (`[item id]` it is proficient with), `expertise_picks` (how many expertise picks it grants at level 1). |
 | `backgrounds` | `[BackgroundOption]`: `id`, `name`, `grants` (`[Skill]`). A draft may not pick a skill its race or background grants. |
 | `alignments` | The nine `Alignment`s, in SRD order. |
 
@@ -880,7 +883,10 @@ means the same thing after a reorder or a change to a list.
 `PartyCommand`: `Create(Draft)` (a `Draft` is `name`, `race`, `class`, `background` ids,
 `alignment`, `scores` (six point-buy scores, SRD order), `skills` (picked from the class list)),
 `Reorder { order }` (`[CharacterId]`: every member once, front first),
-`Tactics(TacticsCommand)`.
+`Tactics(TacticsCommand)`, `Pick { member, pick }` (a choice the member owes, made for good:
+`pick` is `{"Expertise": Proficiency}`, a `Proficiency` being `{"Skill": skill}` or
+`{"Tool": item id}`; one of the member's `expertise_open` while `expertise_owed` is above 0;
+exploring or in town, `WrongMode` in a fight; refused `NoSuchMember`, `Pick`).
 
 `TacticsCommand`: `SetReactions { member, on }` (the switch; any time),
 `PutReaction { member, entry, set }` (declare a `CriteriaSet` `{name, action, trigger, when}`
@@ -1153,7 +1159,7 @@ Tier 2 does not carry them yet (§14).
 
 ## 10. Rejections and errors
 
-`Rejection` (84 variants) is a rule refusal; the world is unchanged. Over Tier 2 it arrives as
+`Rejection` (85 variants) is a rule refusal; the world is unchanged. Over Tier 2 it arrives as
 `{"kind":"Rejected","rejection": ...}`, in `Reply::Script.rejected`, or inside a view
 (`refusal`, `blocked`, `bonus`, `long_refusal`). A rejection names members by `CharacterId`
 (`member`), definitions by string id (`spell`, `item`, `feature`, `id`) and a stack by
@@ -1242,6 +1248,7 @@ Tier 2 does not carry them yet (§14).
 | `NoUsesLeft` | `feature` | The feature's uses are spent until a rest. |
 | `WrongChoice` | `feature` | The feature does not do what was asked. |
 | `Tactics` | `TacticsFault` | The tactics' shape is refused (`Name`, `TooDeep`, `TooMany`, `Percent`, `NoSuchSet`, `NoDefault`). |
+| `Pick` | `PickFault` | A member's choice is refused: `NoneOwed`, `NotProficient`, `AlreadyExpert`. |
 | `CannotReact` | | No such reaction, or it cannot answer that trigger. |
 | `NoSuchEntry` | `entry` | The default runbook has no entry there. |
 | `Rule` | `RuleError` | A rule formula failed while resolving: bad pack data, reported instead of a panic. |
@@ -1371,6 +1378,13 @@ Additive (§13), so `PROTOCOL` stays 2:
   trap's `disarm` gains `ability`, and exactly one of it and `skill` is given. The base pack's
   rogue is proficient with thieves' tools and its four traps are disarmed by Dexterity using
   them (base 0.1.16). Additions; a pack's `skill: SleightOfHand` reads as before.
+- 2026-12-10 (expertise picks, step 8 D5): `PartyCommand::Pick { member, pick }` with
+  `Pick::Expertise(Proficiency)`, and `Rejection::Pick(PickFault)` (85 rejections; 20 commands
+  and 95 events as before: a pick tells `PartyChanged`). `MemberView` gains `tools`,
+  `expertise`, `expertise_owed` and `expertise_open`; `ClassOption` gains `tools` and
+  `expertise_picks`. Data: a class feature gains `grants` (`Expertise(picks: n)`); what a member
+  owes is the grants up to their level less the picks made, derived, so an old save's rogue
+  owes two with no migration. Base 0.1.17: the rogue's Expertise at levels 1 and 6. Additions.
 
 - 2026-12-08 (traps as objects, step 8; `docs/hooks.md`, "Traps"): `Verb` gains `Disarm`, the
   14th verb, offered by a found trap that is not in its safe state; `Act`, `VerbView` and

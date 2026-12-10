@@ -34,10 +34,20 @@ defaults at its head), steps D0 to D8 in `tasks/TODO.md` under 8.T, "Try 1".**
   not move). The owner can try `just qa hooked:map:tumblers`: "[Disarm]  Dexterity (Thieves'
   tools) DC 12 (best: Pip +5)  5 min". Pip keeps Sleight of Hand in the qa party: the fixture
   snare is still the skill form; ask at D8 whether to put Deception back.
-- **Next**: D5 Expertise grants (`ClassFeature.grants`), owed picks derived,
-  `PartyCommand::Pick`, `Rejection::Pick` (85 rejections), the views' `tools`, `expertise`,
-  `expertise_owed`; D6 the Create Party row; D7 the sheet section and roster mark; D8 the try
-  sheet. The design (signatures, site lists, the 31 `Draft` literals) is in the plan file; the site list for a new command is what D1 touched (see its commit).
+- **2026-12-10, D5 done**: `ClassFeature.grants` (`Grant::Expertise { picks }`; rogue at 1
+  and 6, base 0.1.17), `expertise_owed` derived (grants to the level less picks still
+  proficiencies), `expertise_open`, `pick_expertise`, `PickFault`; `PartyCommand::Pick {
+  member, pick: Pick::Expertise(Proficiency) }` tells `PartyChanged`, exploring or town,
+  `WrongMode` in a fight; `Rejection::Pick` (85 rejections, 20 commands, 95 events). Views:
+  `MemberView.tools`, `expertise`, `expertise_owed`, `expertise_open`; `ClassOption.tools`,
+  `expertise_picks`. No script word for Pick (none was required). Gate green at 1851.
+  A new command variant moves three MCP places: `tests/api_doc.rs` (the list and the count),
+  `tests/common/commands.rs` (the walk must use every enum value), `tests/schema_proof.rs`
+  (instances 180, offered 246), and `src/schema.rs`.
+- **Next**: D6 the Create Party row "Expertise (pick 2)", with `Draft.expertise` and
+  `CreationError::Expertise` (moved here from D5: 31 `Draft` literals gain the field, the
+  screen insists on the picks and the engine does not); D7 the sheet section and roster mark;
+  D8 the try sheet. The design (signatures, site lists, the 31 `Draft` literals) is in the plan file; the site list for a new command is what D1 touched (see its commit).
 - **The owner can try now**: `tasks/acceptance/traps.md`, corrected, with part 4 (Detect
   traps). Still unseen in a live window.
 - **Open with the owner**: whether `Interact`'s refusal of a lone disarm should bump

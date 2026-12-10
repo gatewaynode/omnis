@@ -93,7 +93,7 @@ pub use log::{Logged, history, told};
 pub use names::Place;
 pub use objects_view::{ObjectsView, objects_view};
 pub use ops::{Op, OpError, Reply, Status, dispatch};
-pub use party::{Party, PartyCommand};
+pub use party::{Party, PartyCommand, Pick};
 pub use party_view::{
     AnswerView, EffectView, ItemView, KnownSpellView, MemberView, PartyView, ReactionView,
     TacticsView, party_view,

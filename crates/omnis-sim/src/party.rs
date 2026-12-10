@@ -9,8 +9,10 @@ use crate::tactics::{self, TacticsCommand};
 use crate::world::World;
 use alloc::vec::Vec;
 use omnis_core::{CharacterId, ConditionId, ItemId, Pcg32, RollTrace, StreamName, money};
-use omnis_data::Data;
-use omnis_rules::{ActiveEffect, Character, DeathSaves, Draft, condition_id, create};
+use omnis_data::{Data, Proficiency};
+use omnis_rules::{
+    ActiveEffect, Character, DeathSaves, Draft, condition_id, create, pick_expertise,
+};
 use serde::{Deserialize, Serialize};
 
 /// Slots when the rules give no `party_slots` value.
@@ -124,6 +126,20 @@ pub enum PartyCommand {
     },
     /// A change to a member's tactics: the reactions switch, or a declared reaction.
     Tactics(TacticsCommand),
+    /// A choice a member owes, made for good.
+    Pick {
+        /// The member who chooses.
+        member: CharacterId,
+        /// What they choose.
+        pick: Pick,
+    },
+}
+
+/// A choice a member makes for good. Open for the choices to come.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Pick {
+    /// Expertise in one of the member's proficiencies (SRD): proficiency counts twice there.
+    Expertise(Proficiency),
 }
 
 /// How many members the rules allow.
@@ -156,6 +172,12 @@ pub(crate) fn apply(
         PartyCommand::Create(draft) => create_member(world, data, draft, events)?,
         PartyCommand::Reorder { order } => reorder(world, order)?,
         PartyCommand::Tactics(command) => return tactics::apply(world, data, command, events),
+        PartyCommand::Pick { member, pick } => {
+            let found = world.party.members.iter_mut().find(|m| m.id == *member);
+            let sheet = found.ok_or(Rejection::NoSuchMember { member: *member })?;
+            let Pick::Expertise(what) = pick;
+            pick_expertise(sheet, data, what).map_err(Rejection::Pick)?;
+        }
     }
     events.push(Event::PartyChanged);
     Ok(())

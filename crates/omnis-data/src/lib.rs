@@ -52,7 +52,9 @@ pub mod tileset;
 
 pub use action::{Cost, FeatureEffect, Recharge, Uses};
 pub use biosphere::{BiosphereDef, ColourRole, Ink};
-pub use character::{Background, Casting, Class, ClassFeature, Effect, Feature, Race, SkillChoice};
+pub use character::{
+    Background, Casting, Class, ClassFeature, Effect, Feature, Grant, Race, SkillChoice,
+};
 pub use condition::Condition;
 pub use content::DEFAULT_COMPONENT_THRESHOLD;
 pub use durability::{Craft, DEFAULT_RANGE, DoorMake, Durability, SQUARE_FEET};

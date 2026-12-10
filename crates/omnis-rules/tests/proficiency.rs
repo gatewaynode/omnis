@@ -6,8 +6,8 @@ use omnis_core::{CharacterId, Pcg32, StreamName};
 use omnis_data::ron_io::{parse, to_string};
 use omnis_data::{Ability, Alignment, Data, Proficiency, Skill, load_packs};
 use omnis_rules::{
-    Character, Draft, RollMode, check, check_bonus, create, modifier, passive, proficiency_bonus,
-    skill_bonus, times,
+    Character, Draft, PickFault, RollMode, check, check_bonus, create, expertise_open,
+    expertise_owed, modifier, passive, pick_expertise, proficiency_bonus, skill_bonus, times,
 };
 use std::path::PathBuf;
 
@@ -130,4 +130,102 @@ fn a_sheet_without_expertise_is_written_as_before_and_one_with_it_reads_back() {
     let text = to_string(&pip).unwrap();
     assert!(text.contains("expertise"), "{text}");
     assert_eq!(parse::<Character>(&text).unwrap(), pip);
+}
+
+const TOOLS: &str = "base:item:thieves_tools";
+
+fn skill(s: Skill) -> Proficiency {
+    Proficiency::Skill(s)
+}
+
+/// The rogue's Expertise (SRD): two picks at level 1 and two more at level 6, owed until
+/// made; a class without the feature owes none.
+#[test]
+fn a_rogue_owes_two_picks_at_one_and_two_more_at_six() {
+    let data = data();
+    let mut pip = rogue(&data);
+    assert_eq!(expertise_owed(&pip, &data), 2);
+    assert_eq!(
+        expertise_open(&pip, &data),
+        [
+            skill(Skill::Acrobatics),
+            skill(Skill::Insight),
+            skill(Skill::Perception),
+            skill(Skill::Religion),
+            skill(Skill::SleightOfHand),
+            skill(Skill::Stealth),
+            Proficiency::Tool(TOOLS.to_owned()),
+        ],
+        "the skills in the SRD's order (the acolyte's two among them), then the tools"
+    );
+    pip.level = 5;
+    assert_eq!(expertise_owed(&pip, &data), 2);
+    pip.level = 6;
+    assert_eq!(expertise_owed(&pip, &data), 4);
+    pick_expertise(&mut pip, &data, &skill(Skill::Stealth)).unwrap();
+    pick_expertise(&mut pip, &data, &Proficiency::Tool(TOOLS.to_owned())).unwrap();
+    assert_eq!(expertise_owed(&pip, &data), 2);
+    assert_eq!(
+        expertise_open(&pip, &data),
+        [
+            skill(Skill::Acrobatics),
+            skill(Skill::Insight),
+            skill(Skill::Perception),
+            skill(Skill::Religion),
+            skill(Skill::SleightOfHand),
+        ]
+    );
+
+    let mut fighter = rogue(&data);
+    fighter.class = data.registry.classes.get("base:class:fighter").unwrap();
+    assert_eq!(expertise_owed(&fighter, &data), 0);
+    assert!(expertise_open(&fighter, &data).is_empty());
+    assert_eq!(
+        pick_expertise(&mut fighter, &data, &skill(Skill::Stealth)),
+        Err(PickFault::NoneOwed)
+    );
+}
+
+#[test]
+fn a_pick_is_refused_for_each_reason_and_leaves_the_sheet_alone() {
+    let data = data();
+    let mut pip = rogue(&data);
+    let was = pip.clone();
+    assert_eq!(
+        pick_expertise(&mut pip, &data, &skill(Skill::Arcana)),
+        Err(PickFault::NotProficient)
+    );
+    let nothing = Proficiency::Tool("base:item:dagger".to_owned());
+    assert_eq!(
+        pick_expertise(&mut pip, &data, &nothing),
+        Err(PickFault::NotProficient)
+    );
+    assert_eq!(pip, was);
+    pick_expertise(&mut pip, &data, &skill(Skill::Stealth)).unwrap();
+    let one = pip.clone();
+    assert_eq!(
+        pick_expertise(&mut pip, &data, &skill(Skill::Stealth)),
+        Err(PickFault::AlreadyExpert)
+    );
+    assert_eq!(pip, one);
+    pick_expertise(&mut pip, &data, &skill(Skill::Perception)).unwrap();
+    assert_eq!(
+        pick_expertise(&mut pip, &data, &skill(Skill::Acrobatics)),
+        Err(PickFault::NoneOwed)
+    );
+    assert!(expertise_open(&pip, &data).is_empty(), "nothing is owed");
+}
+
+/// Owed is derived: a pick in what the member is no longer proficient in (a pack changed) is
+/// handed back.
+#[test]
+fn a_pick_whose_proficiency_is_gone_is_owed_again() {
+    let data = data();
+    let mut pip = rogue(&data);
+    pick_expertise(&mut pip, &data, &skill(Skill::Stealth)).unwrap();
+    pick_expertise(&mut pip, &data, &skill(Skill::Perception)).unwrap();
+    assert_eq!(expertise_owed(&pip, &data), 0);
+    pip.skills.retain(|s| *s != Skill::Stealth);
+    assert_eq!(expertise_owed(&pip, &data), 1);
+    assert!(!expertise_open(&pip, &data).contains(&skill(Skill::Perception)));
 }

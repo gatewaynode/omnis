@@ -465,6 +465,19 @@ fn the_schema_9_fixture_still_loads() {
         omnis_data::ron_io::read_under(&root, in_fixture(p)).map_err(|e| e.to_string())
     })
     .unwrap_or_else(|e| panic!("{e}"));
+    // Its rogue was made before Expertise was: nothing picked, and the two picks owed.
+    let rogue = data.registry.classes.get("base:class:rogue").unwrap();
+    let rogues: Vec<_> = world
+        .party
+        .members
+        .iter()
+        .filter(|m| m.class == rogue)
+        .collect();
+    assert!(!rogues.is_empty(), "the fixture's party has a rogue");
+    for member in rogues {
+        assert!(member.expertise.is_empty());
+        assert_eq!(omnis_sim::omnis_rules::expertise_owed(member, &data), 2);
+    }
     assert_eq!(report.converted_from, None);
     // The base pack has gained items since the fixture was made (the repair tools, 2026-11-14),
     // so its numbers are read by name and the renumbered world is folded once more.

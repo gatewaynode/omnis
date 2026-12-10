@@ -150,6 +150,19 @@ pub struct ClassFeature {
     /// What it does when something is done by or to the member who bears it (`hook.rs`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hooks: Vec<crate::hook::Hook>,
+    /// What it gives the member to choose, once the level is reached.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub grants: Vec<Grant>,
+}
+
+/// Something a class feature gives a member to choose. Open for the choices to come.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Grant {
+    /// The SRD's Expertise: this many of the member's proficiencies count twice.
+    Expertise {
+        /// How many are picked, 1 or more.
+        picks: u8,
+    },
 }
 
 impl ClassFeature {
@@ -163,6 +176,16 @@ impl ClassFeature {
     /// Self-contained checks; every problem is pushed.
     pub fn validate(&self, file: &Path, errors: &mut Vec<DataError>) {
         crate::hook::bearer::validate(&self.hooks, &format!("{}: ", self.name), file, errors);
+        if self
+            .grants
+            .iter()
+            .any(|Grant::Expertise { picks }| *picks == 0)
+        {
+            errors.push(DataError::new(
+                file,
+                format!("{}: grants expertise with no picks", self.name),
+            ));
+        }
         if let Some(targeting) = self.targeting {
             targeting.validate(file, errors);
             if self.effect.is_none() || targeting != Targeting::OWN {
@@ -342,6 +365,7 @@ mod tests {
             uses: None,
             targeting: None,
             hooks: Vec::new(),
+            grants: Vec::new(),
         };
         assert_eq!(wind.targeting(), Targeting::OWN);
         assert_eq!(problems(&wind), 0);

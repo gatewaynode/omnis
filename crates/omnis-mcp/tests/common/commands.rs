@@ -6,7 +6,7 @@ use omnis_cli::omnis_sim::Job;
 use omnis_cli::omnis_sim::event::ItemPlace;
 use omnis_cli::omnis_sim::omnis_core::CharacterId;
 use omnis_cli::omnis_sim::omnis_core::{Direction, Facing, Level, Rotation, Vertical};
-use omnis_cli::omnis_sim::omnis_data::{Ability, Alignment, EquipSlot, Skill, Verb};
+use omnis_cli::omnis_sim::omnis_data::{Ability, Alignment, EquipSlot, Proficiency, Skill, Verb};
 use omnis_cli::omnis_sim::omnis_rules::{
     ActionRef, Cmp, Criteria, CriteriaSet, Draft, Named, Predicate, Trigger, Who,
 };
@@ -14,7 +14,7 @@ use omnis_cli::omnis_sim::rest::HitDiceSpend;
 use omnis_cli::omnis_sim::tactics::TacticsCommand;
 use omnis_cli::omnis_sim::{
     CombatCommand, Command, DevCommand, EncounterChoice, FeatureChoice, ItemCommand, PartyCommand,
-    Pay, RestCommand, ServiceCommand, Target,
+    Pay, Pick, RestCommand, ServiceCommand, Target,
 };
 
 pub fn draft(alignment: Alignment) -> Draft {
@@ -47,7 +47,24 @@ fn next_party(command: &PartyCommand) -> Option<PartyCommand> {
             member: CharacterId(0),
             on: false,
         }),
-        PartyCommand::Tactics(command) => PartyCommand::Tactics(next_tactics(command)?),
+        PartyCommand::Tactics(command) => match next_tactics(command) {
+            Some(next) => PartyCommand::Tactics(next),
+            None => PartyCommand::Pick {
+                member: CharacterId(0),
+                pick: Pick::Expertise(Proficiency::Skill(Skill::ALL[0])),
+            },
+        },
+        PartyCommand::Pick {
+            pick: Pick::Expertise(Proficiency::Skill(skill)),
+            ..
+        } => PartyCommand::Pick {
+            member: CharacterId(0),
+            pick: Pick::Expertise(match after(&Skill::ALL, *skill) {
+                Some(next) => Proficiency::Skill(next),
+                None => Proficiency::Tool("base:item:thieves_tools".into()),
+            }),
+        },
+        PartyCommand::Pick { .. } => return None,
     })
 }
 
