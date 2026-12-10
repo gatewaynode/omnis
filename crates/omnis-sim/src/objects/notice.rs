@@ -22,7 +22,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use omnis_core::CharacterId;
 use omnis_data::placement::ResolvedPlacement;
-use omnis_data::{Data, Skill};
+use omnis_data::{Data, Proficiency, Skill};
 use omnis_rules::{Roll, RollMode, passive, reveal_range};
 
 /// Cells a sharp eye reaches when the rules do not say.
@@ -101,16 +101,16 @@ fn sweep(
     events: &mut Told,
 ) -> Result<Swept, Rejection> {
     let spec = CheckSpec {
-        skill: Some(skill),
+        with: Some(Proficiency::Skill(skill)),
         ability: skill.ability(),
         mode: RollMode::Normal,
     };
-    let member = checks::best(world, data, spec).ok_or(Rejection::VerbRefused {
+    let member = checks::best(world, data, &spec).ok_or(Rejection::VerbRefused {
         reason: Refusal::NoneCanAct,
     })?;
     let mut roller = Roller::take_stream(world, "object");
     let roll =
-        checks::roll(world, data, member, spec, &mut roller, events).map_err(Rejection::Rule)?;
+        checks::roll(world, data, member, &spec, &mut roller, events).map_err(Rejection::Rule)?;
     roller.store(world);
     let pos = world.position;
     let mut found: Vec<String> = Vec::new();

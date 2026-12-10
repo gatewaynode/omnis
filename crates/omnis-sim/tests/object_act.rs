@@ -372,12 +372,12 @@ fn a_failed_check_spends_the_minutes_and_the_roll_but_not_the_attempt() {
         world.seed = seed;
         let events = apply(&mut world, &data, force.clone()).expect("offered");
         let check = events.iter().find_map(|e| match e {
-            Event::Check { kind, success, .. } => Some((*kind, *success)),
+            Event::Check { kind, success, .. } => Some((kind.clone(), *success)),
             _ => None,
         });
         assert_eq!(
-            check.map(|c| c.0),
-            Some(CheckKind::Skill(omnis_data::Skill::Athletics))
+            check.as_ref().map(|c| &c.0),
+            Some(&CheckKind::Skill(omnis_data::Skill::Athletics))
         );
         assert!(world.rngs.contains_key(&stream), "the roll is kept");
         assert_eq!(minutes(&events), 2, "the kind's minutes, either way");

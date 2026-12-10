@@ -4,7 +4,7 @@
 
 use super::{Effect, Interaction, ObjectKind, Requirement, Verb};
 use crate::limits::{MAX_CHECK_DC, MAX_DISARM_SPELLS};
-use crate::terms::Skill;
+use crate::terms::{Ability, Skill};
 use omnis_core::Dice;
 use serde::{Deserialize, Serialize};
 
@@ -25,8 +25,14 @@ pub struct Trap {
 /// How a trap is made safe.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Disarm {
-    /// The skill rolled, by the party's best member.
-    pub skill: Skill,
+    /// The skill rolled, by the party's best member: the skill form, written bare
+    /// (`skill: SleightOfHand`). Exactly one of it and `ability` is given.
+    #[serde(default, with = "bare", skip_serializing_if = "Option::is_none")]
+    pub skill: Option<Skill>,
+    /// The ability rolled instead: with a `tool`, the SRD's check using it, which adds the
+    /// proficiency of a member proficient with the tool.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ability: Option<Ability>,
     /// The difficulty, 1..=30. A roll short of it by [`SPRUNG_BY`] or more springs the trap.
     pub dc: u8,
     /// An item the party must carry to try. None is needed when left out.
@@ -44,6 +50,30 @@ pub struct Disarm {
     /// Text key shown when a try fails.
     #[serde(default)]
     pub failure: Option<String>,
+}
+
+/// A skill written bare, as packs wrote it when a disarm always had one, and left out when
+/// there is none.
+mod bare {
+    use crate::terms::Skill;
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    #[allow(clippy::ref_option, reason = "the signature serde's `with` asks for")]
+    pub(super) fn serialize<S: Serializer>(
+        skill: &Option<Skill>,
+        to: S,
+    ) -> Result<S::Ok, S::Error> {
+        match skill {
+            Some(skill) => skill.serialize(to),
+            None => to.serialize_none(),
+        }
+    }
+
+    pub(super) fn deserialize<'de, D: Deserializer<'de>>(
+        from: D,
+    ) -> Result<Option<Skill>, D::Error> {
+        Skill::deserialize(from).map(Some)
+    }
 }
 
 /// A disarming roll short of its difficulty by this much springs the trap (SRD).
@@ -91,20 +121,32 @@ impl Trap {
     #[must_use]
     pub fn disarming(&self) -> Option<Interaction> {
         let disarm = self.disarm.as_ref()?;
-        let tool = disarm.tool.iter().map(|id| Requirement::Item {
+        let dc = disarm.dc;
+        let carried = |id: &String| Requirement::Item {
             id: id.clone(),
             consume: false,
-        });
-        let roll = Requirement::Skill {
-            skill: disarm.skill,
-            dc: disarm.dc,
+        };
+        let requires = match (disarm.skill, disarm.ability, &disarm.tool) {
+            (Some(skill), _, tool) => tool
+                .iter()
+                .map(carried)
+                .chain([Requirement::Skill { skill, dc }])
+                .collect(),
+            (None, Some(ability), Some(tool)) => vec![Requirement::Tool {
+                tool: tool.clone(),
+                ability,
+                dc,
+            }],
+            (None, Some(ability), None) => vec![Requirement::Ability { ability, dc }],
+            // Refused by `problems`: nothing is rolled, so nothing is offered.
+            (None, None, _) => return None,
         };
         let said = disarm.done.iter().cloned().map(Effect::Message);
         Some(Interaction {
             verb: Verb::Disarm,
             label: None,
             when_state: None,
-            requires: tool.chain([roll]).collect(),
+            requires,
             effects: [Effect::SetState(self.safe.clone())]
                 .into_iter()
                 .chain(said)
@@ -133,6 +175,9 @@ impl Trap {
             problems.push(format!("trap find dc must be 1..={MAX_CHECK_DC}"));
         }
         if let Some(disarm) = &self.disarm {
+            if disarm.skill.is_some() == disarm.ability.is_some() {
+                problems.push("trap disarm rolls exactly one of a skill and an ability".to_owned());
+            }
             if !(1..=MAX_CHECK_DC).contains(&disarm.dc) {
                 problems.push(format!("trap disarm dc must be 1..={MAX_CHECK_DC}"));
             }

@@ -124,7 +124,7 @@ fn verb(data: &Data, game: Game, object: &ObjectView, v: &VerbView) -> Entry {
     let mut after: Vec<String> = v
         .checks
         .iter()
-        .map(|c| labels::check_weighed(&game.views.party, c))
+        .map(|c| labels::check_weighed(data, &game.views.party, c))
         .collect();
     if v.minutes > 0 {
         after.push(format!("{} min", v.minutes));

@@ -81,7 +81,7 @@ pub(crate) fn check_requirement(
     error: &mut impl FnMut(String),
 ) {
     match requirement {
-        Requirement::Item { id, .. } if !has_item(id) => {
+        Requirement::Item { id, .. } | Requirement::Tool { tool: id, .. } if !has_item(id) => {
             error(format!("item '{id}' is not defined by any loaded pack"));
         }
         Requirement::Flag { name, .. } => check_flag(name, error),

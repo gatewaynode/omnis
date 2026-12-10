@@ -34,7 +34,7 @@ use crate::party;
 use crate::world::{Mode, World};
 use alloc::string::String;
 use omnis_core::{CharacterId, Pcg32, StreamName};
-use omnis_data::{Ability, Cost, Data, Skill};
+use omnis_data::{Ability, Cost, Data, Proficiency, Skill};
 use omnis_rules::{RollMode, RuleError, Weapon, best_weapon};
 use serde::{Deserialize, Serialize};
 
@@ -230,7 +230,7 @@ fn unseen(
 ) -> Result<bool, RuleError> {
     let dc = crate::encounter::watch(data, &encounter.stacks);
     let spec = CheckSpec {
-        skill: Some(Skill::Stealth),
+        with: Some(Proficiency::Skill(Skill::Stealth)),
         ability: Ability::Dexterity,
         mode: RollMode::Normal,
     };
@@ -239,7 +239,7 @@ fn unseen(
         if !state::can_fight(&world.party.members[index], data) {
             continue;
         }
-        let roll = checks::roll(world, data, index, spec, roller, events)?;
+        let roll = checks::roll(world, data, index, &spec, roller, events)?;
         let success = roll.total >= dc;
         rolled += 1;
         passed += u32::from(success);

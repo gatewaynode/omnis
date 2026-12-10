@@ -214,7 +214,7 @@ fn object(world: &World, data: &Data, p: &ResolvedPlacement, kind: &ObjectKind) 
                 .map(|(spec, kind, dc)| CheckView {
                     kind,
                     dc,
-                    best: crate::checks::best_bonus(world, data, spec).map(|(i, adds)| Best {
+                    best: crate::checks::best_bonus(world, data, &spec).map(|(i, adds)| Best {
                         member: world.party.members[i].id,
                         adds,
                     }),

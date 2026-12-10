@@ -121,7 +121,7 @@ saved as any object is; the block adds how it is found and how it is made safe.
         find: Some(20),          // hidden wherever placed, at this difficulty; None: in plain sight
         safe: "safe",            // a state of the kind, not the one it starts in
         disarm: Some((           // None: it cannot be made safe (a lava floor)
-            skill: SleightOfHand, dc: 15,            // rolled by the party's best member, 1..=30
+            ability: Some(Dexterity), dc: 15,        // rolled by the party's best member, 1..=30
             tool: Some("base:item:thieves_tools"),   // carried by the party to try; None: no tool
             spells: [],                              // up to 8 spell ids that make it safe
             minutes: Some(5),                        // a try's time; the interact cost when None
@@ -137,6 +137,12 @@ saved as any object is; the block adds how it is found and how it is made safe.
   replaces the number. It is noticed and searched for as any hidden thing is, and a look for
   traps (`DetectTraps`, by Perception, in the party's cell and the one it faces) finds it and
   nothing else.
+- **Two forms of the roll.** Exactly one of `ability` and `skill` is given. `ability:
+  Some(Dexterity)` with a `tool` is the SRD's check using the tool: a member proficient with it
+  (a class's or a background's `tools`, by item id) adds their proficiency, twice if expert, and
+  nobody's skill counts. With no tool it is a bare ability check. `skill: SleightOfHand`,
+  written bare, is the skill form: the skill's proficiency counts and the tool, if any, need
+  only be carried.
 - **Disarmed.** A found trap not in its safe state offers the verb `Disarm`, refused with the
   reason when the tool is not carried. The roll meets the difficulty: the trap goes to its safe
   state. It misses by less than 5: the time is spent and nothing else. It misses by 5 or more:

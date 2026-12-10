@@ -4,7 +4,9 @@
 use crate::common;
 
 use omnis_data::ron_io::{from_str, read_ron, to_string, write_ron};
-use omnis_data::{MapDef, TextFile, Tileset, load_packs};
+use omnis_data::{
+    Ability, Disarm, MapDef, Requirement, Skill, TextFile, Tileset, Trap, load_packs,
+};
 use std::path::Path;
 
 #[test]
@@ -89,4 +91,70 @@ fn pretty_ron_ends_its_lines_with_lf_on_every_platform() {
     let text = to_string(&map.def).unwrap();
     assert!(text.lines().count() > 1, "pretty: one line a field");
     assert!(!text.contains('\r'), "{}", map.def.id);
+}
+
+/// A disarm is written in one of two forms and each is read back as written (step 8, D4): the
+/// skill form with its skill bare, as packs have always written it, and the tool form with an
+/// ability. Each becomes its own requirement.
+#[test]
+fn both_forms_of_a_disarm_read_and_are_written_back() {
+    let read = |text: &str| from_str::<Disarm>(text, Path::new("memory")).unwrap();
+    let trap = |disarm: &Disarm| Trap {
+        find: None,
+        safe: "safe".to_owned(),
+        disarm: Some(disarm.clone()),
+    };
+    let requires = |disarm: &Disarm| trap(disarm).disarming().expect("offered").requires;
+    let tools = "base:item:thieves_tools";
+
+    let skill = read(&format!(
+        "(skill: SleightOfHand, dc: 12, tool: Some(\"{tools}\"))"
+    ));
+    assert_eq!(
+        (skill.skill, skill.ability),
+        (Some(Skill::SleightOfHand), None)
+    );
+    let text = to_string(&skill).unwrap();
+    assert!(text.contains("skill: SleightOfHand"), "{text}");
+    assert!(!text.contains("ability"), "{text}");
+    assert_eq!(read(&text), skill);
+    assert_eq!(
+        requires(&skill),
+        [
+            Requirement::Item {
+                id: tools.to_owned(),
+                consume: false
+            },
+            Requirement::Skill {
+                skill: Skill::SleightOfHand,
+                dc: 12
+            },
+        ]
+    );
+
+    let tool = read(&format!(
+        "(ability: Some(Dexterity), dc: 15, tool: Some(\"{tools}\"))"
+    ));
+    assert_eq!((tool.skill, tool.ability), (None, Some(Ability::Dexterity)));
+    let text = to_string(&tool).unwrap();
+    assert!(!text.contains("skill"), "{text}");
+    assert_eq!(read(&text), tool);
+    assert_eq!(
+        requires(&tool),
+        [Requirement::Tool {
+            tool: tools.to_owned(),
+            ability: Ability::Dexterity,
+            dc: 15
+        }]
+    );
+
+    // An ability with no tool is a bare ability check.
+    let bare = read("(ability: Some(Strength), dc: 10)");
+    assert_eq!(
+        requires(&bare),
+        [Requirement::Ability {
+            ability: Ability::Strength,
+            dc: 10
+        }]
+    );
 }

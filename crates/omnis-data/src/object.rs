@@ -180,6 +180,16 @@ pub enum Requirement {
         /// Difficulty, 1..=30.
         dc: u8,
     },
+    /// The party carries a tool, and the best member who can act passes an ability check
+    /// using it: proficiency with the tool counts (SRD).
+    Tool {
+        /// `pack:item:name`.
+        tool: String,
+        /// The ability.
+        ability: Ability,
+        /// Difficulty, 1..=30.
+        dc: u8,
+    },
     /// The party carries an item.
     Item {
         /// `pack:item:name`.
@@ -422,7 +432,9 @@ impl ObjectKind {
             ));
         }
         for requirement in &it.requires {
-            if let Requirement::Skill { dc, .. } | Requirement::Ability { dc, .. } = requirement
+            if let Requirement::Skill { dc, .. }
+            | Requirement::Ability { dc, .. }
+            | Requirement::Tool { dc, .. } = requirement
                 && !(1..=MAX_CHECK_DC).contains(dc)
             {
                 error(format!(

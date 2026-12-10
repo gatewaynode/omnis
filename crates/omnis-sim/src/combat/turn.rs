@@ -313,11 +313,11 @@ fn flee(
         (None, true)
     } else {
         let spec = CheckSpec {
-            skill: None,
+            with: None,
             ability: Ability::Dexterity,
             mode: RollMode::Normal,
         };
-        let roll = checks::roll(world, data, runner, spec, roller, events)?;
+        let roll = checks::roll(world, data, runner, &spec, roller, events)?;
         let success = roll.total >= dc;
         (Some(roll), success)
     };

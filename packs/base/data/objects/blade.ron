@@ -5,7 +5,7 @@
     schema: 1, id: "base:object:blade", name: "base:text:object.blade.name",
     look: (shape: Slab, width: 4, depth: 4, height: 1),
     initial_state: "armed", states: {"armed": (), "safe": ()},
-    trap: Some((find: Some(15), safe: "safe", disarm: Some((skill: SleightOfHand, dc: 15, tool: Some("base:item:thieves_tools"), minutes: Some(5),
+    trap: Some((find: Some(15), safe: "safe", disarm: Some((ability: Some(Dexterity), dc: 15, tool: Some("base:item:thieves_tools"), minutes: Some(5),
         done: Some("base:text:object.blade.safe"), failure: Some("base:text:object.blade.slip"))))),
     hooks: [
         (id: "sweep", on: Enter, phase: After, then: [

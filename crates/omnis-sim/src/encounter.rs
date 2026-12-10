@@ -16,7 +16,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use omnis_core::{Dice, Facing, MapId, MonsterId, Position, RollTrace, StreamName};
 use omnis_data::omnis_expr::Value;
-use omnis_data::{Ability, Data, Disposition, ResolvedRandom, Skill};
+use omnis_data::{Ability, Data, Disposition, Proficiency, ResolvedRandom, Skill};
 use omnis_rules::{
     Roll, RollMode, RuleError, kept_d20, modifier_of, monster_hit_points, passive,
     passive_perception,
@@ -655,7 +655,7 @@ fn bribe(world: &mut World, data: &Data, events: &mut Told) -> Result<(), Reject
 }
 
 /// The member who rolls for the group.
-fn roller_for(world: &World, data: &Data, spec: CheckSpec) -> Result<usize, RuleError> {
+fn roller_for(world: &World, data: &Data, spec: &CheckSpec) -> Result<usize, RuleError> {
     checks::best(world, data, spec).ok_or_else(|| RuleError::new("encounter", "no member can act"))
 }
 
@@ -678,11 +678,11 @@ fn hide(world: &mut World, data: &Data, events: &mut Told) -> Result<(), RuleErr
     let dc = watch(data, &state.stacks);
     let friendly = state.disposition == Disposition::Friendly;
     let spec = CheckSpec {
-        skill: Some(Skill::Stealth),
+        with: Some(Proficiency::Skill(Skill::Stealth)),
         ability: Ability::Dexterity,
         mode: RollMode::Normal,
     };
-    let member = roller_for(world, data, spec)?;
+    let member = roller_for(world, data, &spec)?;
     let success = checked(
         world,
         data,
@@ -720,7 +720,7 @@ fn checked(
     let (roll, success) = if friendly {
         (None, true)
     } else {
-        let roll = checks::roll(world, data, member, spec, &mut roller, events)?;
+        let roll = checks::roll(world, data, member, &spec, &mut roller, events)?;
         let success = roll.total >= dc;
         (Some(roll), success)
     };
@@ -743,11 +743,11 @@ fn run(world: &mut World, data: &Data, events: &mut Told) -> Result<(), RuleErro
     let dc = run_dc(data, state.disposition);
     let friendly = state.disposition == Disposition::Friendly;
     let spec = CheckSpec {
-        skill: None,
+        with: None,
         ability: Ability::Dexterity,
         mode: RollMode::Normal,
     };
-    let member = roller_for(world, data, spec)?;
+    let member = roller_for(world, data, &spec)?;
     let success = checked(
         world,
         data,

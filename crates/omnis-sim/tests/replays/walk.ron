@@ -3,8 +3,8 @@
     packs: [
         (
             id: "base",
-            version: "0.1.15",
-            hash: 11643735937487042199,
+            version: "0.1.16",
+            hash: 2984346684706902778,
         ),
         (
             id: "test",
@@ -65,5 +65,5 @@
         Step(Back),
         Interact,
     ],
-    fingerprint: 10767498502633038300,
+    fingerprint: 10698156153167284950,
 )

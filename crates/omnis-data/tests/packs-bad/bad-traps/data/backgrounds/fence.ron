@@ -1,0 +1,6 @@
+// A background proficient with a tool no pack defines.
+(
+    schema: 1, id: "badt:background:fence", name: "badt:text:name", skills: [Insight], equipment: [],
+    tools: ["badt:item:noscale"],
+    feature: (name: "badt:text:name"),
+)

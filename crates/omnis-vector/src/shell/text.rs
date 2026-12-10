@@ -365,9 +365,9 @@ fn objects(event: &Event, names: &Names, data: &Data) -> Option<String> {
         }
     };
     Some(match event {
-        // An object's checks: the only skill and ability checks the engine rolls.
+        // An object's checks: the only skill, ability and tool checks the engine rolls.
         Event::Check {
-            kind: CheckKind::Skill(_) | CheckKind::Ability(_),
+            kind: CheckKind::Skill(_) | CheckKind::Ability(_) | CheckKind::Tool { .. },
             ..
         } => return crate::rolllog::describe(event, names, data),
         Event::ObjectUsed {

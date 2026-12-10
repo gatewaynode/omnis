@@ -187,6 +187,7 @@ pub fn describe(event: &Event, names: &Names, data: &Data) -> Option<String> {
                 CheckKind::Save(ability) => format!("{ability:?} save"),
                 CheckKind::Skill(skill) => labels::skill(*skill),
                 CheckKind::Ability(ability) => format!("{ability:?}"),
+                CheckKind::Tool { ability, tool } => labels::with_tool(data, *ability, tool),
             };
             let rolled = roll
                 .as_ref()

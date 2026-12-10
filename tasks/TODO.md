@@ -1706,7 +1706,16 @@ the documentation alone.
                     until D4 gives a tool something to be. Tests
                     `omnis-rules/tests/proficiency.rs`, `omnis-sim/tests/expertise.rs`, red
                     before the wiring. Gate green at 1837.
-              - [ ] D4 Tool proficiency and the tool-form disarm; base traps move to it.
+              - [x] D4 (2026-12-10) Tool proficiency and the tool-form disarm; base traps move
+                    to it. `Class.tools`, `Background.tools`, `omnis_rules::tools` (derived,
+                    never on the sheet); `Disarm.ability` beside a bare `skill`, exactly one;
+                    `Requirement::Tool`, `CheckKind::Tool { ability, tool }`; `CheckSpec.with`.
+                    Client: "Dexterity (Thieves' tools) DC 15 (best: Pip +5)". Fixture
+                    `hooked` 0.1.23: kind `latch`, map `hooked:map:tumblers` (named to sort
+                    last, so no map is renumbered). Base 0.1.16, goldens re-baselined. Tests
+                    `omnis-sim/tests/tools.rs`, `omnis-data` `round_trip` and `bad_packs`,
+                    client `traps::a_latch_s_disarm_names_the_tool_and_the_proficient_hand`;
+                    a mutant dropping tool proficiency fails three. Gate green at 1844.
               - [ ] D5 Expertise grants, owed picks, `PartyCommand::Pick`.
               - [ ] D6 Create Party row "Expertise (pick 2)".
               - [ ] D7 Sheet section and roster mark.

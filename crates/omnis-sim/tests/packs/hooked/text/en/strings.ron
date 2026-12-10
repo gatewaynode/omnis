@@ -75,5 +75,10 @@
         "hooked:text:vent": "Vent",
         "hooked:text:gun": "Spring gun",
         "hooked:text:gun.click": "Something clicks.",
+        "hooked:text:tumblers": "The Tumbler Row",
+        "hooked:text:latch": "Latch",
+        "hooked:text:latch.safe": "The latch is wedged open.",
+        "hooked:text:latch.slip": "The pick skates off the latch.",
+        "hooked:text:latch.bite": "The latch snaps.",
     },
 )

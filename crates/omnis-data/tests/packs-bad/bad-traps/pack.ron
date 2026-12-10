@@ -1,3 +1,3 @@
 // Faults in traps (traps as objects, step A1): a trap's own shape, what it names, where a thing
 // is nested and what a placement tunes.
-(schema: 1, id: "badt", version: "0.1.3", hash: 9640185564013670443, name: "Bad traps", license: "MIT", depends: ["base", "test"])
+(schema: 1, id: "badt", version: "0.1.4", hash: 14281253182971074931, name: "Bad traps", license: "MIT", depends: ["base", "test"])

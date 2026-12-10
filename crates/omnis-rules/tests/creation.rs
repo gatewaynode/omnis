@@ -2,7 +2,7 @@
 
 use omnis_core::{CharacterId, Pcg32, StreamName};
 use omnis_data::ron_io::{parse, to_string};
-use omnis_data::{Ability, Alignment, Data, EquipSlot, Skill, load_packs};
+use omnis_data::{Ability, Alignment, Data, EquipSlot, Proficiency, Skill, load_packs};
 use omnis_rules::{
     Character, CreationError, Draft, RollMode, armor_class, check, create, level_for_xp, modifier,
     point_cost, proficiency_bonus, save, spell_cost, spell_point_pool,
@@ -298,7 +298,7 @@ fn checks_and_saves_roll_a_traced_d20() {
     let athletics = check(
         &fighter,
         &data,
-        Some(Skill::Athletics),
+        Some(&Proficiency::Skill(Skill::Athletics)),
         Ability::Strength,
         RollMode::Normal,
         &mut rng,
@@ -313,7 +313,7 @@ fn checks_and_saves_roll_a_traced_d20() {
     let stealth = check(
         &fighter,
         &data,
-        Some(Skill::Stealth),
+        Some(&Proficiency::Skill(Skill::Stealth)),
         Ability::Dexterity,
         RollMode::Normal,
         &mut rng,
@@ -345,7 +345,7 @@ fn checks_and_saves_roll_a_traced_d20() {
     let replayed = check(
         &fighter,
         &data,
-        Some(Skill::Athletics),
+        Some(&Proficiency::Skill(Skill::Athletics)),
         Ability::Strength,
         RollMode::Normal,
         &mut again,

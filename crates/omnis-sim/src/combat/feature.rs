@@ -13,7 +13,7 @@ use crate::party;
 use crate::world::World;
 use alloc::string::String;
 use omnis_core::Dice;
-use omnis_data::{Ability, ClassFeature, Cost, Data, FeatureEffect, Skill};
+use omnis_data::{Ability, ClassFeature, Cost, Data, FeatureEffect, Proficiency, Skill};
 use omnis_rules::{RollMode, RuleError, combat_features, spend_use, uses_left};
 
 /// What a validated feature does.
@@ -144,11 +144,11 @@ fn hide(
 ) -> Result<(), RuleError> {
     let dc = crate::encounter::watch(data, &state.encounter.stacks);
     let spec = CheckSpec {
-        skill: Some(Skill::Stealth),
+        with: Some(Proficiency::Skill(Skill::Stealth)),
         ability: Ability::Dexterity,
         mode: RollMode::Normal,
     };
-    let roll = checks::roll(world, data, own, spec, roller, events)?;
+    let roll = checks::roll(world, data, own, &spec, roller, events)?;
     let success = roll.total >= dc;
     let id = world.party.members[own].id;
     events.push(Event::Check {

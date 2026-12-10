@@ -104,7 +104,7 @@ pub enum CombatOutcome {
 }
 
 /// Which check an encounter or a fight asked for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum CheckKind {
     /// The monsters' Stealth against the party's passive Perception at the trigger.
     Stealth,
@@ -120,6 +120,13 @@ pub enum CheckKind {
     Skill(Skill),
     /// An ability check an object asks for.
     Ability(Ability),
+    /// An ability check made with a tool the party carries, which an object asks for.
+    Tool {
+        /// The ability.
+        ability: Ability,
+        /// The tool's item, `pack:item:name`.
+        tool: String,
+    },
 }
 
 /// Whom an effect is on.

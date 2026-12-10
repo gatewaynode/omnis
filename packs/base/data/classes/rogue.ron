@@ -10,6 +10,7 @@
     armor: [Light],
     weapons: [Simple],
     weapon_ids: ["base:item:longsword", "base:item:rapier", "base:item:shortsword"],
+    tools: ["base:item:thieves_tools"],
     skills: (choose: 4, from: [Acrobatics, Athletics, Deception, Insight, Intimidation, Investigation, Perception, Performance, Persuasion, SleightOfHand, Stealth]),
     starting_equipment: [("base:item:rapier", 1), ("base:item:shortbow", 1), ("base:item:arrows", 20), ("base:item:leather", 1), ("base:item:dagger", 2), ("base:item:thieves_tools", 1)],
     casting: None,

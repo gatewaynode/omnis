@@ -26,12 +26,18 @@ defaults at its head), steps D0 to D8 in `tasks/TODO.md` under 8.T, "Try 1".**
   `stats::check`, `skill_bonus`, `passive`, `checks::best_bonus` stand on it. A tool is nobody's
   proficiency yet (`proficient` answers false) and `CheckSpec` still carries `skill`: both
   change at D4. Gate green at 1837, Sentrux rules pass.
-- **Next**: D4 tool proficiency and the tool-form disarm (fixture `hooked` gains a kind and a map; base
-  traps move to `ability: Some(Dexterity)` with the tool), D5 Expertise grants, owed picks
-  derived, `PartyCommand::Pick`, D6 the Create Party row, D7 the sheet section and roster
-  mark, D8 the try sheet. The Plan agent's detailed design (signatures, site lists, the serde
-  adapter for `Disarm.skill`, `CheckKind::Tool`, the 31 `Draft` literals) is summarised in the
-  plan file; the site list for a new command is what D1 touched (see its commit).
+- **2026-12-10, D4 done**: tool proficiency (`Class.tools`, `Background.tools`,
+  `omnis_rules::tools`), the tool form of a disarm (`Disarm.ability` beside the bare `skill`,
+  `Requirement::Tool`, `CheckKind::Tool { ability, tool }`, not `Copy` now), `CheckSpec.with`.
+  Base 0.1.16 (rogue's tools, four traps by Dexterity with thieves' tools), fixture `hooked`
+  0.1.23 (`latch`, `hooked:map:tumblers`; a new fixture map is named to sort last so map ids do
+  not move). The owner can try `just qa hooked:map:tumblers`: "[Disarm]  Dexterity (Thieves'
+  tools) DC 12 (best: Pip +5)  5 min". Pip keeps Sleight of Hand in the qa party: the fixture
+  snare is still the skill form; ask at D8 whether to put Deception back.
+- **Next**: D5 Expertise grants (`ClassFeature.grants`), owed picks derived,
+  `PartyCommand::Pick`, `Rejection::Pick` (85 rejections), the views' `tools`, `expertise`,
+  `expertise_owed`; D6 the Create Party row; D7 the sheet section and roster mark; D8 the try
+  sheet. The design (signatures, site lists, the 31 `Draft` literals) is in the plan file; the site list for a new command is what D1 touched (see its commit).
 - **The owner can try now**: `tasks/acceptance/traps.md`, corrected, with part 4 (Detect
   traps). Still unseen in a live window.
 - **Open with the owner**: whether `Interact`'s refusal of a lone disarm should bump

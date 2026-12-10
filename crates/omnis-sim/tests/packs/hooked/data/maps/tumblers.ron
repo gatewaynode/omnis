@@ -1,0 +1,13 @@
+// Three cells for the tool form of a disarm (step 8, D4). From the east: the start, a latch as
+// its kind makes it, and one tuned past anyone.
+(
+    schema: 1, id: "hooked:map:tumblers", name: "hooked:text:tumblers", kind: Outdoor, tileset: "test:tileset:outdoor",
+    width: 3, height: 1, start: (2, 0, West),
+    wall: (front: "hedge", left: "hedge.left", right: "hedge.right"), door: "gate", door_open: Some("gate.open"),
+    terrains: [(glyph: 'g', name: "grass", floor: "grass", ceiling: None, passable: true, visibility_depth: 6, step_minutes: 2)],
+    layout: ["+-+-+-+", "|g g g|", "+-+-+-+"],
+    objects: [
+        (id: "latch_1", kind: "hooked:object:latch", x: 1, y: 0),
+        (id: "latch_hard", kind: "hooked:object:latch", x: 0, y: 0, tune: Some((disarm_dc: Some(30)))),
+    ],
+)

@@ -216,6 +216,9 @@ pub struct Class {
     /// Individual weapon proficiencies by item id.
     #[serde(default)]
     pub weapon_ids: Vec<String>,
+    /// Tools the class is proficient with, by item id (SRD tool proficiencies).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tools: Vec<String>,
     /// Skill picks at creation.
     pub skills: SkillChoice,
     /// Starting equipment as `(item id, count)`; the first option of each SRD line.
@@ -284,6 +287,9 @@ pub struct Background {
     /// Skill proficiencies granted.
     #[serde(default)]
     pub skills: Vec<Skill>,
+    /// Tools the background is proficient with, by item id.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tools: Vec<String>,
     /// Starting equipment as `(item id, count)`.
     #[serde(default)]
     pub equipment: Vec<(String, u16)>,

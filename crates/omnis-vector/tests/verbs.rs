@@ -469,12 +469,20 @@ fn an_object_s_refusals_are_worded_short_with_items_by_name() {
         assert_eq!(labels::object_refusal(&data, &refusal), words);
     }
     assert_eq!(
-        labels::check(CheckKind::Skill(Skill::SleightOfHand), 10),
+        labels::check(&data, &CheckKind::Skill(Skill::SleightOfHand), 10),
         "Sleight of Hand DC 10"
     );
     assert_eq!(
-        labels::check(CheckKind::Ability(Ability::Strength), 12),
+        labels::check(&data, &CheckKind::Ability(Ability::Strength), 12),
         "Strength DC 12"
+    );
+    let tools = CheckKind::Tool {
+        ability: Ability::Dexterity,
+        tool: "base:item:thieves_tools".into(),
+    };
+    assert_eq!(
+        labels::check(&data, &tools, 15),
+        "Dexterity (Thieves' tools) DC 15"
     );
 }
 

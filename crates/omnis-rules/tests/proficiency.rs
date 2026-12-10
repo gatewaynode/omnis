@@ -45,7 +45,7 @@ fn rolled(c: &Character, data: &Data, skill: Skill) -> i64 {
     let roll = check(
         c,
         data,
-        Some(skill),
+        Some(&Proficiency::Skill(skill)),
         skill.ability(),
         RollMode::Normal,
         &mut rng,
@@ -68,12 +68,12 @@ fn expertise_doubles_proficiency_wherever_the_skill_is_reckoned() {
     let dex = modifier(pip.scores[Ability::Dexterity.index()]);
     let stealth = Proficiency::Skill(Skill::Stealth);
 
-    assert_eq!(times(&pip, &stealth), 1);
+    assert_eq!(times(&pip, &data, &stealth), 1);
     assert_eq!(skill_bonus(&pip, &data, Skill::Stealth).unwrap(), dex + pb);
     assert_eq!(rolled(&pip, &data, Skill::Stealth), pb);
 
     pip.expertise.insert(stealth.clone());
-    assert_eq!(times(&pip, &stealth), 2);
+    assert_eq!(times(&pip, &data, &stealth), 2);
     assert_eq!(
         skill_bonus(&pip, &data, Skill::Stealth).unwrap(),
         dex + 2 * pb
@@ -106,7 +106,7 @@ fn expertise_in_what_the_member_is_not_proficient_in_adds_nothing() {
     let int = modifier(pip.scores[Ability::Intelligence.index()]);
     let arcana = Proficiency::Skill(Skill::Arcana);
     pip.expertise.insert(arcana.clone());
-    assert_eq!(times(&pip, &arcana), 0);
+    assert_eq!(times(&pip, &data, &arcana), 0);
     assert_eq!(skill_bonus(&pip, &data, Skill::Arcana).unwrap(), int);
     assert_eq!(rolled(&pip, &data, Skill::Arcana), 0);
     assert_eq!(

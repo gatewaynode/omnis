@@ -73,6 +73,7 @@ mod split;
 mod stash;
 mod targets;
 mod time;
+mod tools;
 mod town;
 mod training;
 mod traps;

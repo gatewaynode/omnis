@@ -17,7 +17,7 @@ use alloc::vec::Vec;
 use core::cmp::Reverse;
 use omnis_core::ItemId;
 use omnis_data::omnis_expr::Value;
-use omnis_data::{Data, Geometry, SenseSource, Skill};
+use omnis_data::{Data, Geometry, Proficiency, SenseSource, Skill};
 use omnis_rules::{RollMode, RuleError, skill_bonus};
 
 /// The knowledge layers a look can carry, in the order they are checked: the `sense.dc`
@@ -111,11 +111,11 @@ pub(crate) fn resolve(
         let (roll, total) = match source.check {
             Some(skill) => {
                 let spec = CheckSpec {
-                    skill: Some(skill),
+                    with: Some(Proficiency::Skill(skill)),
                     ability: skill.ability(),
                     mode: RollMode::Normal,
                 };
-                let roll = checks::roll(world, data, eyes, spec, roller, events)?;
+                let roll = checks::roll(world, data, eyes, &spec, roller, events)?;
                 let total = roll.total;
                 (Some(roll), total)
             }

@@ -353,8 +353,12 @@ impl Hook {
         if self.requires.len() > MAX_REQUIREMENTS {
             error(format!("has more than {MAX_REQUIREMENTS} requirements"));
         }
-        let rolled =
-            |r: &Requirement| matches!(r, Requirement::Skill { .. } | Requirement::Ability { .. });
+        let rolled = |r: &Requirement| {
+            matches!(
+                r,
+                Requirement::Skill { .. } | Requirement::Ability { .. } | Requirement::Tool { .. }
+            )
+        };
         if self.requires.iter().any(rolled) {
             error(
                 "cannot roll a check: a hook asks what holds, and a trap's roll is its save"

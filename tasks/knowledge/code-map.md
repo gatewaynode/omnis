@@ -45,7 +45,7 @@ and its stairs at (0, 0) back up). Content ids are interned in file order: a new
 the ones after it, and saves are refused on the pack fingerprint.
 
 ## omnis-rules
-`character.rs` (`create`, `starting_kit`), `stats.rs` (checks, saves, pools), `proficiency.rs` (how many times proficiency counts: `times`, `check_bonus`), `attack.rs`
+`character.rs` (`create`, `starting_kit`), `stats.rs` (checks, saves, pools), `proficiency.rs` (how many times proficiency counts: `times`, `check_bonus`; `tools`, a member's tool proficiencies from class and background), `attack.rs`
 (`attack_roll`, `rejudge`), `spell.rs` (casting ability, save DC, monster saves, heal rolls,
 cantrip dice), `effect.rs` (`ActiveEffect`, `Expiry`, `BuffOn`, `Roll.bonus`), `equip.rs`
 (`can_equip`, `equip`, `unequip`, `auto_equip`, `armor_class`, `weapons`), `condition.rs`,

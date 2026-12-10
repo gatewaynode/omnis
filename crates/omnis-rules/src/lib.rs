@@ -49,7 +49,7 @@ pub use monster::{
     passive_perception, pick_attack,
 };
 pub use omnis_expr::RuleError;
-pub use proficiency::{check_bonus, times};
+pub use proficiency::{check_bonus, times, tools};
 pub use spell::{
     HealRoll, cantrip_dice, cantrip_dice_at, cast_modifier, casting_ability, concentration_dc,
     heal_roll, monster_save, needs_components, save_dc, saved_damage, spell_attack,

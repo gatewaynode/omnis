@@ -2,7 +2,7 @@
 //! damage with critical hits and defenses, weapons and proficiency, monster reads, death saves.
 
 use omnis_core::{CharacterId, Dice, Pcg32, StreamName};
-use omnis_data::{Ability, Alignment, DamageType, Data, Skill, load_packs};
+use omnis_data::{Ability, Alignment, DamageType, Data, Proficiency, Skill, load_packs};
 use omnis_rules::{
     Character, DamageAdjust, DeathSaveResult, DeathSaves, Defenses, Draft, RollMode, attack_bonus,
     attack_roll, best_weapon, check, choose_target, create, damage_roll, death_save, flags,
@@ -83,7 +83,7 @@ fn advantage_and_disadvantage_roll_two_dice_and_keep_one() {
     let roll = check(
         &fighter,
         &data,
-        Some(Skill::Athletics),
+        Some(&Proficiency::Skill(Skill::Athletics)),
         Ability::Strength,
         RollMode::Advantage,
         &mut rng,

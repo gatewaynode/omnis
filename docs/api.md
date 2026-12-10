@@ -1364,6 +1364,13 @@ Additive (§13), so `PROTOCOL` stays 2:
   save reads as before. Proficiency counts twice where the member is expert and proficient:
   in `MemberView.skills`' bonuses, a passive score, a check's `Roll.proficiency` and
   `CheckView.best`, all from `omnis_rules::check_bonus`. Nothing sets it yet. An addition.
+- 2026-12-10 (tool proficiency, step 8 D4): `CheckKind` gains `Tool { ability, tool }`, an
+  ability check made with a tool the party carries, in `Event::Check` and `CheckView.kind`
+  (`CheckKind` is no longer `Copy` in the Rust tier). Data: a class and a background gain
+  `tools` (item ids, left out when empty); `Requirement` gains `Tool { tool, ability, dc }`; a
+  trap's `disarm` gains `ability`, and exactly one of it and `skill` is given. The base pack's
+  rogue is proficient with thieves' tools and its four traps are disarmed by Dexterity using
+  them (base 0.1.16). Additions; a pack's `skill: SleightOfHand` reads as before.
 
 - 2026-12-08 (traps as objects, step 8; `docs/hooks.md`, "Traps"): `Verb` gains `Disarm`, the
   14th verb, offered by a found trap that is not in its safe state; `Act`, `VerbView` and

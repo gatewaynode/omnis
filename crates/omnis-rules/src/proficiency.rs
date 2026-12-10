@@ -4,24 +4,40 @@
 
 use crate::character::Character;
 use crate::stats::{modifier, proficiency_bonus};
+use alloc::string::String;
 use omnis_data::{Ability, Data, Proficiency};
 use omnis_expr::RuleError;
 
-/// Whether the member is proficient in it. A skill is the member's own; no tool is anyone's
-/// until a class or a background names one.
-fn proficient(character: &Character, what: &Proficiency) -> bool {
+/// The tools a member is proficient with, by item id: their class's, then their
+/// background's. Derived, never kept on the sheet, so a pack that changes them changes every
+/// member at once.
+pub fn tools<'d>(character: &Character, data: &'d Data) -> impl Iterator<Item = &'d str> {
+    let class = data.classes.get(&character.class).map(|c| &c.tools);
+    let background = data
+        .backgrounds
+        .get(&character.background)
+        .map(|b| &b.tools);
+    class
+        .into_iter()
+        .chain(background)
+        .flatten()
+        .map(String::as_str)
+}
+
+/// Whether the member is proficient in it: a skill of their own, or a tool of [`tools`].
+fn proficient(character: &Character, data: &Data, what: &Proficiency) -> bool {
     match what {
         Proficiency::Skill(skill) => character.skills.contains(skill),
-        Proficiency::Tool(_) => false,
+        Proficiency::Tool(tool) => tools(character, data).any(|t| t == tool),
     }
 }
 
 /// How many times proficiency counts for the member in `what`: 0 without the proficiency, 1
 /// with it, 2 when the member is also expert in it (SRD Expertise). Expertise without the
 /// proficiency is nothing.
-pub fn times(character: &Character, what: &Proficiency) -> i64 {
+pub fn times(character: &Character, data: &Data, what: &Proficiency) -> i64 {
     match (
-        proficient(character, what),
+        proficient(character, data, what),
         character.expertise.contains(what),
     ) {
         (false, _) => 0,
@@ -36,7 +52,7 @@ pub(crate) fn share(
     data: &Data,
     with: Option<&Proficiency>,
 ) -> Result<i64, RuleError> {
-    match with.map_or(0, |what| times(character, what)) {
+    match with.map_or(0, |what| times(character, data, what)) {
         0 => Ok(0),
         n => Ok(n * proficiency_bonus(character.level, data)?),
     }

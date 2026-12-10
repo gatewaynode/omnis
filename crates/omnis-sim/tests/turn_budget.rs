@@ -506,8 +506,8 @@ fn hiding_gives_the_next_attack_advantage() {
             panic!("{events:?}");
         };
         assert_eq!(
-            (*kind, *dc),
-            (CheckKind::Hide, 9),
+            (kind, *dc),
+            (&CheckKind::Hide, 9),
             "a goblin's passive Perception"
         );
         assert_eq!(state(&world).hidden.contains(&pip), *success);

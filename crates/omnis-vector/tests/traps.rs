@@ -164,3 +164,40 @@ fn a_disarm_is_never_the_default_and_is_offered_by_name() {
     };
     assert_eq!(act_on(&aim, &views.objects), Some(Does::Choose));
 }
+
+/// The tool form of a disarm on the screen (step 8, D4): the button says the ability and the
+/// tool, and names the rogue with the proficiency the tools give; the roll's line says the
+/// same check.
+#[test]
+fn a_latch_s_disarm_names_the_tool_and_the_proficient_hand() {
+    let data = hooked_data();
+    let world = stood(&data, "hooked:map:tumblers", 2, 0);
+    let rows = lines(&shown(&data, &world));
+    let latch = rows
+        .iter()
+        .position(|l| l == "Latch  armed")
+        .expect("the latch");
+    assert_eq!(
+        rows[latch + 1],
+        "[Disarm]  Dexterity (Thieves' tools) DC 12 (best: Pip +5)  5 min"
+    );
+    let mut world = world;
+    let told = world
+        .apply(
+            &data,
+            Command::Act {
+                object: "latch_1".into(),
+                verb: Verb::Disarm,
+                option: 0,
+            },
+        )
+        .expect("a try");
+    let mut names = Names::default();
+    names.locate(world.position.map);
+    let check = told.iter().find(|e| matches!(e, Event::Check { .. }));
+    let said = text::describe(check.expect("the roll"), &names, &data).expect("a line");
+    assert!(
+        said.contains("Dexterity (Thieves' tools)"),
+        "the roll's line: {said}"
+    );
+}

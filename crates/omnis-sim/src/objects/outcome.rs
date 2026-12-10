@@ -20,7 +20,7 @@ use alloc::vec::Vec;
 use omnis_core::{ItemId, MapId};
 use omnis_data::omnis_expr::Value;
 use omnis_data::placement::ResolvedPlacement;
-use omnis_data::{Data, Interaction, ObjectEffect, Requirement, SPRUNG_BY, Verb};
+use omnis_data::{Data, Interaction, ObjectEffect, Proficiency, Requirement, SPRUNG_BY, Verb};
 use omnis_rules::{Character, RollMode, RuleError};
 
 /// Resolve interaction `index` of the placement's kind, already found to be offered and
@@ -37,10 +37,10 @@ pub(super) fn resolve(
     let mut success = true;
     let mut sprung = None;
     for (spec, kind, dc) in checks_of(placement, interaction) {
-        let member = checks::best(world, data, spec).ok_or(Rejection::VerbRefused {
+        let member = checks::best(world, data, &spec).ok_or(Rejection::VerbRefused {
             reason: Refusal::NoneCanAct,
         })?;
-        let roll = checks::roll(world, data, member, spec, &mut roller, events)
+        let roll = checks::roll(world, data, member, &spec, &mut roller, events)
             .map_err(Rejection::Rule)?;
         let roll_total = roll.total;
         let passed = roll_total >= dc;
@@ -170,15 +170,20 @@ pub(crate) fn gate(
 ) -> Result<(), Rejection> {
     let refused = |reason| Err(Rejection::VerbRefused { reason });
     let able = || world.party.members.iter().filter(|m| can_fight(m, data));
+    let carried = |id: &str, spare: bool| {
+        let item = data.registry.items.get(id);
+        item.is_some_and(|item| source(world, item, spare).is_some())
+    };
     match requirement {
         Requirement::Item { id, consume } => {
-            let held = data
-                .registry
-                .items
-                .get(id)
-                .is_some_and(|item| source(world, item, *consume).is_some());
-            if !held {
+            if !carried(id, *consume) {
                 return refused(Refusal::Lacks { item: id.clone() });
+            }
+        }
+        // The tool is carried; the roll with it comes after (`check_of`).
+        Requirement::Tool { tool, .. } => {
+            if !carried(tool, false) {
+                return refused(Refusal::Lacks { item: tool.clone() });
             }
         }
         Requirement::Flag { name, min } => {
@@ -237,24 +242,36 @@ pub(crate) fn gate(
 /// The check a requirement rolls, its kind in the event, and its difficulty.
 fn check_of(requirement: &Requirement) -> Option<(CheckSpec, CheckKind, i64)> {
     let mode = RollMode::Normal;
-    match *requirement {
-        Requirement::Skill { skill, dc } => Some((
+    match requirement {
+        &Requirement::Skill { skill, dc } => Some((
             CheckSpec {
-                skill: Some(skill),
+                with: Some(Proficiency::Skill(skill)),
                 ability: skill.ability(),
                 mode,
             },
             CheckKind::Skill(skill),
             i64::from(dc),
         )),
-        Requirement::Ability { ability, dc } => Some((
+        &Requirement::Ability { ability, dc } => Some((
             CheckSpec {
-                skill: None,
+                with: None,
                 ability,
                 mode,
             },
             CheckKind::Ability(ability),
             i64::from(dc),
+        )),
+        Requirement::Tool { tool, ability, dc } => Some((
+            CheckSpec {
+                with: Some(Proficiency::Tool(tool.clone())),
+                ability: *ability,
+                mode,
+            },
+            CheckKind::Tool {
+                ability: *ability,
+                tool: tool.clone(),
+            },
+            i64::from(*dc),
         )),
         _ => None,
     }

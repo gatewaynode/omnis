@@ -198,21 +198,20 @@ fn d20(
     })
 }
 
-/// An ability check, with a skill's proficiency when one applies, and a guidance die when one
-/// is in force (the caller consumes it).
+/// An ability check, with the member's proficiency in what it is made with (a skill, a tool)
+/// when there is one, and a guidance die when one is in force (the caller consumes it).
 pub fn check(
     character: &Character,
     data: &Data,
-    skill: Option<Skill>,
+    with: Option<&Proficiency>,
     ability: Ability,
     mode: RollMode,
     rng: &mut Pcg32,
     stream: &StreamName,
 ) -> Result<Roll, RuleError> {
-    let with = skill.map(Proficiency::Skill);
     let parts = D20 {
         ability,
-        proficiency: share(character, data, with.as_ref())?,
+        proficiency: share(character, data, with)?,
         on: BuffOn::AbilityChecks,
     };
     d20(character, parts, mode, rng, stream)

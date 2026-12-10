@@ -267,12 +267,21 @@ pub fn verb(v: Verb) -> String {
     format!("{v:?}")
 }
 
-/// A check an object asks for: "Athletics DC 15", "Strength DC 12".
+/// An ability check made with a tool: "Dexterity (Thieves' tools)", the tool by its item's
+/// name.
 #[must_use]
-pub fn check(kind: CheckKind, dc: i64) -> String {
+pub fn with_tool(data: &Data, a: Ability, tool: &str) -> String {
+    format!("{} ({})", ability(a), item(data, tool))
+}
+
+/// A check an object asks for: "Athletics DC 15", "Strength DC 12", "Dexterity (Thieves'
+/// tools) DC 15".
+#[must_use]
+pub fn check(data: &Data, kind: &CheckKind, dc: i64) -> String {
     let name = match kind {
-        CheckKind::Skill(s) => skill(s),
-        CheckKind::Ability(a) => ability(a),
+        CheckKind::Skill(s) => skill(*s),
+        CheckKind::Ability(a) => ability(*a),
+        CheckKind::Tool { ability, tool } => with_tool(data, *ability, tool),
         other => spaced(&format!("{other:?}")),
     };
     format!("{name} DC {dc}")
@@ -282,8 +291,8 @@ pub fn check(kind: CheckKind, dc: i64) -> String {
 /// difficulty (owner, 2026-12-08): "Sleight of Hand DC 12 (best: Pip +5)". Without a member
 /// who can act, the check alone.
 #[must_use]
-pub fn check_weighed(party: &PartyView, c: &CheckView) -> String {
-    let words = check(c.kind, c.dc);
+pub fn check_weighed(data: &Data, party: &PartyView, c: &CheckView) -> String {
+    let words = check(data, &c.kind, c.dc);
     let who = c.best.and_then(|b| {
         let m = party.members.iter().find(|m| m.member == b.member)?;
         Some(format!("{} {}", m.name, signed(b.adds)))

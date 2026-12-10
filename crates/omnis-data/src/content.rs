@@ -150,6 +150,9 @@ fn check_references(raw: &RawContent, errors: &mut Vec<DataError>) {
         for id in &class.weapon_ids {
             require(file, "weapon", id, raw.items.contains_key(id));
         }
+        for id in &class.tools {
+            require(file, "tool", id, raw.items.contains_key(id));
+        }
         for (id, _) in &class.starting_equipment {
             require(file, "equipment", id, raw.items.contains_key(id));
         }
@@ -160,6 +163,9 @@ fn check_references(raw: &RawContent, errors: &mut Vec<DataError>) {
         }
     }
     for (file, background) in raw.backgrounds.values() {
+        for id in &background.tools {
+            require(file, "tool", id, raw.items.contains_key(id));
+        }
         for (id, _) in &background.equipment {
             require(file, "equipment", id, raw.items.contains_key(id));
         }

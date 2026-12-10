@@ -1,0 +1,6 @@
+// A class proficient with a tool no pack defines.
+(
+    schema: 1, id: "badt:class:picker", name: "badt:text:name", hit_die: 8, saving_throws: (Dexterity, Intelligence),
+    tools: ["badt:item:nopick"],
+    skills: (choose: 1, from: [Stealth]),
+)
