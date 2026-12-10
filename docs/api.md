@@ -1359,6 +1359,11 @@ Additive (§13), so `PROTOCOL` stays 2:
   nothing of a trap the party can see. An addition: read as empty when absent.
 - 2026-12-08 (weighing a try): `CheckView` gains `best` (`Best { member, adds }`), the member who
   would roll the check and their bonus, on every interaction's checks. An addition.
+- 2026-12-10 (expertise, step 8 D3): a member gains `expertise`, a set of `Proficiency`
+  (`Skill(..)` or `Tool(item id)`), left out when empty, so `SAVE_SCHEMA` stays 9 and an old
+  save reads as before. Proficiency counts twice where the member is expert and proficient:
+  in `MemberView.skills`' bonuses, a passive score, a check's `Roll.proficiency` and
+  `CheckView.best`, all from `omnis_rules::check_bonus`. Nothing sets it yet. An addition.
 
 - 2026-12-08 (traps as objects, step 8; `docs/hooks.md`, "Traps"): `Verb` gains `Disarm`, the
   14th verb, offered by a found trap that is not in its safe state; `Act`, `VerbView` and

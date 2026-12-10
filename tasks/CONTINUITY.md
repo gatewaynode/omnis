@@ -21,8 +21,12 @@ defaults at its head), steps D0 to D8 in `tasks/TODO.md` under 8.T, "Try 1".**
   when the tools give him the bonus on base traps anyway. The owner then asked for a compact:
   **after it, start D3**; nothing else is in flight and the tree is clean but for the owner's
   untracked `scripts/` files. Not rerun since the two Try 2 fixes: Sentrux (scan `crates/`).
-- **Next**: D3 (`Proficiency` and the one multiplier, `omnis-rules/src/proficiency.rs`), then
-  D4 tool proficiency and the tool-form disarm (fixture `hooked` gains a kind and a map; base
+- **2026-12-10, D3 done**: `omnis_data::Proficiency`, `Character.expertise` (left out when
+  empty), `omnis-rules/src/proficiency.rs` (`times`, `check_bonus`, crate-private `share`);
+  `stats::check`, `skill_bonus`, `passive`, `checks::best_bonus` stand on it. A tool is nobody's
+  proficiency yet (`proficient` answers false) and `CheckSpec` still carries `skill`: both
+  change at D4. Gate green at 1837, Sentrux rules pass.
+- **Next**: D4 tool proficiency and the tool-form disarm (fixture `hooked` gains a kind and a map; base
   traps move to `ability: Some(Dexterity)` with the tool), D5 Expertise grants, owed picks
   derived, `PartyCommand::Pick`, D6 the Create Party row, D7 the sheet section and roster
   mark, D8 the try sheet. The Plan agent's detailed design (signatures, site lists, the serde

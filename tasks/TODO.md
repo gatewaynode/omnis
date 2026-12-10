@@ -1699,7 +1699,13 @@ the documentation alone.
                     client `labels::check_weighed`: "Sleight of Hand DC 12 (best: Ilvara +3)".
                     Tests `objects_view::a_check_names_the_best_member_standing_and_their_bonus`,
                     client lines in `traps.rs` and `verbs.rs`.
-              - [ ] D3 `Proficiency` and the single multiplier (`omnis-rules/proficiency.rs`).
+              - [x] D3 (2026-12-10) `Proficiency` and the single multiplier
+                    (`omnis-rules/proficiency.rs`: `times`, `check_bonus`; `stats::check`,
+                    `skill_bonus`, `passive` and `checks::best_bonus` stand on it).
+                    `Character.expertise`, left out when empty. `CheckSpec` keeps `skill`
+                    until D4 gives a tool something to be. Tests
+                    `omnis-rules/tests/proficiency.rs`, `omnis-sim/tests/expertise.rs`, red
+                    before the wiring. Gate green at 1837.
               - [ ] D4 Tool proficiency and the tool-form disarm; base traps move to it.
               - [ ] D5 Expertise grants, owed picks, `PartyCommand::Pick`.
               - [ ] D6 Create Party row "Expertise (pick 2)".

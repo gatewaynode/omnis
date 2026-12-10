@@ -14,7 +14,7 @@ use omnis_core::{
     BackgroundId, CharacterId, ClassId, ConditionId, ItemId, Pcg32, RaceId, SpellId, StreamName,
 };
 use omnis_data::limits::string_fits;
-use omnis_data::{Ability, Alignment, Background, Class, Data, Effect, Race, Skill};
+use omnis_data::{Ability, Alignment, Background, Class, Data, Effect, Proficiency, Race, Skill};
 use omnis_expr::{RuleError, Value};
 use serde::{Deserialize, Serialize};
 
@@ -106,6 +106,10 @@ pub struct Character {
     /// taken off and put on again does not answer twice.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub hooked: BTreeSet<String>,
+    /// What the member is expert in (the SRD's Expertise): proficiency counts twice there
+    /// (`crate::proficiency`). A name the member is not proficient in adds nothing.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub expertise: BTreeSet<Proficiency>,
 }
 
 impl Character {
@@ -274,6 +278,7 @@ pub fn create(
         spell_picks: 0,
         feature_spent: Vec::new(),
         hooked: BTreeSet::new(),
+        expertise: BTreeSet::new(),
     };
     let pool = spell_point_pool(&character, data, rng)?;
     character.spell_points = pool;

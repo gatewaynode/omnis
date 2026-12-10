@@ -89,7 +89,8 @@ pub use service::{ResolvedSite, RumorDef, ServiceDef, ServiceKind, Site};
 pub use spell::{BuffOn, Reach, Spell, SpellEffect, Utility};
 pub use targeting::{Range, Targeting};
 pub use terms::{
-    Ability, Alignment, ArmorKind, DamageType, SaveAgainst, School, Size, Skill, WeaponKind,
+    Ability, Alignment, ArmorKind, DamageType, Proficiency, SaveAgainst, School, Size, Skill,
+    WeaponKind,
 };
 pub use text::TextFile;
 pub use tileset::{Slot, SlotKind, Surface, Tileset};

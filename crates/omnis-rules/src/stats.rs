@@ -3,9 +3,10 @@
 use crate::character::{Character, CreationError};
 use crate::effect::{armor_bonus, roll_bonus};
 use crate::equip::equipped_item;
+use crate::proficiency::{check_bonus, share};
 use alloc::format;
 use omnis_core::{Dice, Pcg32, RollTrace, StreamName};
-use omnis_data::{Ability, BuffOn, Data, EquipSlot, ItemKind, Skill, Spell};
+use omnis_data::{Ability, BuffOn, Data, EquipSlot, ItemKind, Proficiency, Skill, Spell};
 use omnis_expr::{RuleError, Value};
 use serde::{Deserialize, Serialize};
 
@@ -168,13 +169,13 @@ pub fn kept_d20(
 /// What a d20 is rolled for.
 struct D20 {
     ability: Ability,
-    proficient: bool,
+    /// The proficiency added: nothing, the level's bonus, or twice it.
+    proficiency: i64,
     on: BuffOn,
 }
 
 fn d20(
     character: &Character,
-    data: &Data,
     parts: D20,
     mode: RollMode,
     rng: &mut Pcg32,
@@ -183,11 +184,7 @@ fn d20(
     let bonus = roll_bonus(&character.effects, parts.on, rng, stream)?;
     let (trace, face) = kept_d20(mode, rng, stream)?;
     let modifier = modifier(character.scores[parts.ability.index()]);
-    let proficiency = if parts.proficient {
-        proficiency_bonus(character.level, data)?
-    } else {
-        0
-    };
+    let proficiency = parts.proficiency;
     let extra = bonus.as_ref().map_or(0, |b| i64::from(b.total));
     let total = i64::from(face) + modifier + proficiency + extra;
     Ok(Roll {
@@ -212,13 +209,13 @@ pub fn check(
     rng: &mut Pcg32,
     stream: &StreamName,
 ) -> Result<Roll, RuleError> {
-    let proficient = skill.is_some_and(|s| character.skills.contains(&s));
+    let with = skill.map(Proficiency::Skill);
     let parts = D20 {
         ability,
-        proficient,
+        proficiency: share(character, data, with.as_ref())?,
         on: BuffOn::AbilityChecks,
     };
-    d20(character, data, parts, mode, rng, stream)
+    d20(character, parts, mode, rng, stream)
 }
 
 /// A saving throw; the class's two saving throws are proficient, and a bless die joins in.
@@ -234,23 +231,28 @@ pub fn save(
         .classes
         .get(&character.class)
         .is_some_and(|c| c.saving_throws.contains(&ability));
-    let parts = D20 {
-        ability,
-        proficient,
-        on: BuffOn::SavingThrows,
-    };
-    d20(character, data, parts, mode, rng, stream)
-}
-
-/// A skill's bonus without a die: the ability modifier plus proficiency when proficient.
-pub fn skill_bonus(character: &Character, data: &Data, skill: Skill) -> Result<i64, RuleError> {
-    let ability = modifier(character.scores[skill.ability().index()]);
-    let proficiency = if character.skills.contains(&skill) {
+    let proficiency = if proficient {
         proficiency_bonus(character.level, data)?
     } else {
         0
     };
-    Ok(ability + proficiency)
+    let parts = D20 {
+        ability,
+        proficiency,
+        on: BuffOn::SavingThrows,
+    };
+    d20(character, parts, mode, rng, stream)
+}
+
+/// A skill's bonus without a die: the ability modifier plus proficiency, as many times as it
+/// counts (`crate::proficiency`).
+pub fn skill_bonus(character: &Character, data: &Data, skill: Skill) -> Result<i64, RuleError> {
+    check_bonus(
+        character,
+        data,
+        skill.ability(),
+        Some(&Proficiency::Skill(skill)),
+    )
 }
 
 /// A passive score: 10 plus the skill's bonus (SRD passive checks).

@@ -6,4 +6,5 @@ mod combat;
 mod creation;
 mod equip;
 mod level;
+mod proficiency;
 mod tactics;

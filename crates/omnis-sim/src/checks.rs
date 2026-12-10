@@ -8,8 +8,8 @@ use crate::deed::Told;
 use crate::effects;
 use crate::world::World;
 use core::cmp::Reverse;
-use omnis_data::{Ability, BuffOn, Data, Skill};
-use omnis_rules::{Roll, RollMode, RuleError, check, modifier, skill_bonus};
+use omnis_data::{Ability, BuffOn, Data, Proficiency, Skill};
+use omnis_rules::{Roll, RollMode, RuleError, check, check_bonus};
 
 /// What a check is for.
 #[derive(Debug, Clone, Copy)]
@@ -46,18 +46,17 @@ pub(crate) fn roll(
     Ok(roll)
 }
 
-/// The member who rolls a check for the party: of those who can act, the best at it (the
-/// skill's bonus, else the ability's modifier), the first in marching order on ties.
+/// The member who rolls a check for the party: of those who can act, the best at it (what
+/// `omnis_rules::check_bonus` says they add), the first in marching order on ties.
 pub(crate) fn best(world: &World, data: &Data, spec: CheckSpec) -> Option<usize> {
     best_bonus(world, data, spec).map(|(i, _)| i)
 }
 
 /// [`best`] with the bonus that made them so: what they add to the die before any buff.
 pub(crate) fn best_bonus(world: &World, data: &Data, spec: CheckSpec) -> Option<(usize, i64)> {
-    let bonus = |m: &omnis_rules::Character| match spec.skill {
-        Some(skill) => skill_bonus(m, data, skill).unwrap_or(0),
-        None => modifier(m.scores[spec.ability.index()]),
-    };
+    let with = spec.skill.map(Proficiency::Skill);
+    let bonus =
+        |m: &omnis_rules::Character| check_bonus(m, data, spec.ability, with.as_ref()).unwrap_or(0);
     world
         .party
         .members

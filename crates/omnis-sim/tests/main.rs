@@ -23,6 +23,7 @@ mod disk;
 mod effects;
 mod elevation;
 mod encounter;
+mod expertise;
 mod feet;
 mod feet_members;
 mod flags;

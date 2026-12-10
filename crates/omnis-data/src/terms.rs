@@ -52,6 +52,16 @@ impl Ability {
     }
 }
 
+/// Something a member can be proficient in: what proficiency, and the SRD's Expertise, are
+/// counted for. Open for the kinds to come.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub enum Proficiency {
+    /// A skill.
+    Skill(Skill),
+    /// A tool, by its item's id.
+    Tool(String),
+}
+
 /// The eighteen SRD skills.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[allow(missing_docs)]
